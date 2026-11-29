@@ -34,12 +34,22 @@ Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). Resumen:
 - **Apto para todas las edades**: sin sangre ni violencia realista; "armas" = juguetes que empujan.
 - **Móvil primero**: botones grandes, UI escalable, rendimiento para teléfonos.
 - **No uses modelos del Toolbox con scripts** sin revisarlos (pueden traer backdoors).
+- **Arquitectura:** ModuleScripts sin Knit; un único arranque en `src/server/init.server.luau` que carga `Services/*` (`Init()` y luego `Start()`); controladores del cliente en `src/client/Controllers/`.
+- **Un solo dueño por cosa:** la velocidad del personaje la cambia solo un `MovementService` (con modificadores); el estado del jugador vive en un atributo `State` puesto por el servidor (Libre, Agarrando, Atrapado, Aturdido, Inmune).
+- **Limpieza:** todo estado temporal (agarres, habilidades) se limpia con Trove, también al morir o desconectarse.
+- **APIs modernas:** `task.wait`, `task.spawn`, `task.delay`; nunca `wait()`, `spawn()` ni `delay()`.
 - El código vive en el repo y se sincroniza a Studio con **Rojo** (se configura en la Fase 1 con `/roblox-dev:setup`). Los mapas viven en Studio (Team Create + historial de versiones).
+- **Nunca conectar Rojo a un lugar compartido de Team Create:** borra las instancias que no estén en el disco de quien se conecta. Programar con Rojo en una copia local; construir mapas en el lugar de construcción.
 
 ## Studio MCP
 
 - `.mcp.json` conecta Claude con el servidor MCP integrado de Roblox Studio (Windows). Solo funciona con Studio abierto y la opción *Enable Studio as MCP server* activa.
+- **El código se edita solo en los archivos `.luau` del repo**, nunca con `multi_edit` en Studio: Rojo sobrescribe esos cambios y se saltan Git y los linters. Usa el MCP para **inspeccionar y probar**: buscar en el árbol del juego, leer la consola, iniciar o detener pruebas.
 - **Antes de cambios grandes en Studio, pide al usuario guardar una versión del lugar.** Confirma en qué Studio/lugar trabajar si hay varios abiertos. `save_place` nunca publica; publicar lo hace una persona.
+
+## Investigación
+
+- Respuestas de los cuadernos de NotebookLM en [docs/investigacion/](docs/investigacion/). Las cifras, versiones y comandos marcados *(sin cita)* son hipótesis: verifícalos en la documentación oficial antes de usarlos. **No copies el código de ejemplo de ProfileStore/`ProcessReceipt` de esos documentos: tiene errores.**
 
 ## Skills y plugins del proyecto
 

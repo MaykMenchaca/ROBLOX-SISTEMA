@@ -30,8 +30,13 @@ GitHub Flow (ramas + PR con revisión), Conventional Commits, CHANGELOG por fase
 
 ## Pendientes de decidir
 - [ ] Nombre definitivo del juego (ideas: *El Zombie*, *Recreo Zombie / Zombie Recess*).
-- [ ] Duración del agarre y cuánto ayuda forcejear.
+- [ ] Duración del agarre y cuánto ayuda forcejear. *Investigación: 3 s, con un toque válido cada 0.2–0.25 s.*
 - [ ] ¿Los zombies convertidos son más lentos que el Paciente Cero?
 - [ ] ¿Pistola de agua, empujador inflable o ambos?
-- [ ] ¿Estampida entra al MVP?
-- [ ] ¿Cajas con rareza o solo compra directa?
+- [ ] ¿Estampida entra al MVP? *Investigación: el cuaderno recomienda lanzar con 1 mapa clásico + 1 mapa de Estampida.*
+- [ ] ¿Cajas con rareza o solo compra directa? *Investigación: sin cajas pagadas en el MVP; si algún día las hay, probabilidades exactas visibles y PolicyService.*
+- [ ] ¿Vender monedas por Robux? *Ojo: si se venden, ninguna caja puede usar esas monedas sin cumplir las reglas de artículos aleatorios pagados. Elegir una vía.*
+- [ ] Inmunidad después del rescate: ¿1.5 s o 2 s?
+- [ ] Zombies iniciales por número de jugadores. *Investigación (propuesta): 1 hasta 14, 2 desde 15, máximo 3 con más de 20.*
+
+> Las recomendaciones en cursiva vienen de [la investigación](investigacion/) y son puntos de partida: se confirman en los playtests.
