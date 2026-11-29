@@ -1,0 +1,36 @@
+# --- Claude Code: archivos personales (no se comparten) ---
+.claude/settings.local.json
+CLAUDE.local.md
+
+# --- Secretos ---
+.env
+.env.*
+*.pem
+*.key
+
+# --- Roblox / Rojo ---
+# Archivos de bloqueo que crea Studio al abrir un lugar
+*.rbxl.lock
+*.rbxlx.lock
+# Mapa de fuentes que genera Rojo (se regenera solo)
+sourcemap.json
+# Paquetes descargados por Wally (se reinstalan con `wally install`)
+Packages/
+ServerPackages/
+DevPackages/
+
+# --- Sistema operativo y editores ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+*.swp
+*.tmp
+
+# --- Exportaciones de video/arte pesadas (súbanlas a Drive, no a Git) ---
+*.mp4
+*.mov
+*.psd
+*.blend1

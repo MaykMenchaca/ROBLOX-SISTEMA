@@ -1,0 +1,62 @@
+# ROBLOX-SISTEMA — Instrucciones para Claude
+
+Este archivo lo leen las sesiones de Claude de **todo el equipo**. Aquí van solo reglas compartidas; las preferencias personales van en `CLAUDE.local.md` (no se sube a Git).
+
+## El proyecto
+
+- Juego de Roblox **"El Zombie"** (nombre provisional): infección por rondas con **agarre y rescate** y modo **Estampida**. Concepto completo: [docs/CONCEPTO.md](docs/CONCEPTO.md).
+- Equipo de 2–3 personas **que están aprendiendo desde cero**, menos de 5 h/semana cada una, presupuesto $0. Meta: viralidad e ingresos (primer hito: cobrar DevEx). MVP ≈ junio 2027.
+- Plan por fases y fase actual: [docs/PLAN.md](docs/PLAN.md). Decisiones tomadas: [docs/DECISIONES.md](docs/DECISIONES.md).
+
+## Cómo trabajar con este equipo
+
+- **Responde siempre en español.** Los identificadores de código y los tipos de commit van en inglés.
+- **Explica como a principiantes**: qué hace el código y por qué, sin jerga innecesaria. Si propones algo complejo, ofrece primero la versión más simple.
+- **Respeta el alcance del MVP** de `docs/CONCEPTO.md`. Si una idea nueva lo amplía, anótala en `docs/IDEAS.md` en vez de implementarla.
+- **No cambies decisiones de `docs/DECISIONES.md`** sin que el equipo lo pida; si algo las contradice, avisa.
+
+## Control de cambios (obligatorio)
+
+Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). Resumen:
+
+1. **Nunca trabajes directo en `main`.** Una rama por tarea: `feat/…`, `fix/…`, `docs/…`, `art/…`, `chore/…`.
+2. **Commits con Conventional Commits**, descripción en español: `feat: agregar barra de agarre`, `fix: el rescate no aturdía al zombie`.
+3. **Cada cambio visible para el jugador** se anota en `CHANGELOG.md` bajo `## [Sin publicar]`.
+4. Los cambios entran a `main` **solo por pull request** con la plantilla y al menos una revisión de otra persona del equipo.
+5. Antes de abrir un PR con código Luau, ejecuta la revisión (`/code-review` o el agente `roblox-reviewer` de roblox-dev).
+
+## Reglas técnicas de Roblox
+
+- **El servidor manda**: toda lógica de juego (agarres, conversiones, monedas, compras) se decide y valida en el servidor. El cliente solo pide y muestra.
+- **Nunca confíes en datos del cliente** en RemoteEvents: valida tipo, rango, distancia y frecuencia.
+- **Datos del jugador** con una sola capa de guardado (ProfileStore o equivalente); nunca guardar desde varios lugares.
+- **Compras**: conceder solo desde el `ProcessReceipt` del servidor. Cajas con rareza solo con probabilidades visibles y respetando `PolicyService`.
+- **Apto para todas las edades**: sin sangre ni violencia realista; "armas" = juguetes que empujan.
+- **Móvil primero**: botones grandes, UI escalable, rendimiento para teléfonos.
+- **No uses modelos del Toolbox con scripts** sin revisarlos (pueden traer backdoors).
+- El código vive en el repo y se sincroniza a Studio con **Rojo** (se configura en la Fase 1 con `/roblox-dev:setup`). Los mapas viven en Studio (Team Create + historial de versiones).
+
+## Studio MCP
+
+- `.mcp.json` conecta Claude con el servidor MCP integrado de Roblox Studio (Windows). Solo funciona con Studio abierto y la opción *Enable Studio as MCP server* activa.
+- **Antes de cambios grandes en Studio, pide al usuario guardar una versión del lugar.** Confirma en qué Studio/lugar trabajar si hay varios abiertos. `save_place` nunca publica; publicar lo hace una persona.
+
+## Skills y plugins del proyecto
+
+| Para | Usa |
+|---|---|
+| Lluvia de ideas, planes, ejecutar planes, depurar, verificar | **Superpowers** (`brainstorming`, `writing-plans`, `executing-plans`, `systematic-debugging`, `verification-before-completion`) |
+| Código Luau: arquitectura, seguridad, DataStores, UI, pruebas, crear sistemas | **roblox-dev** (`/roblox-dev:setup`, `/roblox-dev:new-system`, agente `roblox-reviewer`) |
+| Diseño del juego, crecimiento, monetización, live ops, analítica, psicología del jugador | Skills de `.claude/skills/` (de roblox-brain): `roblox-game-design`, `roblox-growth-design`, `roblox-monetization`, `roblox-liveops`, `roblox-analytics`, `roblox-player-psychology` |
+| Revisar un PR o los cambios actuales | **code-review** (`/code-review`) |
+| Investigar con fuentes | Cuadernos de NotebookLM (skill personal `notebooklm`, opcional); preguntas en [docs/PREGUNTAS.md](docs/PREGUNTAS.md) |
+
+## Documentos
+
+- [docs/CONCEPTO.md](docs/CONCEPTO.md) — qué juego hacemos
+- [docs/PLAN.md](docs/PLAN.md) — fases, entregables, roles y ritmo de trabajo
+- [docs/DECISIONES.md](docs/DECISIONES.md) — decisiones tomadas y por qué
+- [docs/IDEAS.md](docs/IDEAS.md) — ideas pendientes de evaluar
+- [docs/PREGUNTAS.md](docs/PREGUNTAS.md) — banco de preguntas de investigación
+- [CONTRIBUTING.md](CONTRIBUTING.md) — flujo de Git y revisión
+- [CHANGELOG.md](CHANGELOG.md) — historial de cambios
