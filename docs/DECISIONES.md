@@ -26,17 +26,26 @@ MVP en ≈ 6 meses (junio 2027): modo Infección, 1 mapa, 2 habilidades por band
 ### D-06 · 2026-11-29 · Flujo de trabajo
 GitHub Flow (ramas + PR con revisión), Conventional Commits, CHANGELOG por fase, código con Rojo y mapas con Team Create. Claude Code con plugins compartidos (Superpowers, roblox-dev, code-review) y skills de diseño de roblox-brain.
 
+### D-07 · 2026-11-29 · Sistema de agentes con orquestador *(a confirmar en la llamada de arranque)*
+El trabajo se organiza en 55 subfases ([plan/SUBFASES.md](plan/SUBFASES.md)), cada una con su issue. Se trabaja con la skill `/orquestador` y 9 agentes ([AGENTES.md](AGENTES.md)). El equipo aprueba el diseño y el plan técnico de cada subfase; después el orquestador implementa, prueba y abre el PR. Fusionar, publicar, crear productos y gastar Robux lo hace siempre una persona. Modelos: Opus para planes técnicos y revisión final, Sonnet para lo demás, Haiku para documentación.
+**Por qué:** el equipo es principiante y tiene poco tiempo; los agentes hacen el trabajo pesado y las compuertas mantienen las decisiones en manos del equipo.
+
 ---
 
 ## Pendientes de decidir
-- [ ] Nombre definitivo del juego (ideas: *El Zombie*, *Recreo Zombie / Zombie Recess*).
-- [ ] Duración del agarre y cuánto ayuda forcejear. *Investigación: 3 s, con un toque válido cada 0.2–0.25 s.*
-- [ ] ¿Los zombies convertidos son más lentos que el Paciente Cero?
-- [ ] ¿Pistola de agua, empujador inflable o ambos?
-- [ ] ¿Estampida entra al MVP? *Investigación: el cuaderno recomienda lanzar con 1 mapa clásico + 1 mapa de Estampida.*
-- [ ] ¿Cajas con rareza o solo compra directa? *Investigación: sin cajas pagadas en el MVP; si algún día las hay, probabilidades exactas visibles y PolicyService.*
-- [ ] ¿Vender monedas por Robux? *Ojo: si se venden, ninguna caja puede usar esas monedas sin cumplir las reglas de artículos aleatorios pagados. Elegir una vía.*
-- [ ] Inmunidad después del rescate: ¿1.5 s o 2 s?
-- [ ] Zombies iniciales por número de jugadores. *Investigación (propuesta): 1 hasta 14, 2 desde 15, máximo 3 con más de 20.*
+
+El código entre corchetes es el que usan las subfases en [plan/SUBFASES.md](plan/SUBFASES.md) para saber qué decisión las bloquea.
+
+- [ ] **[P1]** Nombre definitivo del juego (ideas: *El Zombie*, *Recreo Zombie / Zombie Recess*). → se decide en 0.7
+- [ ] **[P2]** Duración del agarre y cuánto ayuda forcejear. *Investigación: 3 s, con un toque válido cada 0.2–0.25 s.* → 0.7 o 3.1
+- [ ] **[P3]** ¿Los zombies convertidos son más lentos que el Paciente Cero? → 3.1
+- [ ] **[P4]** ¿Pistola de agua, empujador inflable o ambos? → 4.1
+- [ ] **[P5]** ¿Estampida entra al MVP? *Investigación: el cuaderno recomienda lanzar con 1 mapa clásico + 1 mapa de Estampida.* → 0.7 o 4.1
+- [ ] **[P6]** ¿Cajas con rareza o solo compra directa? *Investigación: sin cajas pagadas en el MVP; si algún día las hay, probabilidades exactas visibles y PolicyService.* → 5.1
+- [ ] **[P7]** ¿Vender monedas por Robux? *Ojo: si se venden, ninguna caja puede usar esas monedas sin cumplir las reglas de artículos aleatorios pagados. Elegir una vía.* → 5.1
+- [ ] **[P8]** Inmunidad después del rescate: ¿1.5 s o 2 s? → 3.1
+- [ ] **[P9]** Zombies iniciales por número de jugadores. *Investigación (propuesta): 1 hasta 14, 2 desde 15, máximo 3 con más de 20.* → 2.1
+- [ ] **[N1]** ¿Quién es dueño de la experiencia (una cuenta personal o un grupo de Roblox) y quién cobra DevEx? *DevEx pide 13+ años e identidad verificada.* → 0.7
+- [ ] **[N2]** ¿Cómo pasa el mapa del lugar de construcción al de pruebas: Package de Roblox, archivo `.rbxm` o lugar completo con Git LFS? *La investigación se contradice (H-26).* → 2.1
 
 > Las recomendaciones en cursiva vienen de [la investigación](investigacion/) y son puntos de partida: se confirman en los playtests.

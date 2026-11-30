@@ -84,4 +84,15 @@ Git no puede comparar archivos de mapas, así que:
 
 ## 7. Qué NO subir a Git
 
-Contraseñas, claves, archivos `.env`, videos y archivos de arte muy pesados (van en una carpeta compartida de Drive). El `.gitignore` ya bloquea los más comunes.
+Contraseñas, claves, archivos `.env`, videos y archivos de arte muy pesados (van en una carpeta compartida de Drive). El `.gitignore` ya bloquea los más comunes. **El repositorio es público**: tampoco correos, teléfonos ni datos personales.
+
+## 8. Trabajar con el orquestador
+
+Casi todo el trabajo se hace con Claude usando **`/orquestador`** (guía completa en [docs/AGENTES.md](docs/AGENTES.md)):
+
+1. `/orquestador siguiente` te recomienda una subfase de tu área (cada subfase es un issue del tablero).
+2. `/orquestador tarea #N` la trabaja: crea la rama, mueve la tarjeta a *En curso* y te pide aprobar el **diseño** y el **plan técnico**.
+3. Después programa, revisa y prueba solo, y abre el **PR** con la plantilla (incluye una guía para quien revisa).
+4. **Otra persona** revisa (puede usar `/orquestador revisar #PR`), aprueba y fusiona. Claude nunca fusiona ni publica.
+
+Las reglas de ramas, commits, CHANGELOG y revisión de arriba siguen valiendo: el orquestador las aplica por ti.

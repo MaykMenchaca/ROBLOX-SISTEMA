@@ -6,7 +6,8 @@ Este archivo lo leen las sesiones de Claude de **todo el equipo**. Aquí van sol
 
 - Juego de Roblox **"El Zombie"** (nombre provisional): infección por rondas con **agarre y rescate** y modo **Estampida**. Concepto completo: [docs/CONCEPTO.md](docs/CONCEPTO.md).
 - Equipo de 2–3 personas **que están aprendiendo desde cero**, menos de 5 h/semana cada una, presupuesto $0. Meta: viralidad e ingresos (primer hito: cobrar DevEx). MVP ≈ junio 2027.
-- Plan por fases y fase actual: [docs/PLAN.md](docs/PLAN.md). Decisiones tomadas: [docs/DECISIONES.md](docs/DECISIONES.md).
+- Plan por fases y fase actual: [docs/PLAN.md](docs/PLAN.md). Subfases (fuente de verdad de los issues): [docs/plan/SUBFASES.md](docs/plan/SUBFASES.md). Decisiones tomadas: [docs/DECISIONES.md](docs/DECISIONES.md).
+- **El repositorio es público:** nada de secretos, correos, teléfonos ni datos personales en archivos, issues o PRs.
 
 ## Cómo trabajar con este equipo
 
@@ -23,7 +24,7 @@ Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). Resumen:
 2. **Commits con Conventional Commits**, descripción en español: `feat: agregar barra de agarre`, `fix: el rescate no aturdía al zombie`.
 3. **Cada cambio visible para el jugador** se anota en `CHANGELOG.md` bajo `## [Sin publicar]`.
 4. Los cambios entran a `main` **solo por pull request** con la plantilla y al menos una revisión de otra persona del equipo.
-5. Antes de abrir un PR con código Luau, ejecuta la revisión (`/code-review` o el agente `roblox-reviewer` de roblox-dev).
+5. Antes de abrir un PR con código Luau, ejecuta la revisión (el orquestador lo hace con `roblox-dev:roblox-reviewer`; a mano: `/code-review`).
 
 ## Reglas técnicas de Roblox
 
@@ -51,11 +52,21 @@ Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). Resumen:
 
 - Respuestas de los cuadernos de NotebookLM en [docs/investigacion/](docs/investigacion/). Las cifras, versiones y comandos marcados *(sin cita)* son hipótesis: verifícalos en la documentación oficial antes de usarlos. **No copies el código de ejemplo de ProfileStore/`ProcessReceipt` de esos documentos: tiene errores.**
 
+## Agentes y orquestador
+
+- El trabajo del juego se hace **por subfases** con la skill **`/orquestador`** (solo se activa al escribirla). Guía para personas: [docs/AGENTES.md](docs/AGENTES.md).
+- **Compuertas:** el equipo aprueba el **diseño** y el **plan técnico**; después el orquestador implementa, prueba y abre el PR. **Fusionar, aprobar PRs, publicar en Roblox, crear pases o productos y gastar Robux lo hace siempre una persona.**
+- **Agentes** (`.claude/agents/`): `investigador`, `disenador-juego`, `arquitecto` (opus), `programador-luau`, `probador`, `auditor-mundo`, `documentador` (haiku), `growth-liveops`, `tutor`; más `roblox-dev:roblox-reviewer` para revisar. Al despacharlos, pasa siempre el `model`.
+- **Estas convenciones mandan sobre las plantillas de los plugins:** si `roblox-dev` (por ejemplo `setup` o `new-system`) propone `Systems/` u otra estructura, se adapta a `Services/` con `Init()/Start()`.
+- **Planes de implementación:** en `docs/superpowers/plans/`, con encabezados exactos `### Task N:`; specs de diseño en `docs/superpowers/specs/`. Los ledgers de trabajo van en `.superpowers/` (no se versionan).
+- Tablero: `bash scripts/tablero/estado.sh`, `mover.sh` y `crear-issues.sh` (ver `.claude/skills/orquestador/references/tablero.md`).
+
 ## Skills y plugins del proyecto
 
 | Para | Usa |
 |---|---|
-| Lluvia de ideas, planes, ejecutar planes, depurar, verificar | **Superpowers** (`brainstorming`, `writing-plans`, `executing-plans`, `systematic-debugging`, `verification-before-completion`) |
+| Coordinar una subfase de principio a fin | **`/orquestador`** (`estado`, `siguiente`, `tarea #N`, `revisar #PR`, `aprender`…) |
+| Lluvia de ideas, planes, ejecutar planes, depurar, verificar | **Superpowers** (`brainstorming`, `writing-plans`, `subagent-driven-development`, `systematic-debugging`, `verification-before-completion`) |
 | Código Luau: arquitectura, seguridad, DataStores, UI, pruebas, crear sistemas | **roblox-dev** (`/roblox-dev:setup`, `/roblox-dev:new-system`, agente `roblox-reviewer`) |
 | Diseño del juego, crecimiento, monetización, live ops, analítica, psicología del jugador | Skills de `.claude/skills/` (de roblox-brain): `roblox-game-design`, `roblox-growth-design`, `roblox-monetization`, `roblox-liveops`, `roblox-analytics`, `roblox-player-psychology` |
 | Revisar un PR o los cambios actuales | **code-review** (`/code-review`) |
@@ -64,7 +75,9 @@ Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). Resumen:
 ## Documentos
 
 - [docs/CONCEPTO.md](docs/CONCEPTO.md) — qué juego hacemos
-- [docs/PLAN.md](docs/PLAN.md) — fases, entregables, roles y ritmo de trabajo
+- [docs/PLAN.md](docs/PLAN.md) — fases, roles, ritmo de trabajo y metas
+- [docs/plan/SUBFASES.md](docs/plan/SUBFASES.md) — las 55 subfases con agentes y criterios de salida
+- [docs/AGENTES.md](docs/AGENTES.md) — cómo trabajar con el orquestador y los agentes
 - [docs/DECISIONES.md](docs/DECISIONES.md) — decisiones tomadas y por qué
 - [docs/IDEAS.md](docs/IDEAS.md) — ideas pendientes de evaluar
 - [docs/PREGUNTAS.md](docs/PREGUNTAS.md) — banco de preguntas de investigación

@@ -3,7 +3,8 @@
 Juego de Roblox de **persecución por rondas**: un zombie empieza persiguiendo a todos y cada persona que atrapa se vuelve zombie… pero mientras te tiene agarrado, **otro jugador puede llegar a rescatarte**. Basado en el juego que inventamos en el recreo de la primaria.
 
 - 🎮 Qué juego hacemos: [docs/CONCEPTO.md](docs/CONCEPTO.md)
-- 🗺️ Plan por fases: [docs/PLAN.md](docs/PLAN.md)
+- 🗺️ Plan por fases: [docs/PLAN.md](docs/PLAN.md) · 55 subfases: [docs/plan/SUBFASES.md](docs/plan/SUBFASES.md) · [tablero](https://github.com/users/MaykMenchaca/projects/1)
+- 🤖 Trabajar con Claude (orquestador y agentes): [docs/AGENTES.md](docs/AGENTES.md) — empieza con `/orquestador estado`
 - 🤝 Cómo colaborar (ramas, commits, PRs): [CONTRIBUTING.md](CONTRIBUTING.md)
 - 💡 ¿Tienes una idea? Agrégala a [docs/IDEAS.md](docs/IDEAS.md) o abre un *Issue* con la plantilla **Idea**.
 
@@ -39,9 +40,11 @@ git clone https://github.com/MaykMenchaca/ROBLOX-SISTEMA.git
    - **Superpowers** — planes, lluvia de ideas, depuración y revisión.
    - **roblox-dev** — buenas prácticas de código Luau para Roblox.
    - **code-review** — revisión automática de cambios.
-4. Las **skills de diseño** (`.claude/skills/`) se cargan solas, sin instalar nada.
+4. Las **skills de diseño**, la skill **`/orquestador`** y los **9 agentes** (`.claude/skills/` y `.claude/agents/`) se cargan solos, sin instalar nada.
+5. Prueba: escribe `/orquestador estado`. Debe mostrarte la fase actual y las tareas del tablero. Guía completa en [docs/AGENTES.md](docs/AGENTES.md).
 
 > Si los plugins no aparecen, escribe en Claude: `/plugin` y búscalos por nombre.
+> Para usar el tablero desde Claude necesitas **GitHub CLI**: instálalo (`winget install --id GitHub.cli`) y en una terminal ejecuta `gh auth login --scopes project`.
 
 ### 5. Conectar Claude con Roblox Studio (cuando tengas Studio)
 1. Abre Roblox Studio y cualquier lugar (un *Baseplate* sirve).
@@ -64,16 +67,22 @@ ROBLOX-SISTEMA/
 ├── CONTRIBUTING.md        # Flujo de trabajo en equipo
 ├── CHANGELOG.md           # Historial de cambios
 ├── .claude/
-│   ├── settings.json      # Plugins del proyecto
-│   └── skills/            # Skills de diseño (roblox-brain, MIT)
+│   ├── settings.json      # Plugins del proyecto y reglas de seguridad
+│   ├── agents/            # Los 9 agentes (investigador, arquitecto, tutor…)
+│   └── skills/            # /orquestador + skills de diseño (roblox-brain, MIT)
 ├── .mcp.json              # Conexión con Roblox Studio
 ├── .github/               # Plantillas de issues y pull requests
+├── scripts/tablero/       # Scripts del tablero (estado, mover, crear issues)
 └── docs/
     ├── CONCEPTO.md        # El juego
-    ├── PLAN.md            # Fases y roles
-    ├── DECISIONES.md      # Decisiones tomadas
+    ├── PLAN.md            # Fases, roles, ritmo y metas
+    ├── plan/SUBFASES.md   # Las 55 subfases (de aquí salen los issues)
+    ├── AGENTES.md         # Cómo trabajar con el orquestador
+    ├── DECISIONES.md      # Decisiones tomadas y pendientes
     ├── IDEAS.md           # Ideas por evaluar
-    └── PREGUNTAS.md       # Investigación pendiente
+    ├── PREGUNTAS.md       # Banco de preguntas de investigación
+    ├── investigacion/     # Respuestas de los cuadernos de NotebookLM
+    └── aprendizaje/       # Lecciones para el equipo
 ```
 
 El código del juego (`src/`) se agregará en la **Fase 1** con Rojo.

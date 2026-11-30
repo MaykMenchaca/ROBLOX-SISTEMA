@@ -15,9 +15,16 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Configuración compartida de Claude: `CLAUDE.md`, plugins del proyecto, skills de diseño y conexión con Roblox Studio (MCP).
 - Guía de colaboración, plantillas de Issues y de Pull Requests.
 - Investigación con los cuadernos de NotebookLM: [V — Desarrollo y Monetización](docs/investigacion/V-desarrollo-monetizacion.md) y [H — Arquitectura y Desarrollo](docs/investigacion/H-arquitectura-desarrollo.md).
+- Plan maestro en 55 subfases ([docs/plan/SUBFASES.md](docs/plan/SUBFASES.md)), cada una con su issue en el tablero, dependencias y milestone.
+- Sistema de agentes: skill `/orquestador` y 9 agentes (investigador, disenador-juego, arquitecto, programador-luau, probador, auditor-mundo, documentador, growth-liveops, tutor). Guía en [docs/AGENTES.md](docs/AGENTES.md).
+- Scripts del tablero en `scripts/tablero/` (estado, mover tarjetas, crear issues).
+- Índice de lecciones para el equipo ([docs/aprendizaje/](docs/aprendizaje/README.md)).
 
 ### Cambiado
 - Plan por fases v2 ajustado con la investigación: metas en números, herramientas y reglas de la Fase 1, tiempos de ronda, diseño técnico del agarre, monetización inicial y reglas de Roblox.
+- Plan v3: resumen por fase con los IDs de subfase y el trabajo con el orquestador.
+- `.claude/settings.json`: reglas de seguridad (bloquea push forzado, publicar y editar código en Studio; pide confirmación para fusionar, crear tags o ejecutar Luau en Studio).
+- `docs/DECISIONES.md`: D-07 (sistema de agentes, a confirmar) y decisiones pendientes con código (P1–P9, N1, N2).
 - `CLAUDE.md`: reglas de arquitectura, de Rojo + Team Create y de uso del MCP de Studio.
 - `docs/PREGUNTAS.md`: estado de cada pregunta (respondida, parcial o sin respuesta).
 - `docs/DECISIONES.md`: decisiones pendientes con las recomendaciones de la investigación.
