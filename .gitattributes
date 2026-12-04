@@ -1,2 +1,5 @@
 # Los scripts de Bash deben usar finales de línea LF (con CRLF fallan en Bash)
 *.sh text eol=lf
+
+# El código Luau usa LF (StyLua lo comprueba con line_endings = "Unix")
+*.luau text eol=lf
