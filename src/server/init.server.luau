@@ -2,10 +2,14 @@
 -- Arranque único del servidor de "El Zombie".
 --
 -- Qué hace, en orden:
---   1. Carga (require) cada ModuleScript de la carpeta Services.
+--   1. Carga (require) cada ModuleScript de la carpeta Services, ordenados por nombre
+--      para que el arranque sea siempre igual.
 --   2. Llama Init() de todos: aquí cada servicio se prepara (crea remotes, lee Config)
 --      sin depender todavía de los demás.
 --   3. Llama Start() de todos: aquí ya pueden usarse entre sí y empezar a trabajar.
+--      REGLA: Start() no debe esperar (nada de task.wait ni llamadas lentas). Si un
+--      servicio necesita un bucle o algo lento, lo lanza con task.spawn dentro de Start.
+--      Así, cuando llega el primer jugador, todos los servicios ya terminaron Start.
 --   4. Reparte la entrada y salida de jugadores a los servicios que tengan
 --      OnPlayerAdded / OnPlayerRemoving, para que nadie conecte su propio PlayerAdded.
 --
@@ -22,11 +26,21 @@ type Service = {
 
 local servicesFolder = script:WaitForChild("Services")
 
-local services: { [string]: Service } = {}
+local modules = {}
 for _, child in servicesFolder:GetChildren() do
 	if child:IsA("ModuleScript") then
-		services[child.Name] = (require :: any)(child)
+		table.insert(modules, child)
 	end
+end
+table.sort(modules, function(a, b)
+	return a.Name < b.Name
+end)
+
+local services: { Service } = {}
+for _, module in modules do
+	local service = (require :: any)(module)
+	assert(type(service) == "table", `El servicio {module.Name} debe devolver una tabla`)
+	table.insert(services, service)
 end
 
 -- Fase 1: Init. Si un servicio falla aquí, el error se ve en la consola y el arranque se detiene.
@@ -36,11 +50,10 @@ for _, service in services do
 	end
 end
 
--- Fase 2: Start. Cada uno en su propio hilo para que uno que espera no frene a los demás.
+-- Fase 2: Start, en orden y sin esperar (ver la REGLA de arriba).
 for _, service in services do
-	local start = service.Start
-	if start then
-		task.spawn(start)
+	if service.Start then
+		service.Start()
 	end
 end
 
