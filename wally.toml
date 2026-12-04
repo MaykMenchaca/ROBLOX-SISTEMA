@@ -1,0 +1,12 @@
+[package]
+name = "el-zombie/el-zombie"
+version = "0.1.0"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+
+[dependencies]
+# Limpieza de estado temporal (agarres, habilidades). Ver docs/ENTORNO.md, sección 4.
+Trove = "sleitnick/trove@1.8.0"
+
+[server-dependencies]
+# ProfileStore = "lm-loleris/profilestore@1.0.3"  # se agrega cuando guardemos datos
