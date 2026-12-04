@@ -3,5 +3,29 @@
     "superpowers@claude-plugins-official": true,
     "code-review@claude-plugins-official": true,
     "roblox-dev@anthropic-plugin-directory": true
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(gh repo delete:*)",
+      "Bash(rojo upload:*)",
+      "Bash(rbxcloud:*)",
+      "Bash(mantle:*)",
+      "mcp__Roblox_Studio__multi_edit",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ],
+    "ask": [
+      "Bash(gh pr merge:*)",
+      "Bash(gh pr review:*)",
+      "Bash(gh release:*)",
+      "Bash(gh repo edit:*)",
+      "Bash(git tag:*)",
+      "mcp__Roblox_Studio__execute_luau",
+      "mcp__Roblox_Studio__user_keyboard_input"
+    ]
   }
 }

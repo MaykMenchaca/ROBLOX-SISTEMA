@@ -2,6 +2,10 @@
 .claude/settings.local.json
 CLAUDE.local.md
 
+# --- Orquestador y Superpowers: ledgers y trabajo temporal ---
+.superpowers/
+.worktrees/
+
 # --- Secretos ---
 .env
 .env.*

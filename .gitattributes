@@ -1,0 +1,2 @@
+# Los scripts de Bash deben usar finales de línea LF (con CRLF fallan en Bash)
+*.sh text eol=lf
