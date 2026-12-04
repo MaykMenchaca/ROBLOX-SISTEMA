@@ -147,9 +147,9 @@ Cuadernos:
 ## Parte C — Cuaderno H: Herramientas y Flujo de Trabajo
 
 ### C1. Entorno de desarrollo
-- [x] **H-01 (P1)** ¿Cómo se instala y configura Rojo paso a paso en Windows, y cómo se conecta con Roblox Studio? · ◐ parcial, ver huecos en [H-arquitectura-desarrollo.md](investigacion/H-arquitectura-desarrollo.md)
-- [x] **H-02 (P1)** ¿Cómo se instalan Rokit o Aftman, Wally, Selene y StyLua? ¿Para qué sirve cada uno? · ◐ parcial, ver huecos en [H-arquitectura-desarrollo.md](investigacion/H-arquitectura-desarrollo.md)
-- [x] **H-03 (P1)** ¿Cómo se configura VS Code con Luau Language Server para tener autocompletado de la API de Roblox? · ◐ parcial, ver huecos en [H-arquitectura-desarrollo.md](investigacion/H-arquitectura-desarrollo.md)
+- [x] **H-01 (P1)** ¿Cómo se instala y configura Rojo paso a paso en Windows, y cómo se conecta con Roblox Studio? · 📄 [respuesta](ENTORNO.md) (verificada 2026-12-03; falta solo el puerto de `rojo serve`)
+- [x] **H-02 (P1)** ¿Cómo se instalan Rokit o Aftman, Wally, Selene y StyLua? ¿Para qué sirve cada uno? · ◐ parcial, versiones y comandos verificados en [ENTORNO.md](ENTORNO.md) (faltan errores de PATH en Windows)
+- [x] **H-03 (P1)** ¿Cómo se configura VS Code con Luau Language Server para tener autocompletado de la API de Roblox? · ◐ parcial, ver [ENTORNO.md](ENTORNO.md) (falta confirmar si `wally-package-types` hace falta)
 - [x] **H-04 (P1)** ¿Cuál es la estructura de carpetas recomendada para un proyecto Rojo? (src/server, src/client, src/shared, default.project.json) · 📄 [respuesta](investigacion/H-arquitectura-desarrollo.md)
 
 ### C2. Arquitectura del código
@@ -200,9 +200,9 @@ Cuadernos:
 - [x] **H-33 (P1)** ¿Cómo se implementa un sistema de "tocar para atrapar" en Roblox con validación en el servidor? (detección de contacto o distancia, latencia, estados del jugador como libre/agarrado/zombie, anclar a dos jugadores durante un agarre, barra de progreso) · 📄 [respuesta](investigacion/H-arquitectura-desarrollo.md)
 - [x] **H-40 (P1)** ¿Cómo se programa el ciclo de rondas de un juego por rondas? (lobby, votación de mapa, inicio, temporizador, condiciones de victoria, reinicio) · ◐ parcial, ver huecos en [H-arquitectura-desarrollo.md](investigacion/H-arquitectura-desarrollo.md)
 - [ ] **H-41 (P2)** ¿Cómo se implementan habilidades con tiempo de recarga (sprint, empujón con knockback, trampas, aturdimiento) de forma segura? · ⚠️ el cuaderno no lo respondió
-- [ ] **H-34 (P1)** ¿Cuál es la ruta de aprendizaje más eficiente para alguien sin experiencia que tiene menos de 5 horas a la semana? ¿Qué aprender primero en Roblox Studio y en Luau? · ⚠️ el cuaderno no lo respondió
+- [ ] **H-34 (P1)** ¿Cuál es la ruta de aprendizaje más eficiente para alguien sin experiencia que tiene menos de 5 horas a la semana? ¿Qué aprender primero en Roblox Studio y en Luau? · ◐ parcial, lista corta de 8 enlaces oficiales en [ENTORNO.md](ENTORNO.md); la ruta completa es de la subfase 1.1
 - [x] **H-35 (P1)** ¿Cómo trabaja un equipo de 2 o 3 personas en el mismo juego? (Team Create, Rojo y Git, quién edita qué, evitar conflictos) · 📄 [respuesta](investigacion/H-arquitectura-desarrollo.md)
-- [ ] **H-36 (P1)** ¿Qué herramientas gratuitas cubren todo el flujo? (modelado, texturas, sonido, música, edición de video para TikTok) · ⚠️ el cuaderno no lo respondió
+- [ ] **H-36 (P1)** ¿Qué herramientas gratuitas cubren todo el flujo? (modelado, texturas, sonido, música, edición de video para TikTok) · ◐ parcial, sonido, música y video en [ENTORNO.md](ENTORNO.md); faltan modelado y texturas
 - [ ] **H-37 (P2)** ¿Cómo se implementan mascotas que siguen al jugador y efectos visuales de skins (auras, rastros, efectos de golpe) con buen rendimiento en móvil?
 - [ ] **H-38 (P2)** ¿Cómo se localiza un juego a inglés y español? (LocalizationTable, traducción automática de Roblox, textos en la UI)
 - [ ] **H-39 (P2)** ¿Cómo se implementan servidores privados, invitaciones a amigos y teletransporte entre lugares (TeleportService, servidores reservados)?
