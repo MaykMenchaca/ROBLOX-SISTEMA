@@ -194,7 +194,7 @@ function RoundService.OnPlayerRemoving(player: Player)
 end
 
 function RoundService.Init()
-	ReplicatedStorage:SetAttribute(Attributes.PHASE, "Lobby")
+	setPhase("Lobby")
 	ReplicatedStorage:SetAttribute(Attributes.TIME_LEFT, 0)
 	ReplicatedStorage:SetAttribute(Attributes.PLAYER_COUNT, 0)
 	ReplicatedStorage:SetAttribute(Attributes.HUMANS_LEFT, 0)
@@ -208,7 +208,11 @@ function RoundService.Start()
 			local ok, err = pcall(runCycle)
 			if not ok then
 				warn("[RoundService] error en el ciclo: " .. tostring(err))
-				cleanupRound()
+				-- pcall también aquí: si la limpieza falla, el hilo de rondas no debe morir.
+				local okClean, cleanErr = pcall(cleanupRound)
+				if not okClean then
+					warn("[El Zombie] cleanupRound falló:", cleanErr)
+				end
 				task.wait(1)
 			end
 		end

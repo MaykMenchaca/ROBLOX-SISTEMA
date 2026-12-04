@@ -142,7 +142,11 @@ function InfectionService.enableTouch()
 	roundTrove:Add(task.spawn(function()
 		while true do
 			task.wait(Config.INFECT_CHECK_INTERVAL)
-			checkTouches()
+			-- pcall: un error inesperado no debe matar el hilo del toque.
+			local ok, err = pcall(checkTouches)
+			if not ok then
+				warn("[El Zombie] checkTouches falló:", err)
+			end
 		end
 	end))
 end
