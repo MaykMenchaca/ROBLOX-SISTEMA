@@ -13,7 +13,12 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local InfectionService = require(script.Parent.InfectionService)
 local MapService = require(script.Parent.MapService)
 
+local Trove = require(ReplicatedStorage.Packages.Trove)
+
+type TroveObject = typeof(Trove.new())
+
 local rng = Random.new()
+local playerTroves: { [Player]: TroveObject } = {}
 
 local RoundService = {}
 
@@ -146,9 +151,46 @@ local function runCycle()
 	cleanupRound()
 end
 
--- Fase actual (solo lectura para otros módulos).
-function RoundService.getPhase(): Types.Phase
-	return currentPhase
+-- Al reaparecer: quien participa vuelve al mapa con el mismo bando.
+local function onCharacterAdded(player: Player, character: Model)
+	if not participants[player] then
+		return
+	end
+	local root = character:WaitForChild("HumanoidRootPart", 5)
+	if not root then
+		return
+	end
+	task.wait() -- Roblox coloca al personaje en el SpawnLocation justo después de CharacterAdded
+	if not participants[player] or player.Character ~= character then
+		return
+	end
+	if
+		currentPhase == "Round"
+		or (currentPhase == "HeadStart" and InfectionService.getRol(player) == "Humano")
+	then
+		MapService.teleportToMap(player) -- puede devolver false; no pasa nada
+	end
+end
+
+-- Quien entra a mitad de ronda no se agrega a `participants`: espera en el lobby.
+function RoundService.OnPlayerAdded(player: Player)
+	local trove = Trove.new()
+	playerTroves[player] = trove
+	trove:Connect(player.CharacterAdded, function(character: Model)
+		onCharacterAdded(player, character)
+	end)
+	if player.Character then
+		task.spawn(onCharacterAdded, player, player.Character)
+	end
+end
+
+function RoundService.OnPlayerRemoving(player: Player)
+	participants[player] = nil
+	local trove = playerTroves[player]
+	if trove then
+		playerTroves[player] = nil
+		trove:Destroy()
+	end
 end
 
 function RoundService.Init()
