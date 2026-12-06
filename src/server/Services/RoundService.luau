@@ -125,6 +125,9 @@ local function runCycle()
 		return rng:NextInteger(a, b)
 	end)
 	InfectionService.startRound(list, zombies)
+	-- Nada del lobby (estados o modificadores) entra a la ronda; clearAll conserva las bases.
+	PlayerStateService.resetAll()
+	MovementService.clearAll()
 
 	-- Los humanos van al mapa; el Paciente Cero se queda en el lobby.
 	for _, player in list do

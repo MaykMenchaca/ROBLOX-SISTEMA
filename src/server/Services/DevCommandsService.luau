@@ -15,6 +15,8 @@ local PlayerStateService = require(script.Parent.PlayerStateService)
 
 local FUNCTION_NAME = "DevCommands"
 local MAX_ID_LENGTH = 50
+-- Id de modificador reservado: lo maneja solo PlayerStateService.
+local RESERVED_ID = "State"
 
 local HELP = table.concat({
 	"Comandos:",
@@ -25,6 +27,7 @@ local HELP = table.concat({
 	"unmod <jugador> <id>",
 	"speed <jugador>",
 	"selftest",
+	`El id "{RESERVED_ID}" es de PlayerStateService: no se puede usar en mod, freeze ni unmod.`,
 }, "\n")
 
 local DevCommandsService = {}
@@ -52,9 +55,9 @@ local function toNumber(value: unknown): number?
 	return n
 end
 
--- Un id válido es un texto no vacío y corto.
+-- Un id válido es un texto no vacío y corto, y no es el reservado "State".
 local function validId(id: unknown): string?
-	if typeof(id) == "string" and id ~= "" and #id <= MAX_ID_LENGTH then
+	if typeof(id) == "string" and id ~= "" and #id <= MAX_ID_LENGTH and id ~= RESERVED_ID then
 		return id
 	end
 	return nil

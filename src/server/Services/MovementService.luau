@@ -1,7 +1,7 @@
 --!strict
 -- MovementService: ÚNICO dueño de la velocidad y el salto del personaje.
 -- Combina la base (humano/zombie) con modificadores temporales (aturdimiento, etc.).
--- Servicio pasivo: otros servicios lo llaman; RoundService/bootstrap conectan OnPlayerAdded/Removing.
+-- Servicio pasivo: otros servicios lo llaman; el arranque (init.server) conecta OnPlayerAdded/Removing.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

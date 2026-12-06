@@ -1,6 +1,7 @@
 --!strict
--- Autopruebas de desarrollo (sin Studio de pruebas). Se corren a mano desde la barra de comandos:
---   require(game.ServerScriptService.Server.Dev.SelfTests).run()
+-- Autopruebas de desarrollo (sin Studio de pruebas). Se corren con el juego en marcha, desde la barra de comandos de la ventana Server:
+--   game.ServerStorage.DevCommands:Invoke("selftest")
+-- (la barra de comandos con require() carga otra copia de los módulos.)
 -- Nadie la carga al arrancar el juego.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
