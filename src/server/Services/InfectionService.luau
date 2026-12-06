@@ -130,7 +130,7 @@ function InfectionService.startRound(participants: { Player }, zombies: { Player
 	end
 	for _, player in participants do
 		if isZombie[player] then
-			setRol(player, "Zombie")
+			setRol(player, "Zombie", "PacienteCero")
 			if player.Character then
 				applyHighlight(player.Character)
 			end
