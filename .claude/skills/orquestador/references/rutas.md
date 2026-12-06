@@ -19,7 +19,7 @@ El campo **Tipo** de cada subfase en `docs/plan/SUBFASES.md` decide la ruta de `
 3. **Una compuerta:** muestras diagnóstico + arreglo y preguntas "¿Lo arreglo así?".
 4. Arreglo con `superpowers:test-driven-development` (un test que reproduzca el error primero).
 5. Revisión con `roblox-dev:roblox-reviewer`: **opus** si toca seguridad, datos o compras; sonnet si no.
-6. Prueba con `probador` (si hay Studio) → PR `fix:` con `Cierra #N`. Tope: 2 rondas.
+6. Prueba con `probador` (si hay Studio) → PR `fix:` con `Closes #N`. Tope: 2 rondas.
 
 ## `aprender <x>`
 - `<tema>` (por ejemplo `git`, `rojo`, `remotes`): el tutor crea o reutiliza la lección `docs/aprendizaje/NN-tema.md` y la explica en el chat.

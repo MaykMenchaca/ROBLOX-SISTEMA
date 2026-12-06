@@ -25,7 +25,7 @@ Proyecto `PVT_kwHOCtYikM4BtyLa` · Campo Status `PVTSSF_lAHOCtYikM4BtyLazhr54BQ`
 | `bash scripts/tablero/crear-issues.sh [--aplicar] [--fase N]` | Crea o completa issues desde `docs/plan/SUBFASES.md` (en seco sin `--aplicar`) |
 
 ## Recorrido del Status
-"Por hacer" → **"En curso"** (etapa 0 de `tarea`) → **"En revisión"** (PR listo) → **"Hecho"** (issue cerrado al fusionar el PR con `Cierra #N`).
+"Por hacer" → **"En curso"** (etapa 0 de `tarea`) → **"En revisión"** (PR listo) → **"Hecho"** (issue cerrado al fusionar el PR con `Closes #N`). Ojo: GitHub solo entiende la palabra en inglés y solo cierra el issue si el PR se fusiona en `main`; en PRs encadenados, cerrar el issue a mano con `gh issue close N`.
 Si el tablero no tiene activado el flujo "Item closed → Hecho", `estado` lo detecta (issue cerrado con Status distinto de "Hecho") y ofrece corregirlo con `mover.sh N hecho`.
 
 ## Comandos útiles de `gh`
