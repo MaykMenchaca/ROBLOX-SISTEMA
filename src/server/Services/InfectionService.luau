@@ -11,6 +11,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
+local MovementService = require(script.Parent.MovementService)
+
 type TroveObject = typeof(Trove.new())
 
 local HIGHLIGHT_NAME = "ZombieHighlight"
@@ -22,10 +24,12 @@ local lastSurvivorName = ""
 
 local InfectionService = {}
 
--- Único lugar que cambia el rol (tabla interna y atributo visible).
-local function setRol(player: Player, rol: Types.Rol?)
+-- Único lugar que cambia el rol (tabla interna y atributo visible)
+-- y que fija la base de velocidad según el bando.
+local function setRol(player: Player, rol: Types.Rol?, base: Types.MovementBase?)
 	roles[player] = rol
 	player:SetAttribute(Attributes.ROL, rol)
+	MovementService.setBase(player, base)
 end
 
 -- Pone el brillo verde al personaje del zombie (si ya lo tiene, no hace nada).
@@ -62,7 +66,7 @@ local function convert(player: Player)
 	if roles[player] ~= "Humano" then
 		return
 	end
-	setRol(player, "Zombie")
+	setRol(player, "Zombie", "Convertido")
 	if player.Character then
 		applyHighlight(player.Character)
 	end
@@ -131,7 +135,7 @@ function InfectionService.startRound(participants: { Player }, zombies: { Player
 				applyHighlight(player.Character)
 			end
 		else
-			setRol(player, "Humano")
+			setRol(player, "Humano", "Humano")
 		end
 	end
 	updateLastSurvivor()
@@ -156,7 +160,7 @@ function InfectionService.endRound()
 	roundTrove:Clean()
 	for player in roles do
 		if player.Parent == Players then
-			setRol(player, nil)
+			setRol(player, nil, nil)
 		end
 	end
 	roles = {}
