@@ -12,6 +12,9 @@ Cualquier idea es bienvenida: **anótala aquí sin miedo**. En la llamada semana
 | 5 | Aviso en pantalla de quién es el Paciente Cero al soltarlo | Claude | UI | Por revisar | Del GDD v1 |
 | 6 | Contador de conversiones por jugador (base de premios) | Claude | Modo de juego | Por revisar | Del GDD v1 |
 | 7 | Mapa como `.rbxm` en Git montado por Rojo (cuando haya CI que construya lugares) | Claude | Otro | ⏳ Post-MVP | Opción C de N2 |
+| 8 | Marcador "salvavidas" sobre el jugador inmune | Claude | UI | Por revisar | Del diseño 3.1 |
+| 9 | Combo de rescates: 2 seguidos dan monedas extra | Claude | Modo de juego | Por revisar | Del diseño 3.1 |
+| 10 | Zombie "pegajoso": habilidad que alarga el agarre (solo ganada jugando) | Claude | Habilidad | Por revisar | Del diseño 3.1; sin pay to win |
 |   |  |  |  |  |  |
 
 **Áreas:** modo de juego · habilidad · skin · mapa · evento · UI · sonido · monetización · marketing · otro
