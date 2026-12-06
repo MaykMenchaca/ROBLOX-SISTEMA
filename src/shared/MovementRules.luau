@@ -11,24 +11,22 @@ export type Modifier = {
 	jumpOverride: number?,
 }
 
-local FIELDS = { "walkMultiplier", "jumpMultiplier", "walkOverride", "jumpOverride" }
+local function isValidNumber(value: unknown): boolean
+	if value == nil then
+		return true
+	end
+	if typeof(value) ~= "number" then
+		return false
+	end
+	return value == value and math.abs(value) ~= math.huge and value >= 0
+end
 
 -- Cada campo presente debe ser un número finito y >= 0.
 function MovementRules.isValidModifier(modifier: Modifier): boolean
-	local asMap = modifier :: { [string]: unknown }
-	for _, field in FIELDS do
-		local value = asMap[field]
-		if value ~= nil then
-			if typeof(value) ~= "number" then
-				return false
-			end
-			local n = value :: number
-			if n ~= n or math.abs(n) == math.huge or n < 0 then
-				return false
-			end
-		end
-	end
-	return true
+	return isValidNumber(modifier.walkMultiplier)
+		and isValidNumber(modifier.jumpMultiplier)
+		and isValidNumber(modifier.walkOverride)
+		and isValidNumber(modifier.jumpOverride)
 end
 
 -- Un eje: si hay overrides gana el menor; si no, base por el producto de los multiplicadores.
@@ -66,6 +64,13 @@ function MovementRules.compute(
 ): (number, number)
 	local walk = computeAxis(baseWalk, modifiers, "walkMultiplier", "walkOverride")
 	local jump = computeAxis(baseJump, modifiers, "jumpMultiplier", "jumpOverride")
+	-- Si algo dio NaN, se usa el valor base de ese eje para no propagar el error.
+	if walk ~= walk then
+		walk = baseWalk
+	end
+	if jump ~= jump then
+		jump = baseJump
+	end
 	return math.clamp(walk, 0, maxWalk), math.max(0, jump)
 end
 

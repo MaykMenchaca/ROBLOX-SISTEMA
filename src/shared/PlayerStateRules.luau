@@ -14,13 +14,8 @@ export type StateMovement = {
 	jumpOverride: number?,
 }
 
-PlayerStateRules.ALL_STATES = table.freeze({
-	"Libre",
-	"Agarrando",
-	"Atrapado",
-	"Aturdido",
-	"Inmune",
-}) :: { PlayerState }
+local allStates: { PlayerState } = { "Libre", "Agarrando", "Atrapado", "Aturdido", "Inmune" }
+PlayerStateRules.ALL_STATES = table.freeze(allStates)
 
 -- Transiciones permitidas: ALLOWED[desde][hacia] = true.
 local ALLOWED: { [PlayerState]: { [PlayerState]: true } } = {

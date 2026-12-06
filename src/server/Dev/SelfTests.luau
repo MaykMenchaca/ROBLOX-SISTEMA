@@ -104,6 +104,10 @@ function SelfTests.run(): (number, number)
 		"isValidModifier infinito",
 		not MovementRules.isValidModifier({ jumpMultiplier = math.huge })
 	)
+	check(
+		"isValidModifier campo no numérico",
+		not MovementRules.isValidModifier({ walkMultiplier = "x" } :: any)
+	)
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
