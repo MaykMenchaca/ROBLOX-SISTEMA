@@ -4,17 +4,21 @@
 -- propio Trove, y `finish` es el ÚNICO lugar donde un agarre termina.
 -- Reglas: el estado se pide a PlayerStateService con trySet; la velocidad NUNCA se toca
 -- aquí (es de MovementService); el atributo GrabEndsAt solo lo escribe setGrabEndsAt.
--- Ninguna función de este módulo cede (task.wait) salvo el hilo del temporizador.
+-- Ninguna función de este módulo cede (task.wait) salvo el hilo del temporizador y el
+-- hilo del bucle de detección.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local Config = require(ReplicatedStorage.Shared.Config)
+local GrabRules = require(ReplicatedStorage.Shared.GrabRules)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
+local GrabPhysics = require(script.Parent.Parent.GrabPhysics)
 local InfectionService = require(script.Parent.InfectionService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 
@@ -38,6 +42,11 @@ export type SessionInfo = { zombie: Player, victim: Player, endsAt: number }
 local sessions: { [Player]: Session } = {} -- por víctima
 local sessionByZombie: { [Player]: Session } = {} -- por zombie
 local cooldownUntil: { [Player]: number } = {} -- os.clock() hasta el que no puede agarrar
+local active = false -- ¿se permiten agarres nuevos? (solo durante la fase de juego)
+local loopThread: thread? = nil -- hilo del bucle que busca agarres
+
+-- Las partes de un personaje vivo que el agarre necesita.
+type AliveParts = { character: Model, humanoid: Humanoid, root: BasePart }
 
 local GrabService = {}
 
@@ -61,6 +70,23 @@ end
 
 local function copyInfo(session: Session): SessionInfo
 	return { zombie = session.zombie, victim = session.victim, endsAt = session.endsAt }
+end
+
+-- Devuelve personaje, Humanoid y raíz solo si el jugador está vivo; si falta algo, nil.
+local function getAlive(player: Player): AliveParts?
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return nil
+	end
+	return { character = character, humanoid = humanoid, root = root }
 end
 
 -- El ÚNICO final de un agarre. Se puede llamar varias veces: solo la primera cuenta.
@@ -119,9 +145,8 @@ local function finish(session: Session, reason: Types.GrabEndReason)
 	end
 end
 
--- Temporizador de la sesión (la Task 4 lo lanza con session.trove:Add(task.spawn(...))).
+-- Temporizador de la sesión (tryStart lo lanza con session.trove:Add(task.spawn(...))).
 -- Espera hasta endsAt; si el forcejeo movió endsAt, vuelve a esperar lo que falte.
--- selene: allow(unused_variable)
 local function runTimer(session: Session)
 	local remaining = session.endsAt - workspace:GetServerTimeNow()
 	while remaining > 0 do
@@ -135,7 +160,6 @@ local function runTimer(session: Session)
 end
 
 -- Conecta en el Trove de la sesión todo lo que puede cortar el agarre.
--- selene: allow(unused_variable)
 local function watchSession(session: Session, zombieHumanoid: Humanoid, victimHumanoid: Humanoid)
 	local zombie = session.zombie
 	local victim = session.victim
@@ -163,6 +187,174 @@ local function watchSession(session: Session, zombieHumanoid: Humanoid, victimHu
 	trove:Connect(victim:GetAttributeChangedSignal(Attributes.STATE), function()
 		if PlayerStateService.get(victim) ~= "Atrapado" then
 			victimDied()
+		end
+	end)
+end
+
+-- ÚNICA entrada a un agarre. El servidor revisa TODO de nuevo; si algo falla devuelve
+-- false sin cambiar nada. No cede (no hay task.wait), así nadie cambia las tablas a mitad.
+function GrabService.tryStart(zombie: Player, human: Player): boolean
+	-- 1. Comprobaciones, en orden.
+	if not active then
+		return false
+	end
+	if zombie == human then
+		return false
+	end
+	if zombie.Parent ~= Players or human.Parent ~= Players then
+		return false
+	end
+	local zombieParts = getAlive(zombie)
+	local humanParts = getAlive(human)
+	if not zombieParts or not humanParts then
+		return false
+	end
+	if
+		InfectionService.getRol(zombie) ~= "Zombie"
+		or InfectionService.getRol(human) ~= "Humano"
+	then
+		return false
+	end
+	if PlayerStateService.get(zombie) ~= "Libre" or PlayerStateService.get(human) ~= "Libre" then
+		return false
+	end
+	if sessions[zombie] or sessionByZombie[zombie] or sessions[human] or sessionByZombie[human] then
+		return false
+	end
+	if (cooldownUntil[zombie] or 0) > os.clock() then
+		return false
+	end
+	if (zombieParts.root.Position - humanParts.root.Position).Magnitude > Config.GRAB_DISTANCE then
+		return false
+	end
+
+	-- Pedir los estados a PlayerStateService (el único que los escribe).
+	if not PlayerStateService.trySet(zombie, "Agarrando") then
+		return false
+	end
+	if not PlayerStateService.trySet(human, "Atrapado") then
+		PlayerStateService.trySet(zombie, "Libre")
+		return false
+	end
+
+	-- 2. Abrir la sesión, en este orden.
+	-- 2.1 Crear y registrar la sesión.
+	local session: Session = {
+		zombie = zombie,
+		victim = human,
+		endsAt = workspace:GetServerTimeNow() + Config.GRAB_CONVERSION_TIME,
+		lastStruggleAt = nil,
+		startedAt = os.clock(),
+		trove = Trove.new(),
+		finished = false,
+	}
+	sessions[human] = session
+	sessionByZombie[zombie] = session
+
+	-- 2.2 Temporizador ANTES de inmovilizar: si algo falla después, finish limpia igual.
+	session.trove:Add(task.spawn(runTimer, session))
+
+	-- 2.3 Inmovilizar (ancla + soldadura); la limpieza queda en el Trove.
+	session.trove:Add(
+		GrabPhysics.pin(
+			zombieParts.root,
+			humanParts.character,
+			humanParts.root,
+			Config.GRAB_FACE_DISTANCE
+		)
+	)
+
+	-- 2.4 Todo lo que puede cortar el agarre (muerte, reaparición, cambio de estado).
+	watchSession(session, zombieParts.humanoid, humanParts.humanoid)
+
+	-- 2.5 La barra del cliente aparece.
+	setGrabEndsAt(human, session.endsAt)
+
+	-- 2.6 Mensaje de depuración solo en Studio.
+	if RunService:IsStudio() then
+		print(("[GrabService] agarre: %s -> %s"):format(zombie.Name, human.Name))
+	end
+	return true
+end
+
+-- ¿Puede este jugador entrar en un agarre ahora mismo? (filtro rápido del bucle)
+local function isCandidate(player: Player): boolean
+	return InfectionService.getRol(player) ~= nil
+		and PlayerStateService.get(player) == "Libre"
+		and sessions[player] == nil
+		and sessionByZombie[player] == nil
+		and getAlive(player) ~= nil
+end
+
+-- Una vuelta del bucle: busca zombies cerca de humanos y prueba agarrarlos.
+local function checkGrabs()
+	local zombiePlayers: { Player } = {}
+	local humanPlayers: { Player } = {}
+	local zombieCandidates: { GrabRules.Candidate } = {}
+	local humanCandidates: { GrabRules.Candidate } = {}
+	local now = os.clock()
+
+	for _, player in Players:GetPlayers() do
+		if isCandidate(player) then
+			local parts = getAlive(player)
+			if parts then
+				local rol = InfectionService.getRol(player)
+				if rol == "Zombie" and (cooldownUntil[player] or 0) <= now then
+					table.insert(zombiePlayers, player)
+					table.insert(
+						zombieCandidates,
+						{ id = #zombiePlayers, position = parts.root.Position }
+					)
+				elseif rol == "Humano" then
+					table.insert(humanPlayers, player)
+					table.insert(
+						humanCandidates,
+						{ id = #humanPlayers, position = parts.root.Position }
+					)
+				end
+			end
+		end
+	end
+
+	if #zombiePlayers == 0 or #humanPlayers == 0 then
+		return
+	end
+
+	for _, pair in GrabRules.pairUp(zombieCandidates, humanCandidates, Config.GRAB_DISTANCE) do
+		-- tryStart vuelve a revisar todo; aquí solo se le pasan los jugadores.
+		GrabService.tryStart(zombiePlayers[pair.zombieId], humanPlayers[pair.humanId])
+	end
+end
+
+-- Termina todos los agarres y apaga el bucle. Se puede llamar dos veces sin problema.
+function GrabService.endRound()
+	active = false
+	if loopThread then
+		task.cancel(loopThread)
+		loopThread = nil
+	end
+	-- Copia de la lista: finish borra de `sessions` mientras recorremos.
+	local list: { Session } = {}
+	for _, session in sessions do
+		table.insert(list, session)
+	end
+	for _, session in list do
+		finish(session, "RoundEnd")
+	end
+	cooldownUntil = {}
+end
+
+-- Activa los agarres y arranca el bucle de detección (empieza limpio).
+function GrabService.enable()
+	GrabService.endRound()
+	active = true
+	loopThread = task.spawn(function()
+		while true do
+			task.wait(Config.GRAB_CHECK_INTERVAL)
+			local ok, err = pcall(checkGrabs)
+			if not ok then
+				warn("[GrabService] checkGrabs falló:", err)
+			end
 		end
 	end)
 end
