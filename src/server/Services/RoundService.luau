@@ -10,6 +10,7 @@ local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
 local Types = require(ReplicatedStorage.Shared.Types)
+local GrabService = require(script.Parent.GrabService)
 local InfectionService = require(script.Parent.InfectionService)
 local MapService = require(script.Parent.MapService)
 local MovementService = require(script.Parent.MovementService)
@@ -68,6 +69,9 @@ end
 
 -- Cierra la ronda y devuelve a todos al lobby.
 local function cleanupRound()
+	-- Primero los agarres: si el State se resetea con una sesión viva, la red de
+	-- seguridad de GrabService convertiría a la víctima.
+	GrabService.endRound()
 	InfectionService.endRound()
 	PlayerStateService.resetAll()
 	MovementService.clearAll()
@@ -162,17 +166,24 @@ local function runCycle()
 				end
 			end
 		end
-		InfectionService.enableTouch()
+		GrabService.enable()
 		if countdown("Round", Config.ROUND_TIME, check) then
 			check(0)
 		end
 	end
 
+	-- Se cierran los agarres YA (sin esperas desde el último check). endRound convierte
+	-- a las víctimas cuyo tiempo ya venció y corta sin convertir los agarres a medias.
+	GrabService.endRound()
+	-- Se vuelve a contar: si esas conversiones dejaron 0 humanos, ganan los zombies.
 	local humansLeft = InfectionService.getCounts()
+	if humansLeft == 0 then
+		winner = "Zombies"
+	end
 	ReplicatedStorage:SetAttribute(Attributes.LAST_SURVIVOR, InfectionService.getLastSurvivorName())
 	ReplicatedStorage:SetAttribute(Attributes.WINNER, winner or "Humanos")
 	ReplicatedStorage:SetAttribute(Attributes.HUMANS_LEFT, humansLeft)
-	InfectionService.endRound() -- se apaga el toque y se quitan Rol y brillos
+	InfectionService.endRound() -- se quitan Rol y brillos
 	PlayerStateService.resetAll()
 	MovementService.clearAll()
 

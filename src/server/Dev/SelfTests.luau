@@ -10,6 +10,8 @@ local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
 
 local MovementRules = require(ReplicatedStorage.Shared.MovementRules)
 
+local GrabRules = require(ReplicatedStorage.Shared.GrabRules)
+
 local SelfTests = {}
 
 function SelfTests.run(): (number, number)
@@ -108,6 +110,84 @@ function SelfTests.run(): (number, number)
 	check(
 		"isValidModifier campo no numérico",
 		not MovementRules.isValidModifier({ walkMultiplier = "x" } :: any)
+	)
+
+	-- Agarre: emparejar zombies con humanos (rango 6).
+	local function candidate(id: number, x: number): GrabRules.Candidate
+		return { id = id, position = Vector3.new(x, 0, 0) }
+	end
+	check("pairUp vacío", #GrabRules.pairUp({}, {}, 6) == 0)
+	check("pairUp sin humanos", #GrabRules.pairUp({ candidate(1, 0) }, {}, 6) == 0)
+	check(
+		"pairUp fuera de rango",
+		#GrabRules.pairUp({ candidate(1, 0) }, { candidate(1, 7) }, 6) == 0
+	)
+	check(
+		"pairUp borde cuenta",
+		#GrabRules.pairUp({ candidate(1, 0) }, { candidate(1, 6) }, 6) == 1
+	)
+	local nearestZombie = GrabRules.pairUp(
+		{ candidate(1, 0), candidate(2, 4) },
+		{ candidate(1, 5) },
+		6
+	)
+	check("pairUp zombie más cercano", #nearestZombie == 1 and nearestZombie[1].zombieId == 2)
+	local nearestHuman = GrabRules.pairUp(
+		{ candidate(1, 0) },
+		{ candidate(1, 5), candidate(2, 2) },
+		6
+	)
+	check("pairUp humano más cercano", #nearestHuman == 1 and nearestHuman[1].humanId == 2)
+	local twoPairs = GrabRules.pairUp(
+		{ candidate(1, 0), candidate(2, 10) },
+		{ candidate(1, 9), candidate(2, 1) },
+		6
+	)
+	local function hasPair(list: { GrabRules.Pair }, zombieId: number, humanId: number): boolean
+		for _, pair in list do
+			if pair.zombieId == zombieId and pair.humanId == humanId then
+				return true
+			end
+		end
+		return false
+	end
+	check(
+		"pairUp dos pares",
+		#twoPairs == 2 and hasPair(twoPairs, 1, 2) and hasPair(twoPairs, 2, 1)
+	)
+
+	-- Barra de conversión.
+	check("progress inicio", GrabRules.progress(3, 0, 3) == 0)
+	check("progress mitad", near(GrabRules.progress(3, 1.5, 3), 0.5))
+	check("progress final", GrabRules.progress(3, 3, 3) == 1)
+	check("progress pasado el final", GrabRules.progress(3, 5, 3) == 1)
+	check("progress no baja de 0", GrabRules.progress(10, 0, 3) == 0)
+
+	-- Forcejeo.
+	check("applyStruggle atrasa", near(GrabRules.applyStruggle(2, 0, 0.1, 3), 2.1))
+	check("applyStruggle tope", near(GrabRules.applyStruggle(3, 0, 0.1, 3), 3))
+	check("acceptStruggle primer toque", GrabRules.acceptStruggle(nil, 5, 0.2))
+	check("acceptStruggle muy rápido", not GrabRules.acceptStruggle(10, 10.19, 0.2))
+	check("acceptStruggle justo a tiempo", GrabRules.acceptStruggle(10, 10.2, 0.2))
+
+	-- Forcejeo al máximo (D-11): tocar cada 0.2 s convierte en unos 6 s en vez de 3.
+	local endsAt = 3
+	local lastAt: number? = nil
+	local convertedAt: number? = nil
+	for k = 0, 100 do
+		local now = k * 0.2
+		if now >= endsAt - 1e-6 then
+			convertedAt = now
+			break
+		end
+		if GrabRules.acceptStruggle(lastAt, now, 0.2) then
+			lastAt = now
+			endsAt = GrabRules.applyStruggle(endsAt, now, 0.1, 3)
+		end
+	end
+	check(
+		"forcejeo al máximo ≈ 6 s",
+		convertedAt ~= nil and convertedAt >= 5.6 and convertedAt <= 6.2
 	)
 
 	if passed == total then

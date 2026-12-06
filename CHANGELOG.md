@@ -22,6 +22,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Prototipo de persecución: rondas automáticas (espera, cuenta regresiva, ventaja de 10 s, ronda de 2 minutos y resultados); el Paciente Cero convierte en zombie con solo tocar y un HUD muestra el tiempo, los humanos que quedan y quién ganó.
 - Mapa gris "Anillo con atajos" para probar la persecución: un pasillo en circuito con atajos, lejos del lobby; el zombie entra al mapa por el punto más lejano a los humanos.
 - Estado y velocidad de cada jugador con un solo dueño: el atrapado y quien agarra quedan quietos, el zombie aturdido camina a la mitad de velocidad y sin saltar, y los efectos de velocidad se combinan sin pisarse (base para el agarre y el rescate).
+- Agarre y forcejeo: el zombie atrapa al humano 3 s cara a cara; el atrapado toca ¡FORCEJEAR! (Espacio en PC) para ganar tiempo; si el zombie sale o muere, el humano queda libre e inmune 2 s, y nadie queda congelado.
 
 ### Cambiado
 - En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.
@@ -32,3 +33,4 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - `CLAUDE.md`: reglas de arquitectura, de Rojo + Team Create y de uso del MCP de Studio.
 - `docs/PREGUNTAS.md`: estado de cada pregunta (respondida, parcial o sin respuesta).
 - `docs/DECISIONES.md`: decisiones pendientes con las recomendaciones de la investigación.
+- El zombie ya no convierte con solo tocar: ahora agarra, y reiniciar el personaje estando atrapado cuenta como conversión.

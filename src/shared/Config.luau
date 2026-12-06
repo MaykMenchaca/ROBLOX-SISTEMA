@@ -17,8 +17,6 @@ return table.freeze({
 	}),
 	ROUND_TIME = 120, -- duración de la ronda (segundos)
 	RESULTS_TIME = 5, -- tiempo mostrando el resultado (segundos)
-	INFECT_CHECK_INTERVAL = 0.1, -- cada cuánto se revisa el contacto zombie-humano (segundos)
-	INFECT_DISTANCE = 5, -- distancia máxima para infectar (studs)
 	MAP_FALLBACK_RADIUS = 60, -- radio de los puntos de respaldo si no hay mapa (studs)
 	MAP_FALLBACK_MIN_RADIUS = 25, -- radio mínimo del anillo: no caer sobre el lobby (studs)
 	SPAWN_HEIGHT_OFFSET = 3, -- altura extra al aparecer para no quedar enterrado (studs)
@@ -33,4 +31,14 @@ return table.freeze({
 	STUN_TIME = 2, -- duración del aturdimiento (segundos)
 	STUN_SPEED_MULTIPLIER = 0.5, -- multiplicador de velocidad aturdido (×, D-14)
 	IMMUNITY_TIME = 2, -- duración de la inmunidad tras el rescate (segundos, D-13)
+
+	-- Agarre y forcejeo (3.3)
+	GRAB_CONVERSION_TIME = 3, -- tiempo de agarre hasta convertir (segundos, D-11)
+	STRUGGLE_REDUCTION = 0.1, -- tiempo que atrasa cada toque de forcejeo (segundos por toque, D-11)
+	STRUGGLE_MIN_INTERVAL = 0.2, -- intervalo mínimo entre toques que cuentan (segundos, D-11)
+	GRAB_DISTANCE = 6, -- distancia máxima para agarrar, con margen por latencia (studs)
+	GRAB_COOLDOWN = 1, -- espera del zombie antes de volver a agarrar (segundos, D-15)
+	GRAB_CHECK_INTERVAL = 0.1, -- cada cuánto se buscan agarres nuevos (segundos)
+	GRAB_FACE_DISTANCE = 3, -- distancia a la que queda la víctima frente al zombie (studs)
+	NET_MAX_PER_SECOND = 15, -- tope de mensajes por jugador y por remote (mensajes/segundo)
 })

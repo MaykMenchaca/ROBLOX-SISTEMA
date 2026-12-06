@@ -22,10 +22,14 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── RoundRules.luau    lógica pura de la ronda (se puede probar sin Studio)
 │   ├── PlayerStateRules.luau  transiciones permitidas del `State` (lógica pura)
 │   ├── MovementRules.luau     cálculo puro de velocidad y salto con modificadores
+│   ├── GrabRules.luau         lógica pura del agarre (se prueba con `selftest` en Studio)
+│   ├── RemoteNames.luau       nombres de todos los remotes (una sola lista)
 │   └── HudText.luau       lógica pura del texto del HUD
 ├── src/server/        ───────────────► ServerScriptService.Server    (el cliente NO lo ve)
 │   ├── init.server.luau   ARRANQUE ÚNICO del servidor
 │   ├── Services/          un ModuleScript por servicio
+│   ├── Net.luau           remotes del servidor: los crea desde RemoteNames y limita la frecuencia
+│   ├── GrabPhysics.luau   dueño de `Anchored` y de la soldadura del agarre
 │   └── Dev/               herramientas solo de desarrollo (SelfTests); nadie las carga al arrancar
 ├── src/client/        ───────────────► StarterPlayer.StarterPlayerScripts.Client
 │   ├── init.client.luau   ARRANQUE ÚNICO del cliente
@@ -52,10 +56,10 @@ Servicios **pasivos** (sin `Init`/`Start`, p. ej. `MapService`) solo responden c
 Para hablar entre servicios: `require(script.Parent.OtroService)` directo, nunca `_G`. Las flechas van **en un solo sentido** (de arriba abajo, sin ciclos):
 
 ```
-RoundService ──► InfectionService ──► MovementService
-      │       │         ▲
-      │       │         └── (Fase 3) GrabService (pide convertir al terminar el agarre)
-      │       └──► PlayerStateService ──► MovementService
+RoundService ──► GrabService ──► InfectionService ──► MovementService
+      │               │
+      │               └──► PlayerStateService ──► MovementService
+      ├──► InfectionService
       └──► MapService
 ```
 
@@ -67,19 +71,20 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 |---|---|---|---|
 | `RoundService` | existe | 2.2 | Ciclo de fases (Lobby → Intermission → HeadStart → Round → Results), lista de participantes, atributos de ronda en `ReplicatedStorage` |
 | `MapService` | existe (pasivo) | 2.2 / 2.4 | Puntos de aparición y teletransporte (`PivotTo`), volver al lobby (`LoadCharacter`) |
-| `InfectionService` | existe (pasivo) | 2.3 | Atributo `Rol` (Humano/Zombie), brillo del zombie, conversión. Hoy convierte por cercanía; en Fase 3 la conversión la pide `GrabService` |
+| `InfectionService` | existe (pasivo) | 2.3 | Atributo `Rol` (Humano/Zombie), brillo del zombie, conversión. Ya no convierte por cercanía: la conversión la pide `GrabService` |
 | `HudController` (cliente) | existe | 2.2 | Texto de fase, tiempo y ganador |
-| `Net` (servidor) + `RemoteNames` (shared) | previsto | 3.3 | Crear **todos** los remotes desde una sola lista y pasar cada mensaje por la validación común (frecuencia, tipo) |
+| `Net` (servidor) + `RemoteNames` (shared) | existe | 3.3 | Crear **todos** los remotes desde una sola lista y pasar cada mensaje por la validación común (frecuencia, tipo) |
 | `PlayerStateService` | existe | 3.2 | Atributo `State` (Libre, Agarrando, Atrapado, Aturdido, Inmune) y sus transiciones permitidas |
 | `MovementService` | existe | 3.2 | **Única** que escribe `WalkSpeed` y `JumpHeight`; los demás piden `add`/`remove` modificadores con id (y `setBase` para la base) |
 | `DevCommandsService` | existe (solo Studio) | 3.2 | Comandos de prueba (`state`, `mod`, `freeze`, `speed`, `selftest`) vía `ServerStorage.DevCommands`; no hace nada fuera de Studio |
-| `GrabService` | previsto | 3.3 / 3.4 | Sesiones de agarre (una por víctima, con Trove), forcejeo y rescate *(rescate aquí o en servicio aparte: se decide en el plan 3.4)* |
+| `GrabService` | existe | 3.3 / 3.4 | Detecta agarres solo (D-15: zombie Libre y humano Libre a `GRAB_DISTANCE`, sin pared sólida en medio), una sesión por víctima con Trove, forcejeo y un único fin (`finish`). Motivos: conversión, `ZombieGone`, `VictimGone`, `RoundEnd`, `Aborted` (si falla la apertura, ambos quedan Libres). Rescate: 3.4 |
 | `RoundStatsService` | previsto | 3.6 | Estadísticas por ronda y premios (Héroe, Mejor zombie, Último sobreviviente) |
 | `DataService` | previsto | 4.4 | Perfiles con ProfileStore: **el único que carga y guarda datos** (`_DEV` en pruebas) |
 | `RewardService` | previsto | 4.5 | Cuántas monedas da cada hito; las entrega pidiéndoselo a `DataService` |
 | `ShopService` | previsto | 4.6 | Comprar skins con monedas y equiparlas (valida saldo, catálogo de Config) |
 | `SkillService` | previsto | 4.8 | Habilidades y recargas (usa `MovementService` y `PlayerStateService`) |
-| `GrabController`, `GrabFxController` | previsto | 3.3 / 3.5 | Botón de forcejeo (`ContextActionService`, grande en móvil), barra y efectos |
+| `GrabController` | existe | 3.3 | Barra simple y forcejeo: Espacio/mando por `ContextActionService`; en pantallas táctiles, botón propio "¡FORCEJEAR!" (`TextButton`) |
+| `GrabFxController` | previsto | 3.5 | Efectos y barra definitiva del agarre |
 | `AwardsController`, `ShopController`, `SkillController` | previsto | 3.6 / 4.6 / 4.8 | Mostrar premios, tienda y botones de habilidad |
 
 Compras con Robux (Fase 5) irán en un único `MonetizationService` con `ProcessReceipt`; fuera del alcance de esta versión.
@@ -103,7 +108,7 @@ Compras con Robux (Fase 5) irán en un único `MonetizationService` con `Process
 |---|---|---|---|---|
 | `Rol` | string o nil (`Types.Rol`) | InfectionService | RoundService (vía `getRol`), controladores | existe |
 | `State` | string (`Types.PlayerState`) | PlayerStateService | GrabService, SkillService, controladores | existe |
-| `GrabEndsAt` | number (hora del servidor) | GrabService | GrabFxController (dibuja la barra con `workspace:GetServerTimeNow()`, sin mandar datos cada frame) | *(previsto 3.3)* |
+| `GrabEndsAt` | number (hora del servidor) | GrabService | GrabController (dibuja la barra con `workspace:GetServerTimeNow()`, sin mandar datos cada frame) | existe |
 | `Coins` | number | DataService | HUD de monedas, ShopController | *(previsto 4.4)* |
 | `EquippedSkin` | string | DataService (a pedido de ShopService) | controladores | *(previsto 4.6)* |
 
@@ -119,8 +124,7 @@ Todos los previstos son **de intención** ("quiero agarrar"), nunca de resultado
 
 | Remote *(previsto)* | Dirección | Argumentos | Validación en el servidor |
 |---|---|---|---|
-| `RequestGrab` | cliente → servidor | ninguno | Frecuencia (máx. 1 cada `GRAB_COOLDOWN`); fase `Round`; quien pide: `Rol` Zombie y `State` Libre; el servidor busca al humano `Libre` más cercano dentro de `GRAB_DISTANCE` (+ margen por latencia) |
-| `RequestStruggle` | cliente → servidor | ninguno | Quien pide: `State` Atrapado; cuenta como máximo 1 toque cada `STRUGGLE_MIN_INTERVAL` (0.2–0.25 s); los extra se ignoran (no castigan) |
+| `RequestStruggle` (existe) | cliente → servidor | ninguno | `Net.on`: máx. `NET_MAX_PER_SECOND` por jugador; quien pide debe ser la víctima de una sesión abierta con la barra sin llenar; cuenta como máximo 1 toque cada `STRUGGLE_MIN_INTERVAL` (0.2 s); los extra se ignoran (no castigan). No hay `RequestGrab`: el agarre lo detecta el servidor (D-15) |
 | `RequestRescue` | cliente → servidor | ninguno | Frecuencia; fase `Round`; quien pide: Humano `Libre`; el servidor busca al atrapado más cercano dentro de `RESCUE_DISTANCE` |
 | `RoundAwards` | servidor → cliente | tabla de premios | Solo el servidor la envía (al pasar a Results) |
 | `RequestBuySkin` | cliente → servidor | `skinId: string` | Tipo string, largo ≤ 32, existe en el catálogo de Config, no la tiene ya, saldo suficiente (todo en DataService), máx. 1 por segundo |
@@ -135,7 +139,7 @@ Todo lo temporal se guarda en un Trove para poder borrarlo de un golpe:
 
 - **Trove por jugador** (existe en RoundService e InfectionService): conexiones de `CharacterAdded`. Se destruye en `OnPlayerRemoving`.
 - **Trove por ronda** (existe en InfectionService): brillos y el hilo que revisa contactos. Se limpia en `endRound()`, que se puede llamar dos veces sin fallar.
-- **Trove por sesión de agarre** *(previsto 3.3)*: `WeldConstraint`, `Anchored`, temporizador y conexiones. Se limpia si el agarre termina, hay rescate, alguien muere (`Humanoid.Died`), alguien sale del juego o termina la ronda. **Nadie debe quedar congelado.**
+- **Trove por sesión de agarre** (existe en GrabService): `WeldConstraint`, `Anchored`, temporizador y conexiones. Se limpia si el agarre termina, hay rescate, alguien muere (`Humanoid.Died`), alguien sale del juego o termina la ronda. **Nadie debe quedar congelado.**
 - **Trove por habilidad** *(previsto 4.8)*: modificadores de velocidad y efectos.
 
 Regla: si un servicio guarda algo por jugador, tiene `OnPlayerRemoving` y lo borra ahí. Los bucles largos van en `task.spawn` y dentro de `pcall`, para que un error no mate el hilo (como hace hoy RoundService).
@@ -145,7 +149,9 @@ Regla: si un servicio guarda algo por jugador, tiene `OnPlayerRemoving` y lo bor
 | Cosa | Único dueño | Los demás… |
 |---|---|---|
 | Fase de la ronda | RoundService | leen el atributo `Phase` |
-| Bando (`Rol`) y conversión | InfectionService | llaman `InfectionService.convert(player)` *(público en Fase 3)* |
+| Bando (`Rol`) y conversión | InfectionService | llaman `InfectionService.convert(player)` (público; hoy solo lo usa GrabService) |
+| `GrabEndsAt` y sesiones de agarre | GrabService | leen el atributo; terminan una sesión con `GrabService.cancel` |
+| `Anchored` y soldadura del agarre | GrabPhysics | GrabService llama `pin` y su limpieza |
 | Estado del jugador (`State`) | PlayerStateService | piden la transición; si no es válida, se rechaza |
 | `WalkSpeed` / `JumpHeight` | MovementService | agregan o quitan modificadores con nombre (`add`/`remove`) |
 | Posición al aparecer / teletransporte | MapService | llaman `teleportToMap` / `sendToLobby` |
@@ -171,7 +177,3 @@ Rojo no toca `Workspace`, así que no puede borrar el mapa. Si los Packages dan 
 - El lobby y su `SpawnLocation` quedan **fuera** de `Mapa`.
 - Sin scripts dentro del mapa (y nunca modelos del Toolbox con scripts sin revisar).
 - Si falta `Mapa.Spawns`, MapService usa un anillo alrededor del `Baseplate` (respaldo del prototipo).
-
-## 9. Riesgos para 3.3
-
-- El id de modificador `"State"` es de `PlayerStateService`, pero `MovementService` borra **todos** los modificadores al morir, reaparecer y en `clearAll`. Si `GrabService` pone `Atrapado` durante una reaparición, el orden de los manejadores de `CharacterAdded` (no está garantizado) podría dejar al jugador sin congelar. En 3.3 hay que **reaplicar el modificador `State` después de la limpieza** o reservar ese id para que la limpieza no lo borre.

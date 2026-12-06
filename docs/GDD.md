@@ -51,8 +51,9 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 | `INITIAL_ZOMBIE_STEPS` | 1 / 2 desde 15 / 3 desde 21 | zombies | Zombies al inicio según jugadores (D-09) |
 | `ROUND_TIME` | 120 | s | Duración de la ronda |
 | `RESULTS_TIME` | 5 | s | Tiempo del resultado |
-| `INFECT_CHECK_INTERVAL` | 0.1 | s | Cada cuánto se revisa el contacto |
-| `INFECT_DISTANCE` | 5 | studs | Distancia máxima para convertir |
+| `GRAB_CHECK_INTERVAL` | 0.1 | s | Cada cuánto se buscan agarres |
+| `GRAB_FACE_DISTANCE` | 3 | studs | Separación cara a cara al agarrar |
+| `NET_MAX_PER_SECOND` | 15 | mensajes/s | Tope por jugador y remote (anti-inundación) |
 | `MAP_FALLBACK_RADIUS` | 60 | studs | Radio de respaldo si no hay mapa |
 | `MAP_FALLBACK_MIN_RADIUS` | 25 | studs | Radio mínimo, para no caer sobre el lobby |
 | `SPAWN_HEIGHT_OFFSET` | 3 | studs | Altura extra al aparecer |
@@ -82,7 +83,7 @@ Borrador: se confirma tras el playtest 2.6. Todo lo decide el servidor; el clien
 - **Dos rescatadores a la vez:** gana la primera petición válida; la segunda se ignora sin error, y solo el primero cuenta el rescate.
 - **Zombie se desconecta o cae:** el atrapado queda libre con `IMMUNITY_TIME`. **El atrapado se desconecta:** el zombie queda Libre, sin aturdimiento.
 - **Fin de ronda durante un agarre:** se limpia todo; una conversión a medias no cuenta. Si la barra se llena justo antes del fin y era el último humano, ganan los zombies.
-- **Atrapado cae al vacío o reaparece:** el agarre se cancela y el zombie queda Libre con `GRAB_COOLDOWN`.
+- **Atrapado se reinicia, muere o cae al vacío:** cuenta como conversión (D-15); el zombie queda Libre con `GRAB_COOLDOWN`.
 - **Agarrar a alguien Inmune o Aturdido/Atrapado:** se rechaza.
 
 ### Tabla de Config del agarre *(propuesta, todo)*
