@@ -23,7 +23,7 @@ Todo lo decide el servidor. Los números salen de `src/shared/Config.luau`.
 Duración total de un ciclo: unos 2.5 minutos (más rápido que los 3 min de CONCEPTO; se ajusta en el playtest 2.6).
 
 ## 3. Paciente Cero y conversión
-- Al empezar se elige al azar al **Paciente Cero** (1 hasta 14 jugadores, 2 desde 15, máximo 3 con más de 20: D-09; el código todavía usa siempre 1). Siempre queda al menos 1 humano.
+- Al empezar se elige al azar al **Paciente Cero** (1 hasta 14 jugadores, 2 desde 15, máximo 3 con más de 20: D-09). Siempre queda al menos 1 humano.
 - Al terminar la ventaja, el zombie aparece en el punto de `Spawns` **más lejano a los humanos**, para no perder la ventaja.
 - **Conversión (prototipo):** el servidor revisa cada 0.1 s; si un zombie está a 5 studs o menos de un humano vivo, ese humano pasa a zombie al instante. El cliente no manda nada.
 - Quien se convierte recibe el brillo verde. Si alguien se cae o muere, reaparece en el mapa con el mismo bando. Quien entra a mitad de ronda espera en el lobby.
@@ -48,7 +48,7 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 | `MIN_PLAYERS` | 2 | jugadores | Mínimo para empezar una ronda |
 | `INTERMISSION_TIME` | 15 | s | Espera antes de la ronda |
 | `HEAD_START_TIME` | 10 | s | Ventaja de los humanos |
-| `INITIAL_ZOMBIES` | 1 | zombies | Zombies al inicio; D-09 lo cambia a escalonado *(por implementar)* |
+| `INITIAL_ZOMBIE_STEPS` | 1 / 2 desde 15 / 3 desde 21 | zombies | Zombies al inicio según jugadores (D-09) |
 | `ROUND_TIME` | 120 | s | Duración de la ronda |
 | `RESULTS_TIME` | 5 | s | Tiempo del resultado |
 | `INFECT_CHECK_INTERVAL` | 0.1 | s | Cada cuánto se revisa el contacto |

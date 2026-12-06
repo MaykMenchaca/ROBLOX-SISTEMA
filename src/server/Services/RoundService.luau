@@ -116,7 +116,7 @@ local function runCycle()
 		participants[player] = true
 	end
 
-	local zombieCount = RoundRules.countInitialZombies(#list, Config.INITIAL_ZOMBIES)
+	local zombieCount = RoundRules.countInitialZombies(#list, Config.INITIAL_ZOMBIE_STEPS)
 	local zombies = RoundRules.pickZombies(list, zombieCount, function(a: number, b: number): number
 		return rng:NextInteger(a, b)
 	end)

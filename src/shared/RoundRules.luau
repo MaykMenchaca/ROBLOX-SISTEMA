@@ -4,9 +4,22 @@
 
 local RoundRules = {}
 
--- Cuántos zombies empiezan. Siempre deja al menos 1 humano.
-function RoundRules.countInitialZombies(participantCount: number, configured: number): number
-	return math.clamp(configured, 1, math.max(1, participantCount - 1))
+-- Un escalón de la tabla de zombies iniciales: desde `minPlayers` jugadores salen `zombies`.
+export type ZombieStep = { minPlayers: number, zombies: number }
+
+-- Cuántos zombies empiezan según cuántos participan (tabla de Config, D-09).
+-- Usa el escalón con el `minPlayers` más alto que se alcanza (el orden de la tabla no importa).
+-- Siempre sale al menos 1 zombie y queda al menos 1 humano.
+function RoundRules.countInitialZombies(participantCount: number, steps: { ZombieStep }): number
+	local reached = -math.huge
+	local zombies = 1
+	for _, step in steps do
+		if participantCount >= step.minPlayers and step.minPlayers > reached then
+			reached = step.minPlayers
+			zombies = step.zombies
+		end
+	end
+	return math.clamp(zombies, 1, math.max(1, participantCount - 1))
 end
 
 -- Elige `count` participantes al azar sin modificar la lista original.
