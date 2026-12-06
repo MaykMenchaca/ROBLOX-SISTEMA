@@ -83,6 +83,20 @@ local function cleanupRound()
 	end
 end
 
+-- Posiciones de los humanos vivos en el mapa (para que el zombie aparezca lejos de ellos).
+local function humanPositions(): { Vector3 }
+	local positions: { Vector3 } = {}
+	for player in participants do
+		if InfectionService.getRol(player) == "Humano" then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				table.insert(positions, root.Position)
+			end
+		end
+	end
+	return positions
+end
+
 -- Un ciclo completo: espera, intermedio, ventaja, ronda y resultados.
 local function runCycle()
 	waitForPlayers()
@@ -164,11 +178,16 @@ local function onCharacterAdded(player: Player, character: Model)
 	if not participants[player] or player.Character ~= character then
 		return
 	end
-	if
-		currentPhase == "Round"
-		or (currentPhase == "HeadStart" and InfectionService.getRol(player) == "Humano")
-	then
-		MapService.teleportToMap(player) -- puede devolver false; no pasa nada
+	local rol = InfectionService.getRol(player)
+	if currentPhase == "Round" then
+		-- El zombie reaparece lejos de los humanos; el humano, al azar.
+		local avoid: { Vector3 }? = nil
+		if rol == "Zombie" then
+			avoid = humanPositions()
+		end
+		MapService.teleportToMap(player, avoid) -- puede devolver false; no pasa nada
+	elseif currentPhase == "HeadStart" and rol == "Humano" then
+		MapService.teleportToMap(player)
 	end
 end
 
