@@ -20,6 +20,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Scripts del tablero en `scripts/tablero/` (estado, mover tarjetas, crear issues).
 - Índice de lecciones para el equipo ([docs/aprendizaje/](docs/aprendizaje/README.md)).
 - Prototipo de persecución: rondas automáticas (espera, cuenta regresiva, ventaja de 10 s, ronda de 2 minutos y resultados); el Paciente Cero convierte en zombie con solo tocar y un HUD muestra el tiempo, los humanos que quedan y quién ganó.
+- Mapa gris "Anillo con atajos" para probar la persecución: un pasillo en circuito con atajos, lejos del lobby; el zombie entra al mapa por el punto más lejano a los humanos.
 
 ### Cambiado
 - Plan por fases v2 ajustado con la investigación: metas en números, herramientas y reglas de la Fase 1, tiempos de ronda, diseño técnico del agarre, monetización inicial y reglas de Roblox.
