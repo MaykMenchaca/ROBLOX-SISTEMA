@@ -142,9 +142,17 @@ local function runCycle()
 			return check(Config.ROUND_TIME)
 		end)
 	then
+		-- Se calcula una vez; cada zombie colocado se suma para que no caigan juntos.
+		local avoid = humanPositions()
 		for _, player in list do
 			if InfectionService.getRol(player) == "Zombie" then
-				MapService.teleportToMap(player)
+				if MapService.teleportToMap(player, avoid) then
+					local root = player.Character
+						and player.Character:FindFirstChild("HumanoidRootPart")
+					if root and root:IsA("BasePart") then
+						table.insert(avoid, root.Position)
+					end
+				end
 			end
 		end
 		InfectionService.enableTouch()

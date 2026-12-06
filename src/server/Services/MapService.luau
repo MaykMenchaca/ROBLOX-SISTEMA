@@ -39,7 +39,6 @@ end
 -- porque el equipo puede agregarlo después en Studio.
 -- Si `avoid` trae puntos (p. ej. humanos), elige el punto más lejano a ellos.
 function MapService.getSpawnCFrame(avoid: { Vector3 }?): CFrame
-	local hasAvoid = avoid ~= nil and #avoid > 0
 	local mapa = Workspace:FindFirstChild("Mapa")
 	local spawns = mapa and mapa:FindFirstChild("Spawns")
 	if spawns then
@@ -51,12 +50,12 @@ function MapService.getSpawnCFrame(avoid: { Vector3 }?): CFrame
 		end
 		if #parts > 0 then
 			local index = rng:NextInteger(1, #parts)
-			if hasAvoid then
+			if avoid and #avoid > 0 then
 				local positions: { Vector3 } = {}
 				for i, part in parts do
 					positions[i] = part.Position
 				end
-				index = RoundRules.pickFarthest(positions, avoid :: { Vector3 }) or index
+				index = RoundRules.pickFarthest(positions, avoid) or index
 			end
 			local part = parts[index]
 			return part.CFrame * CFrame.new(0, part.Size.Y / 2 + Config.SPAWN_HEIGHT_OFFSET, 0)
@@ -67,12 +66,12 @@ function MapService.getSpawnCFrame(avoid: { Vector3 }?): CFrame
 	local baseplate = Workspace:FindFirstChild("Baseplate")
 	if baseplate and baseplate:IsA("BasePart") then
 		local position = randomRingPosition(baseplate)
-		if hasAvoid then
+		if avoid and #avoid > 0 then
 			local candidates: { Vector3 } = { position }
 			for i = 2, FALLBACK_CANDIDATES do
 				candidates[i] = randomRingPosition(baseplate)
 			end
-			position = candidates[RoundRules.pickFarthest(candidates, avoid :: { Vector3 }) or 1]
+			position = candidates[RoundRules.pickFarthest(candidates, avoid) or 1]
 		end
 		return CFrame.new(position)
 	end
