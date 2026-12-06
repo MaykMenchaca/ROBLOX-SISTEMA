@@ -571,7 +571,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 
 **Entregables:**
 - GrabService: sesión por agarre con Trove, `Anchored` + `WeldConstraint`, temporizador cancelable
-- Remotes de intención `RequestGrab` y `RequestStruggle`, validados (tipo, frecuencia, equipo, estado, distancia)
+- Agarre automático al acercarse, decidido en el servidor (D-15); remote de intención `RequestStruggle`, validado (tipo, frecuencia, equipo, estado, distancia)
 - Forcejeo con `ContextActionService` (botón táctil en móvil); limpieza al morir o salir
 
 **Criterio de salida:**

@@ -82,7 +82,7 @@ Borrador: se confirma tras el playtest 2.6. Todo lo decide el servidor; el clien
 - **Dos rescatadores a la vez:** gana la primera petición válida; la segunda se ignora sin error, y solo el primero cuenta el rescate.
 - **Zombie se desconecta o cae:** el atrapado queda libre con `IMMUNITY_TIME`. **El atrapado se desconecta:** el zombie queda Libre, sin aturdimiento.
 - **Fin de ronda durante un agarre:** se limpia todo; una conversión a medias no cuenta. Si la barra se llena justo antes del fin y era el último humano, ganan los zombies.
-- **Atrapado cae al vacío o reaparece:** el agarre se cancela y el zombie queda Libre con `GRAB_COOLDOWN`.
+- **Atrapado se reinicia, muere o cae al vacío:** cuenta como conversión (D-15); el zombie queda Libre con `GRAB_COOLDOWN`.
 - **Agarrar a alguien Inmune o Aturdido/Atrapado:** se rechaza.
 
 ### Tabla de Config del agarre *(propuesta, todo)*

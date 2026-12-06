@@ -59,6 +59,10 @@ El rescatado no puede ser agarrado durante 2 s; igual que el aturdido del zombie
 Durante el aturdido (2 s tras un rescate) el zombie camina a la mitad de velocidad y no puede saltar. Valor en `Config.STUN_SPEED_MULTIPLIER`.
 **Por qué:** es menos frustrante para el zombie que quedar congelado y aun así da ventaja para escapar. Decidió: MaykMenchaca (compuerta 1 de la 3.2).
 
+### D-15 · 2026-12-06 · El agarre empieza solo al acercarse; Reset o muerte del atrapado cuenta como conversión
+El servidor empieza el agarre cuando un zombie Libre está a menos de `GRAB_DISTANCE` de un humano Libre (sin botón AGARRAR ni remote `RequestGrab`). Si el atrapado se reinicia, muere o cae mientras está agarrado, se convierte en zombie. Todo zombie, también el recién convertido, espera `GRAB_COOLDOWN` antes de agarrar.
+**Por qué:** es más fácil en celular (un botón menos), deja menos superficie de trampas y evita escapar con Reset o agarres en cadena instantáneos. Decidió: MaykMenchaca (compuerta 1 de la 3.3).
+
 ---
 
 ## Pendientes de decidir
