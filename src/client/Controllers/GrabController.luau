@@ -9,6 +9,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
@@ -23,12 +24,13 @@ type TroveObject = typeof(Trove.new())
 local ACTION_NAME = "Struggle"
 local BUTTON_TITLE = "¡FORCEJEAR!"
 local HINT_TEXT = "¡Te atraparon! Forcejea"
-local BUTTON_SCREEN_FRACTION = 0.28 -- lado del botón táctil = fracción del lado corto de la pantalla
+local BUTTON_SCREEN_FRACTION = 0.28 -- lado del botón táctil = fracción del alto de la pantalla
 
 local GrabController = {}
 
 local hud: ScreenGui? = nil
 local fill: Frame? = nil
+local struggleButton: TextButton? = nil
 -- El remote llega después (lo crea el servidor); mientras sea nil, los toques se ignoran.
 local struggleRemote: RemoteEvent? = nil
 -- Trove de lo que existe solo mientras estás atrapado; nil = no está activo.
@@ -43,16 +45,23 @@ local function currentProgress(): number
 	return GrabRules.progress(endsAt, workspace:GetServerTimeNow(), Config.GRAB_CONVERSION_TIME)
 end
 
--- Se llama al tocar el botón o pulsar Espacio / A del mando.
+-- El ÚNICO sitio que pide forcejear (lo usan el botón táctil y el teclado/mando).
+local function sendStruggle()
+	local remote = struggleRemote
+	if remote then
+		-- Sin argumentos: el servidor no lee nada de lo que mande el cliente.
+		remote:FireServer()
+	end
+end
+
+-- Se llama al pulsar Espacio o A del mando.
 local function onAction(
 	_: string,
 	inputState: Enum.UserInputState,
 	_: InputObject
 ): Enum.ContextActionResult
-	local remote = struggleRemote
-	if inputState == Enum.UserInputState.Begin and remote then
-		-- Sin argumentos: el servidor no lee nada de lo que mande el cliente.
-		remote:FireServer()
+	if inputState == Enum.UserInputState.Begin then
+		sendStruggle()
 	end
 	-- Sink: la tecla se "consume" (Espacio no hace saltar mientras estás atrapado).
 	return Enum.ContextActionResult.Sink
@@ -62,26 +71,23 @@ local function activate()
 	local trove = Trove.new()
 	activeTrove = trove
 
+	-- createTouchButton = false: en pantallas táctiles usamos nuestro propio botón grande.
 	ContextActionService:BindActionAtPriority(
 		ACTION_NAME,
 		onAction,
-		true,
+		false,
 		Enum.ContextActionPriority.High.Value,
 		Enum.KeyCode.Space,
 		Enum.KeyCode.ButtonA
 	)
-	ContextActionService:SetTitle(ACTION_NAME, BUTTON_TITLE)
 	trove:Add(function()
 		ContextActionService:UnbindAction(ACTION_NAME)
 	end)
 
-	-- El botón táctil solo existe en pantallas táctiles: lo hacemos grande (móvil primero).
-	local button = ContextActionService:GetButton(ACTION_NAME)
-	local camera = workspace.CurrentCamera
-	if button and camera then
-		local vp = camera.ViewportSize
-		local side = math.floor(math.min(vp.X, vp.Y) * BUTTON_SCREEN_FRACTION)
-		button.Size = UDim2.fromOffset(side, side)
+	-- Botón táctil propio (solo visible en pantallas táctiles).
+	local button = struggleButton
+	if button then
+		trove:Connect(button.Activated, sendStruggle)
 	end
 
 	local gui = hud
@@ -166,9 +172,43 @@ function GrabController.Init()
 	sizeConstraint.MaxTextSize = 36
 	sizeConstraint.Parent = hint
 
+	-- Botón FORCEJEAR grande y cuadrado abajo a la derecha (móvil primero).
+	-- RelativeYY: su lado es una fracción del ALTO de la pantalla, así es igual de
+	-- cómodo en teléfonos horizontales y verticales.
+	local button = Instance.new("TextButton")
+	button.Name = "StruggleButton"
+	button.AnchorPoint = Vector2.new(1, 1)
+	button.Position = UDim2.fromScale(0.95, 0.9)
+	button.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	button.Size = UDim2.fromScale(BUTTON_SCREEN_FRACTION, BUTTON_SCREEN_FRACTION)
+	button.BackgroundColor3 = Color3.fromRGB(255, 170, 40)
+	button.BorderSizePixel = 0
+	button.AutoButtonColor = true
+	button.TextScaled = true
+	button.Font = Enum.Font.BuilderSansBold
+	button.TextColor3 = Color3.new(1, 1, 1)
+	button.TextStrokeTransparency = 0.3
+	button.Text = BUTTON_TITLE
+	button.Visible = UserInputService.TouchEnabled
+	button.Parent = screenGui
+
+	local buttonCorner = Instance.new("UICorner")
+	buttonCorner.CornerRadius = UDim.new(0.2, 0)
+	buttonCorner.Parent = button
+
+	local buttonAspect = Instance.new("UIAspectRatioConstraint")
+	buttonAspect.AspectRatio = 1
+	buttonAspect.Parent = button
+
+	local buttonTextSize = Instance.new("UITextSizeConstraint")
+	buttonTextSize.MinTextSize = 18
+	buttonTextSize.MaxTextSize = 48
+	buttonTextSize.Parent = button
+
 	screenGui.Parent = playerGui
 	hud = screenGui
 	fill = barFill
+	struggleButton = button
 end
 
 function GrabController.Start()
@@ -178,6 +218,8 @@ function GrabController.Start()
 			:WaitForChild(RemoteNames.REQUEST_STRUGGLE)
 		if remote:IsA("RemoteEvent") then
 			struggleRemote = remote
+		else
+			warn("[GrabController] RequestStruggle no es un RemoteEvent:", remote.ClassName)
 		end
 	end)
 
