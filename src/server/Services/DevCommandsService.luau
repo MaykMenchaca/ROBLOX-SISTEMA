@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
+local GrabService = require(script.Parent.GrabService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 
@@ -27,6 +28,9 @@ local HELP = table.concat({
 	"unmod <jugador> <id>",
 	"speed <jugador>",
 	"selftest",
+	"grab <zombie> <humano>",
+	"struggle <jugador>",
+	"grabs",
 	`El id "{RESERVED_ID}" es de PlayerStateService: no se puede usar en mod, freeze ni unmod.`,
 }, "\n")
 
@@ -83,12 +87,35 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 		return `{passed}/{total}`
 	end
 
+	if command == "grabs" then
+		local lines: { string } = {}
+		local now = workspace:GetServerTimeNow()
+		for _, info in GrabService.listSessions() do
+			table.insert(
+				lines,
+				("%s -> %s: %.1f s"):format(info.zombie.Name, info.victim.Name, info.endsAt - now)
+			)
+		end
+		if #lines == 0 then
+			return "sin agarres"
+		end
+		return table.concat(lines, "\n")
+	end
+
 	local player = findPlayer(a)
 	if not player then
 		return HELP
 	end
 
-	if command == "state" then
+	if command == "grab" then
+		local human = findPlayer(b)
+		if not human then
+			return HELP
+		end
+		return tostring(GrabService.tryStart(player, human))
+	elseif command == "struggle" then
+		return tostring(GrabService.struggle(player))
+	elseif command == "state" then
 		if not isKnownState(b) then
 			return HELP
 		end

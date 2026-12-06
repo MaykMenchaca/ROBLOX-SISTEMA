@@ -17,8 +17,6 @@ return table.freeze({
 	}),
 	ROUND_TIME = 120, -- duración de la ronda (segundos)
 	RESULTS_TIME = 5, -- tiempo mostrando el resultado (segundos)
-	INFECT_CHECK_INTERVAL = 0.1, -- cada cuánto se revisa el contacto zombie-humano (segundos)
-	INFECT_DISTANCE = 5, -- distancia máxima para infectar (studs)
 	MAP_FALLBACK_RADIUS = 60, -- radio de los puntos de respaldo si no hay mapa (studs)
 	MAP_FALLBACK_MIN_RADIUS = 25, -- radio mínimo del anillo: no caer sobre el lobby (studs)
 	SPAWN_HEIGHT_OFFSET = 3, -- altura extra al aparecer para no quedar enterrado (studs)

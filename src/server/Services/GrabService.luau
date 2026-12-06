@@ -14,11 +14,14 @@ local RunService = game:GetService("RunService")
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GrabRules = require(ReplicatedStorage.Shared.GrabRules)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
 local GrabPhysics = require(script.Parent.Parent.GrabPhysics)
+-- Se requiere al cargar el módulo: así los remotes existen desde que arranca el servidor.
+local Net = require(script.Parent.Parent.Net)
 local InfectionService = require(script.Parent.InfectionService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 
@@ -390,6 +393,40 @@ function GrabService.listSessions(): { SessionInfo }
 	return list
 end
 
+-- Un toque de forcejeo de la víctima: atrasa la conversión (nunca libera).
+-- Devuelve true si el toque contó. No cede. Los toques demasiado seguidos
+-- simplemente no cuentan, sin castigo (D-11).
+function GrabService.struggle(victim: Player): boolean
+	local session = sessions[victim]
+	if not session or session.finished then
+		return false
+	end
+	if PlayerStateService.get(victim) ~= "Atrapado" then
+		return false
+	end
+	local now = os.clock()
+	if not GrabRules.acceptStruggle(session.lastStruggleAt, now, Config.STRUGGLE_MIN_INTERVAL) then
+		return false
+	end
+	session.lastStruggleAt = now
+	session.endsAt = GrabRules.applyStruggle(
+		session.endsAt,
+		workspace:GetServerTimeNow(),
+		Config.STRUGGLE_REDUCTION,
+		Config.GRAB_CONVERSION_TIME
+	)
+	setGrabEndsAt(victim, session.endsAt)
+	return true
+end
+
+-- Conecta el remote del forcejeo. Net ya limita la frecuencia; el manejador IGNORA
+-- cualquier argumento que mande el cliente: solo importa quién lo manda.
+function GrabService.Start()
+	Net.on(RemoteNames.REQUEST_STRUGGLE, Config.NET_MAX_PER_SECOND, function(player: Player)
+		GrabService.struggle(player)
+	end)
+end
+
 -- El arranque llama esto por orden de nombre: GrabService corre antes que
 -- PlayerStateService, así releaseIf todavía ve los estados.
 function GrabService.OnPlayerRemoving(player: Player)
@@ -402,6 +439,7 @@ function GrabService.OnPlayerRemoving(player: Player)
 		finish(asZombie, "ZombieGone")
 	end
 	cooldownUntil[player] = nil
+	Net.forget(player)
 end
 
 return GrabService

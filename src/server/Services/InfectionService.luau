@@ -1,6 +1,6 @@
 --!strict
 -- InfectionService: único dueño del atributo "Rol" de cada jugador y del brillo del zombie.
--- Es un módulo pasivo: no hace nada hasta que RoundService llama startRound/enableTouch/endRound.
+-- Es un módulo pasivo: RoundService llama startRound/endRound; GrabService llama convert.
 -- Toda la infección se decide aquí en el servidor; el cliente no manda nada.
 
 local Players = game:GetService("Players")
@@ -18,7 +18,7 @@ type TroveObject = typeof(Trove.new())
 local HIGHLIGHT_NAME = "ZombieHighlight"
 
 local roles: { [Player]: Types.Rol } = {}
-local roundTrove: TroveObject = Trove.new() -- brillos e hilo del toque
+local roundTrove: TroveObject = Trove.new() -- brillos
 local playerTroves: { [Player]: TroveObject } = {}
 local lastSurvivorName = ""
 
@@ -74,54 +74,6 @@ function InfectionService.convert(player: Player)
 	updateLastSurvivor()
 end
 
--- Devuelve la raíz del personaje solo si está vivo.
-local function getAliveRoot(player: Player): BasePart?
-	local character = player.Character
-	if not character then
-		return nil
-	end
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
-		return nil
-	end
-	local root = character:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
-		return root
-	end
-	return nil
-end
-
--- Revisa en el servidor si algún zombie vivo está cerca de algún humano vivo.
-local function checkTouches()
-	local humanRoots: { [Player]: BasePart } = {}
-	local zombieRoots: { BasePart } = {}
-	for player, rol in roles do
-		local root = getAliveRoot(player)
-		if root then
-			if rol == "Zombie" then
-				table.insert(zombieRoots, root)
-			else
-				humanRoots[player] = root
-			end
-		end
-	end
-
-	-- Primero se decide quién se infecta y después se convierte,
-	-- para no cambiar los bandos mientras se recorren.
-	local toConvert: { Player } = {}
-	for human, humanRoot in humanRoots do
-		for _, zombieRoot in zombieRoots do
-			if (humanRoot.Position - zombieRoot.Position).Magnitude <= Config.INFECT_DISTANCE then
-				table.insert(toConvert, human)
-				break
-			end
-		end
-	end
-	for _, human in toConvert do
-		InfectionService.convert(human)
-	end
-end
-
 -- Reparte los bandos: los de `zombies` son zombies, el resto de participantes son humanos.
 function InfectionService.startRound(participants: { Player }, zombies: { Player })
 	InfectionService.endRound()
@@ -142,21 +94,7 @@ function InfectionService.startRound(participants: { Player }, zombies: { Player
 	updateLastSurvivor()
 end
 
--- Empieza a revisar contactos (cuando termina la ventaja de los humanos).
-function InfectionService.enableTouch()
-	roundTrove:Add(task.spawn(function()
-		while true do
-			task.wait(Config.INFECT_CHECK_INTERVAL)
-			-- pcall: un error inesperado no debe matar el hilo del toque.
-			local ok, err = pcall(checkTouches)
-			if not ok then
-				warn("[El Zombie] checkTouches falló:", err)
-			end
-		end
-	end))
-end
-
--- Termina la ronda: quita brillos, para el hilo y limpia roles. Se puede llamar dos veces.
+-- Termina la ronda: quita brillos y limpia roles. Se puede llamar dos veces.
 function InfectionService.endRound()
 	roundTrove:Clean()
 	for player in roles do
