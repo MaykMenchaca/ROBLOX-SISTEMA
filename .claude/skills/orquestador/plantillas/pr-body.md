@@ -1,7 +1,7 @@
 ## ¿Qué cambia?
 <1–3 frases en palabras simples>
 
-Cierra #<N> · Subfase **X.Y** · [plan técnico](<ruta del plan>) · [diseño](<ruta del spec>)
+Closes #<N> · Subfase **X.Y** · [plan técnico](<ruta del plan>) · [diseño](<ruta del spec>)
 
 ## Tipo de cambio
 - [ ] `feat` · [ ] `fix` · [ ] `art` · [ ] `docs` · [ ] `chore`

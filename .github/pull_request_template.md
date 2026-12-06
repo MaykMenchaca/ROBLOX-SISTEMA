@@ -1,7 +1,7 @@
 ## ¿Qué cambia?
 <!-- Explica en 1–3 frases qué hace este cambio, en palabras simples. -->
 
-Cierra #<!-- número del Issue --> · Subfase <!-- X.Y -->
+Closes #<!-- número del Issue (en inglés: así GitHub cierra el issue al fusionar) --> · Subfase <!-- X.Y -->
 
 ## Tipo de cambio
 - [ ] `feat` Algo nuevo del juego

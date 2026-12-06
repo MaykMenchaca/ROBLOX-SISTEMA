@@ -29,7 +29,7 @@ Variables: `R=MaykMenchaca/ROBLOX-SISTEMA`, `GH` resuelto en el arranque, `D=.su
 - Si el plan tiene > 8 tareas → propone dividir la subfase y PARA.
 - Muestra el resumen del plan (tareas, archivos, riesgos) y pregunta: **"¿Aprueban este plan?"** y **"¿Habrá Studio abierto para la prueba?"** Anota en `L`. Etapa: `plan-aprobado`.
 - Commit del spec y el plan (`docs: diseño y plan de X.Y`), `git push -u origin <rama>` y **PR en borrador**:
-  `"$GH" pr create -R $R --draft --base main --head <rama> --title "<tipo>: <título> (X.Y)" --body-file D/pr-body.md` (cuerpo desde `plantillas/pr-body.md`, con `Cierra #N`).
+  `"$GH" pr create -R $R --draft --base main --head <rama> --title "<tipo>: <título> (X.Y)" --body-file D/pr-body.md` (cuerpo desde `plantillas/pr-body.md`, con `Closes #N`; GitHub solo reconoce la palabra en inglés).
 
 ## Etapa 4 — Implementar (sin pausas)
 - Sigue `superpowers:subagent-driven-development` con estos ajustes:
