@@ -62,7 +62,8 @@ local function updateLastSurvivor()
 end
 
 -- Convierte a un humano en zombie (si no es humano, no hace nada).
-local function convert(player: Player)
+-- Solo la llama GrabService.
+function InfectionService.convert(player: Player)
 	if roles[player] ~= "Humano" then
 		return
 	end
@@ -117,7 +118,7 @@ local function checkTouches()
 		end
 	end
 	for _, human in toConvert do
-		convert(human)
+		InfectionService.convert(human)
 	end
 end
 
