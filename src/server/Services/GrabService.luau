@@ -244,6 +244,9 @@ function GrabService.tryStart(zombie: Player, human: Player): boolean
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
 	rayParams.FilterDescendantsInstances = { zombieParts.character, humanParts.character }
+	-- Solo cuentan paredes sólidas: se ignoran el agua y las partes que no chocan (zonas invisibles).
+	rayParams.RespectCanCollide = true
+	rayParams.IgnoreWater = true
 	local zombiePos = zombieParts.root.Position
 	if workspace:Raycast(zombiePos, humanParts.root.Position - zombiePos, rayParams) then
 		return false
