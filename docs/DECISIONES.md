@@ -43,6 +43,18 @@ Mientras Mayk trabaja solo, puede fusionar sus PRs sin la aprobación de otra pe
 El Model `Mapa` del lugar de construcción se convierte en Package con AutoUpdate; las copias DEV/locales se actualizan solas al abrir Studio. Respaldo: copiar y pegar el Model anotando la versión. No se suben mapas ni lugares a Git. Antes de usarlo en serio: prueba de 15 min con el mapa gris, y crear el Package con el mismo dueño que tendrá la experiencia (N1).
 **Por qué:** $0, sin archivos binarios en Git, una sola fuente del mapa y Rojo no toca Workspace; encaja con D-06. Decidió: MaykMenchaca (eligió la opción más factible).
 
+### D-11 · 2026-12-05 · Agarre de 3 s; cada toque de forcejeo quita 0.1 s (P2)
+Sin forcejear, la barra de conversión se llena en 3 s. Cada toque válido (mínimo 0.2 s entre toques, máx. 5 por segundo) la hace retroceder 0.1 s: forcejeando al máximo tarda 6 s. Forcejear nunca libera solo; solo gana tiempo para que llegue un rescate.
+**Por qué:** las cifras de la investigación (0.25 s por toque cada 0.25 s) dejaban la barra quieta para siempre; 0.1 s da tiempo de rescatar sin que el agarre sea eterno. Provisional hasta el playtest 3.8. Decidió: MaykMenchaca.
+
+### D-12 · 2026-12-05 · Zombies convertidos a la misma velocidad que el Paciente Cero (P3)
+Todos a 16 studs/s. `Config` tiene dos valores separados (`ZOMBIE_SPEED_PATIENT_ZERO`, `ZOMBIE_SPEED_CONVERTED`) para probar 14 si el playtest lo pide.
+**Por qué:** es lo más simple de entender; con agarre, el zombie ya pierde tiempo quieto. Decidió: MaykMenchaca.
+
+### D-13 · 2026-12-05 · Inmunidad de 2 s después del rescate (P8)
+El rescatado no puede ser agarrado durante 2 s; igual que el aturdido del zombie y que CONCEPTO.md.
+**Por qué:** un solo número (2 s) para todo el rescate es fácil de recordar. Decidió: MaykMenchaca.
+
 ---
 
 ## Pendientes de decidir
@@ -50,13 +62,13 @@ El Model `Mapa` del lugar de construcción se convierte en Package con AutoUpdat
 El código entre corchetes es el que usan las subfases en [plan/SUBFASES.md](plan/SUBFASES.md) para saber qué decisión las bloquea.
 
 - [ ] **[P1]** Nombre definitivo del juego (ideas: *El Zombie*, *Recreo Zombie / Zombie Recess*). → se decide en 0.7
-- [ ] **[P2]** Duración del agarre y cuánto ayuda forcejear. *Investigación: 3 s, con un toque válido cada 0.2–0.25 s.* → 0.7 o 3.1
-- [ ] **[P3]** ¿Los zombies convertidos son más lentos que el Paciente Cero? → 3.1
+- [x] **[P2]** *(decidido en D-11)* Duración del agarre y cuánto ayuda forcejear. *Investigación: 3 s, con un toque válido cada 0.2–0.25 s.* → 0.7 o 3.1
+- [x] **[P3]** *(decidido en D-12)* ¿Los zombies convertidos son más lentos que el Paciente Cero? → 3.1
 - [ ] **[P4]** ¿Pistola de agua, empujador inflable o ambos? → 4.1
 - [ ] **[P5]** ¿Estampida entra al MVP? *Investigación: el cuaderno recomienda lanzar con 1 mapa clásico + 1 mapa de Estampida.* → 0.7 o 4.1
 - [ ] **[P6]** ¿Cajas con rareza o solo compra directa? *Investigación: sin cajas pagadas en el MVP; si algún día las hay, probabilidades exactas visibles y PolicyService.* → 5.1
 - [ ] **[P7]** ¿Vender monedas por Robux? *Ojo: si se venden, ninguna caja puede usar esas monedas sin cumplir las reglas de artículos aleatorios pagados. Elegir una vía.* → 5.1
-- [ ] **[P8]** Inmunidad después del rescate: ¿1.5 s o 2 s? → 3.1
+- [x] **[P8]** *(decidido en D-13)* Inmunidad después del rescate: ¿1.5 s o 2 s? → 3.1
 - [x] **[P9]** *(decidido en D-09)* Zombies iniciales por número de jugadores. *Investigación (propuesta): 1 hasta 14, 2 desde 15, máximo 3 con más de 20.* → 2.1
 - [ ] **[N1]** ¿Quién es dueño de la experiencia (una cuenta personal o un grupo de Roblox) y quién cobra DevEx? *DevEx pide 13+ años e identidad verificada.* → 0.7
 - [x] **[N2]** *(decidido en D-10)* ¿Cómo pasa el mapa del lugar de construcción al de pruebas: Package de Roblox, archivo `.rbxm` o lugar completo con Git LFS? *La investigación se contradice (H-26).* → 2.1
