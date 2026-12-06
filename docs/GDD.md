@@ -94,6 +94,7 @@ Borrador: se confirma tras el playtest 2.6. Todo lo decide el servidor; el clien
 | `GRAB_DISTANCE` | 6 | studs | Distancia máxima para agarrar (incluye margen por retraso de red) |
 | `RESCUE_DISTANCE` | 6 | studs | Distancia máxima del rescatador al atrapado |
 | `STUN_TIME` | 2 | s | Aturdimiento del zombie tras un rescate |
+| `STUN_SPEED_MULTIPLIER` | 0.5 | × | Velocidad del zombie aturdido (camina a la mitad, sin saltar; D-14) |
 | `IMMUNITY_TIME` | 2 | s | Inmunidad del rescatado (D-13) |
 | `RESCUE_BOOST_MULTIPLIER` | 1.3 | x | Impulso de velocidad de rescatado y rescatador (16 pasa a unos 21) |
 | `RESCUE_BOOST_TIME` | 2.5 | s | Duración del impulso |
