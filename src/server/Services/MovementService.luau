@@ -24,6 +24,7 @@ type PlayerData = {
 	characterTrove: TroveObject,
 	humanoid: Humanoid?,
 	warned: boolean,
+	applying: boolean,
 }
 
 local TOLERANCE = 0.001
@@ -58,9 +59,11 @@ local function apply(player: Player)
 	data.jump = jump
 	local humanoid = data.humanoid
 	if humanoid and humanoid.Health > 0 then
+		data.applying = true
 		humanoid.UseJumpPower = false
 		humanoid.WalkSpeed = walk
 		humanoid.JumpHeight = jump
+		data.applying = false
 	end
 end
 
@@ -85,6 +88,9 @@ local function onCharacterAdded(player: Player, character: Model)
 	end
 	data.characterTrove:Clean()
 	data.humanoid = nil
+	-- Personaje nuevo: ningún modificador del anterior sobrevive (antes de esperar).
+	data.modifiers = {}
+	cancelAllTimers(data)
 
 	local humanoid = character:WaitForChild("Humanoid", 5)
 	if not humanoid or not humanoid:IsA("Humanoid") then
@@ -96,6 +102,10 @@ local function onCharacterAdded(player: Player, character: Model)
 		return
 	end
 
+	-- Otra llamada ya configuró este mismo Humanoid (CharacterAdded + task.spawn).
+	if data.humanoid == humanoid then
+		return
+	end
 	data.humanoid = humanoid
 
 	-- Al morir se pierden todos los modificadores.
@@ -108,7 +118,7 @@ local function onCharacterAdded(player: Player, character: Model)
 	-- Guardia de doble dueño: si otro script cambia los valores, avisa y los restaura.
 	local function onForeignChange()
 		local current = dataByPlayer[player]
-		if not current then
+		if not current or current.applying then
 			return
 		end
 		if
@@ -147,6 +157,7 @@ function MovementService.OnPlayerAdded(player: Player)
 		characterTrove = Trove.new(),
 		humanoid = nil,
 		warned = false,
+		applying = false,
 	}
 	dataByPlayer[player] = data
 	apply(player) -- calcula los valores esperados aunque aún no haya personaje
@@ -208,7 +219,7 @@ function MovementService.add(
 	end
 
 	cancelTimer(data, id)
-	data.modifiers[id] = modifier
+	data.modifiers[id] = table.clone(modifier)
 	if duration ~= nil then
 		data.timers[id] = task.delay(duration, function()
 			data.timers[id] = nil
