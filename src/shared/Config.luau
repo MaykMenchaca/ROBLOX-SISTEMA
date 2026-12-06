@@ -9,7 +9,12 @@ return table.freeze({
 	MIN_PLAYERS = 2, -- jugadores mínimos para empezar una ronda (jugadores)
 	INTERMISSION_TIME = 15, -- espera antes de la ronda (segundos)
 	HEAD_START_TIME = 10, -- ventaja de los humanos antes de soltar al zombie (segundos)
-	INITIAL_ZOMBIES = 1, -- zombies al inicio (provisional, decisión P9) (jugadores)
+	-- Zombies al inicio según cuántos juegan (D-09, provisional): desde `minPlayers` jugadores salen `zombies`.
+	INITIAL_ZOMBIE_STEPS = table.freeze({
+		table.freeze({ minPlayers = 1, zombies = 1 }),
+		table.freeze({ minPlayers = 15, zombies = 2 }),
+		table.freeze({ minPlayers = 21, zombies = 3 }),
+	}),
 	ROUND_TIME = 120, -- duración de la ronda (segundos)
 	RESULTS_TIME = 5, -- tiempo mostrando el resultado (segundos)
 	INFECT_CHECK_INTERVAL = 0.1, -- cada cuánto se revisa el contacto zombie-humano (segundos)

@@ -23,6 +23,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Mapa gris "Anillo con atajos" para probar la persecución: un pasillo en circuito con atajos, lejos del lobby; el zombie entra al mapa por el punto más lejano a los humanos.
 
 ### Cambiado
+- En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.
 - Plan por fases v2 ajustado con la investigación: metas en números, herramientas y reglas de la Fase 1, tiempos de ronda, diseño técnico del agarre, monetización inicial y reglas de Roblox.
 - Plan v3: resumen por fase con los IDs de subfase y el trabajo con el orquestador.
 - `.claude/settings.json`: reglas de seguridad (bloquea push forzado, publicar y editar código en Studio; pide confirmación para fusionar, crear tags o ejecutar Luau en Studio).
