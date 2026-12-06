@@ -15,6 +15,7 @@ Cualquier idea es bienvenida: **anótala aquí sin miedo**. En la llamada semana
 | 8 | Marcador "salvavidas" sobre el jugador inmune | Claude | UI | Por revisar | Del diseño 3.1 |
 | 9 | Combo de rescates: 2 seguidos dan monedas extra | Claude | Modo de juego | Por revisar | Del diseño 3.1 |
 | 10 | Zombie "pegajoso": habilidad que alarga el agarre (solo ganada jugando) | Claude | Habilidad | Por revisar | Del diseño 3.1; sin pay to win |
+| 11 | Anti-trampas de movimiento: detectar teletransportes o velocidad imposible del zombie (el servidor mide distancias con posiciones que controla el cliente) | Claude | otro | Por revisar | De la revisión de 3.3 |
 |   |  |  |  |  |  |
 
 **Áreas:** modo de juego · habilidad · skin · mapa · evento · UI · sonido · monetización · marketing · otro
