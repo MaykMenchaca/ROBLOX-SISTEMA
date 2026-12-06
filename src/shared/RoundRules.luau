@@ -31,6 +31,29 @@ function RoundRules.pickZombies<T>(
 	return picked
 end
 
+-- Devuelve el índice del candidato más lejano a todos los puntos de `avoid`
+-- (el que tiene la mayor distancia mínima). nil si no hay candidatos o puntos
+-- que evitar: entonces quien llama elige al azar. Empate: gana el primero.
+function RoundRules.pickFarthest(candidates: { Vector3 }, avoid: { Vector3 }): number?
+	if #candidates == 0 or #avoid == 0 then
+		return nil
+	end
+	local bestIndex = 1
+	local bestDistance = -1.0
+	for i, candidate in candidates do
+		-- Distancia al punto a evitar más cercano.
+		local nearest = math.huge
+		for _, point in avoid do
+			nearest = math.min(nearest, (candidate - point).Magnitude)
+		end
+		if nearest > bestDistance then
+			bestDistance = nearest
+			bestIndex = i
+		end
+	end
+	return bestIndex
+end
+
 -- Quién gana ahora mismo, o nil si la ronda sigue.
 function RoundRules.getWinner(
 	humans: number,
