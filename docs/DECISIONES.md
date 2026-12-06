@@ -35,6 +35,14 @@ Mientras Mayk trabaja solo, puede fusionar sus PRs sin la aprobación de otra pe
 **Termina** cuando se una otra persona al equipo: desde ese momento vuelve la regla de 1 aprobación de otra persona.
 **Por qué:** sin segunda persona, los PRs se acumulan y el trabajo queda apilado en ramas; la revisión de Claude y la guía cubren lo básico mientras tanto.
 
+### D-09 · 2026-12-05 · Zombies iniciales escalonados (P9)
+1 zombie hasta 14 jugadores, 2 desde 15, máximo 3 con más de 20. Siempre queda al menos 1 humano. Los umbrales son *(propuesta)* en `Config` y se revisan cuando haya servidores de 15+ jugadores; en el playtest 2.6 (3–6 personas) sigue saliendo 1.
+**Por qué:** es la regla con más respaldo de la investigación y el cambio es pequeño. Reemplaza el "2 si hay más de 12" de CONCEPTO.md. Decidió: MaykMenchaca (eligió la opción más factible).
+
+### D-10 · 2026-12-05 · El mapa pasa de construcción a DEV como Package de Roblox (N2)
+El Model `Mapa` del lugar de construcción se convierte en Package con AutoUpdate; las copias DEV/locales se actualizan solas al abrir Studio. Respaldo: copiar y pegar el Model anotando la versión. No se suben mapas ni lugares a Git. Antes de usarlo en serio: prueba de 15 min con el mapa gris, y crear el Package con el mismo dueño que tendrá la experiencia (N1).
+**Por qué:** $0, sin archivos binarios en Git, una sola fuente del mapa y Rojo no toca Workspace; encaja con D-06. Decidió: MaykMenchaca (eligió la opción más factible).
+
 ---
 
 ## Pendientes de decidir
@@ -49,8 +57,8 @@ El código entre corchetes es el que usan las subfases en [plan/SUBFASES.md](pla
 - [ ] **[P6]** ¿Cajas con rareza o solo compra directa? *Investigación: sin cajas pagadas en el MVP; si algún día las hay, probabilidades exactas visibles y PolicyService.* → 5.1
 - [ ] **[P7]** ¿Vender monedas por Robux? *Ojo: si se venden, ninguna caja puede usar esas monedas sin cumplir las reglas de artículos aleatorios pagados. Elegir una vía.* → 5.1
 - [ ] **[P8]** Inmunidad después del rescate: ¿1.5 s o 2 s? → 3.1
-- [ ] **[P9]** Zombies iniciales por número de jugadores. *Investigación (propuesta): 1 hasta 14, 2 desde 15, máximo 3 con más de 20.* → 2.1
+- [x] **[P9]** *(decidido en D-09)* Zombies iniciales por número de jugadores. *Investigación (propuesta): 1 hasta 14, 2 desde 15, máximo 3 con más de 20.* → 2.1
 - [ ] **[N1]** ¿Quién es dueño de la experiencia (una cuenta personal o un grupo de Roblox) y quién cobra DevEx? *DevEx pide 13+ años e identidad verificada.* → 0.7
-- [ ] **[N2]** ¿Cómo pasa el mapa del lugar de construcción al de pruebas: Package de Roblox, archivo `.rbxm` o lugar completo con Git LFS? *La investigación se contradice (H-26).* → 2.1
+- [x] **[N2]** *(decidido en D-10)* ¿Cómo pasa el mapa del lugar de construcción al de pruebas: Package de Roblox, archivo `.rbxm` o lugar completo con Git LFS? *La investigación se contradice (H-26).* → 2.1
 
 > Las recomendaciones en cursiva vienen de [la investigación](investigacion/) y son puntos de partida: se confirman en los playtests.

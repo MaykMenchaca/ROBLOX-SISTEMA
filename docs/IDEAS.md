@@ -8,6 +8,10 @@ Cualquier idea es bienvenida: **anótala aquí sin miedo**. En la llamada semana
 | 1 | Modo noche: mapa oscuro, humanos con linterna | Mayk | Modo de juego | ⏳ Post-MVP | En CONCEPTO.md |
 | 2 | Zombie jefe gigante en eventos | Mayk | Evento | ⏳ Post-MVP | En CONCEPTO.md |
 | 3 | Mapa del panteón en Día de Muertos | Mayk | Mapa | ⏳ Post-MVP | Sin miedo excesivo |
+| 4 | Mapa gris "Ocho con plaza central" (opción B de docs/mapas/gris.md) | Claude | Mapa | Por revisar (tras 2.6) | Si el anillo resulta aburrido |
+| 5 | Aviso en pantalla de quién es el Paciente Cero al soltarlo | Claude | UI | Por revisar | Del GDD v1 |
+| 6 | Contador de conversiones por jugador (base de premios) | Claude | Modo de juego | Por revisar | Del GDD v1 |
+| 7 | Mapa como `.rbxm` en Git montado por Rojo (cuando haya CI que construya lugares) | Claude | Otro | ⏳ Post-MVP | Opción C de N2 |
 |   |  |  |  |  |  |
 
 **Áreas:** modo de juego · habilidad · skin · mapa · evento · UI · sonido · monetización · marketing · otro

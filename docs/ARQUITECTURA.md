@@ -1,0 +1,167 @@
+# Arquitectura de "El Zombie"
+
+**Versión 1 · 2026-12-05 · borrador hasta aprobación** (subfase 2.1, issue #17)
+
+Este documento dice **dónde vive cada pieza de código y quién es dueño de cada cosa**. Si dudas dónde poner algo nuevo, empieza aquí. Lo marcado *(previsto)* todavía no existe: es el plan para las Fases 3 y 4 y se confirma en el plan técnico de cada subfase.
+
+## 1. La idea en 30 segundos
+
+- **El servidor manda.** Decide fases, bandos, agarres, monedas y compras. El cliente solo **pide** (remotes de intención) y **muestra** (lee atributos).
+- **Un arranque por lado.** Un solo `Script` en el servidor y un solo `LocalScript` en el cliente. Todo lo demás son ModuleScripts. Sin Knit.
+- **Un solo dueño por cosa.** Cada dato (fase, rol, estado, velocidad, monedas) lo escribe **un único** servicio. Los demás le piden que lo cambie.
+- **Rojo sincroniza solo el código.** Los mapas viven en Roblox (Studio), fuera de las carpetas de Rojo.
+
+## 2. Carpetas y qué hace Rojo con ellas
+
+```
+repo/                                   Studio (lo que ves en el Explorer)
+├── src/shared/        ───────────────► ReplicatedStorage.Shared      (lo ven servidor y cliente)
+│   ├── Config.luau        números ajustables (el cliente también los lee: nada secreto)
+│   ├── Types.luau         tipos compartidos (Phase, Rol, Winner…)
+│   ├── Attributes.luau    nombres de los atributos replicados
+│   ├── RoundRules.luau    lógica pura de la ronda (se puede probar sin Studio)
+│   └── HudText.luau       lógica pura del texto del HUD
+├── src/server/        ───────────────► ServerScriptService.Server    (el cliente NO lo ve)
+│   ├── init.server.luau   ARRANQUE ÚNICO del servidor
+│   └── Services/          un ModuleScript por servicio
+├── src/client/        ───────────────► StarterPlayer.StarterPlayerScripts.Client
+│   ├── init.client.luau   ARRANQUE ÚNICO del cliente
+│   └── Controllers/       un ModuleScript por controlador
+└── Packages/ (Wally)  ───────────────► ReplicatedStorage.Packages    (Trove; no se sube a Git)
+
+Fuera de Rojo (viven solo en Studio):  Workspace (Mapa, lobby, SpawnLocation), Lighting, ServerStorage
+```
+
+- **Regla de oro de Rojo:** Rojo borra lo que esté dentro de una carpeta sincronizada y no exista en tu disco. Por eso **nunca** se conecta Rojo al lugar de Team Create, y **nunca** se agrega un `$path` a `Workspace` o `ServerStorage` sin `"$ignoreUnknownInstances": true` (lo revisa el arquitecto).
+- `default.project.json` es **archivo de riesgo compartido**: cambiarlo afecta a todo el equipo. Igual `Config.luau`, `Types.luau`, `Attributes.luau`, `wally.toml` y el futuro módulo de remotes.
+- Lógica pura (sin `game`, sin `Instance`) va en `src/shared/` para poder probarla sin abrir Studio.
+
+## 3. Cómo arranca el juego (Init → Start)
+
+`src/server/init.server.luau` (el cliente hace lo mismo con `Controllers/`):
+
+1. Hace `require` de cada módulo de `Services/`, **ordenados por nombre** (siempre igual).
+2. Llama `Init()` de todos: cada servicio se prepara solo (pone atributos iniciales, lee Config). **En `Init` no se llama a otros servicios.**
+3. Llama `Start()` de todos: ya pueden usarse entre sí. **`Start` no espera**: lo largo (bucles) va dentro de `task.spawn`.
+4. Reparte `OnPlayerAdded(player)` y `OnPlayerRemoving(player)` a quien los tenga. **Ningún servicio conecta `Players.PlayerAdded` por su cuenta.**
+
+Servicios **pasivos** (sin `Init`/`Start`, p. ej. `MapService`) solo responden cuando otro los llama.
+Para hablar entre servicios: `require(script.Parent.OtroService)` directo, nunca `_G`. Las flechas van **en un solo sentido** (de arriba abajo, sin ciclos):
+
+```
+RoundService ──► InfectionService ──► (Fase 3) PlayerStateService ──► MovementService
+      │                 ▲
+      └──► MapService   └── (Fase 3) GrabService (pide convertir al terminar el agarre)
+```
+
+Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o recibe un callback; no hace `require` hacia arriba.
+
+## 4. Servicios y controladores
+
+| Módulo | Estado | Subfase | Es dueño de |
+|---|---|---|---|
+| `RoundService` | existe | 2.2 | Ciclo de fases (Lobby → Intermission → HeadStart → Round → Results), lista de participantes, atributos de ronda en `ReplicatedStorage` |
+| `MapService` | existe (pasivo) | 2.2 / 2.4 | Puntos de aparición y teletransporte (`PivotTo`), volver al lobby (`LoadCharacter`) |
+| `InfectionService` | existe (pasivo) | 2.3 | Atributo `Rol` (Humano/Zombie), brillo del zombie, conversión. Hoy convierte por cercanía; en Fase 3 la conversión la pide `GrabService` |
+| `HudController` (cliente) | existe | 2.2 | Texto de fase, tiempo y ganador |
+| `Net` (servidor) + `RemoteNames` (shared) | previsto | 3.3 | Crear **todos** los remotes desde una sola lista y pasar cada mensaje por la validación común (frecuencia, tipo) |
+| `PlayerStateService` | previsto | 3.2 | Atributo `State` (Libre, Agarrando, Atrapado, Aturdido, Inmune) y sus transiciones permitidas |
+| `MovementService` | previsto | 3.2 | **Única** que escribe `WalkSpeed` y `JumpPower`; los demás piden `addModifier`/`removeModifier` |
+| `GrabService` | previsto | 3.3 / 3.4 | Sesiones de agarre (una por víctima, con Trove), forcejeo y rescate *(rescate aquí o en servicio aparte: se decide en el plan 3.4)* |
+| `RoundStatsService` | previsto | 3.6 | Estadísticas por ronda y premios (Héroe, Mejor zombie, Último sobreviviente) |
+| `DataService` | previsto | 4.4 | Perfiles con ProfileStore: **el único que carga y guarda datos** (`_DEV` en pruebas) |
+| `RewardService` | previsto | 4.5 | Cuántas monedas da cada hito; las entrega pidiéndoselo a `DataService` |
+| `ShopService` | previsto | 4.6 | Comprar skins con monedas y equiparlas (valida saldo, catálogo de Config) |
+| `SkillService` | previsto | 4.8 | Habilidades y recargas (usa `MovementService` y `PlayerStateService`) |
+| `GrabController`, `GrabFxController` | previsto | 3.3 / 3.5 | Botón de forcejeo (`ContextActionService`, grande en móvil), barra y efectos |
+| `AwardsController`, `ShopController`, `SkillController` | previsto | 3.6 / 4.6 / 4.8 | Mostrar premios, tienda y botones de habilidad |
+
+Compras con Robux (Fase 5) irán en un único `MonetizationService` con `ProcessReceipt`; fuera del alcance de esta versión.
+
+## 5. Dueños del estado
+
+**Atributos en `ReplicatedStorage`** (estado de la ronda, todos los clientes lo ven):
+
+| Atributo | Tipo | Lo escribe | Lo lee |
+|---|---|---|---|
+| `Phase` | string (`Types.Phase`) | RoundService | HudController |
+| `TimeLeft` | number (s) | RoundService | HudController |
+| `PlayerCount` | number | RoundService | HudController |
+| `HumansLeft` | number | RoundService | HudController |
+| `Winner` | string (`""`, Humanos, Zombies) | RoundService | HudController |
+| `LastSurvivor` | string (DisplayName) | RoundService | HudController |
+
+**Atributos en cada `Player`:**
+
+| Atributo | Tipo | Lo escribe | Lo lee | Estado |
+|---|---|---|---|---|
+| `Rol` | string o nil (`Types.Rol`) | InfectionService | RoundService (vía `getRol`), controladores | existe |
+| `State` | string (`Types.PlayerState`) | PlayerStateService | GrabService, SkillService, controladores | *(previsto 3.2)* |
+| `GrabEndsAt` | number (hora del servidor) | GrabService | GrabFxController (dibuja la barra con `workspace:GetServerTimeNow()`, sin mandar datos cada frame) | *(previsto 3.3)* |
+| `Coins` | number | DataService | HUD de monedas, ShopController | *(previsto 4.4)* |
+| `EquippedSkin` | string | DataService (a pedido de ShopService) | controladores | *(previsto 4.6)* |
+
+**Estado solo del servidor (nunca se replica):** `participants` (RoundService), tabla de roles (InfectionService), sesiones de agarre (GrabService), modificadores de velocidad (MovementService), perfiles (DataService), recargas (SkillService).
+
+Reglas: los nombres de atributos van en `Attributes.luau`; cada atributo tiene **una** función privada que lo escribe (como `setPhase` y `setRol` hoy); el cliente nunca escribe atributos que importen (y aunque lo hiciera, no llegan al servidor).
+
+## 6. Matriz de remotes
+
+**Hoy: ninguno.** El prototipo funciona solo con atributos replicados.
+
+Todos los previstos son **de intención** ("quiero agarrar"), nunca de resultado ("agarré a X"). El servidor elige el objetivo: así el cliente no puede mentir sobre a quién toca. Los números van en `Config.luau` (los fija el GDD 3.1).
+
+| Remote *(previsto)* | Dirección | Argumentos | Validación en el servidor |
+|---|---|---|---|
+| `RequestGrab` | cliente → servidor | ninguno | Frecuencia (máx. 1 cada `GRAB_COOLDOWN`); fase `Round`; quien pide: `Rol` Zombie y `State` Libre; el servidor busca al humano `Libre` más cercano dentro de `GRAB_DISTANCE` (+ margen por latencia) |
+| `RequestStruggle` | cliente → servidor | ninguno | Quien pide: `State` Atrapado; cuenta como máximo 1 toque cada `STRUGGLE_MIN_INTERVAL` (0.2–0.25 s); los extra se ignoran (no castigan) |
+| `RequestRescue` | cliente → servidor | ninguno | Frecuencia; fase `Round`; quien pide: Humano `Libre`; el servidor busca al atrapado más cercano dentro de `RESCUE_DISTANCE` |
+| `RoundAwards` | servidor → cliente | tabla de premios | Solo el servidor la envía (al pasar a Results) |
+| `RequestBuySkin` | cliente → servidor | `skinId: string` | Tipo string, largo ≤ 32, existe en el catálogo de Config, no la tiene ya, saldo suficiente (todo en DataService), máx. 1 por segundo |
+| `RequestEquipSkin` | cliente → servidor | `skinId: string` | Tipo string, largo ≤ 32, la tiene en el inventario, máx. 2 por segundo |
+| `RequestSkill` | cliente → servidor | `slot: number` | Tipo number, no NaN, entero 1–2, recarga del servidor, `State` lo permite, fase `Round` |
+
+Validación común (en `Net`): si el tipo no es el esperado o pasa el límite de frecuencia, se ignora el mensaje y se anota un `warn` limitado. Nunca se usa `RemoteFunction` del servidor al cliente (el cliente podría no responder nunca). Los remotes se conectan en `Start()`, no en `Init()`.
+
+## 7. Limpieza con Trove
+
+Todo lo temporal se guarda en un Trove para poder borrarlo de un golpe:
+
+- **Trove por jugador** (existe en RoundService e InfectionService): conexiones de `CharacterAdded`. Se destruye en `OnPlayerRemoving`.
+- **Trove por ronda** (existe en InfectionService): brillos y el hilo que revisa contactos. Se limpia en `endRound()`, que se puede llamar dos veces sin fallar.
+- **Trove por sesión de agarre** *(previsto 3.3)*: `WeldConstraint`, `Anchored`, temporizador y conexiones. Se limpia si el agarre termina, hay rescate, alguien muere (`Humanoid.Died`), alguien sale del juego o termina la ronda. **Nadie debe quedar congelado.**
+- **Trove por habilidad** *(previsto 4.8)*: modificadores de velocidad y efectos.
+
+Regla: si un servicio guarda algo por jugador, tiene `OnPlayerRemoving` y lo borra ahí. Los bucles largos van en `task.spawn` y dentro de `pcall`, para que un error no mate el hilo (como hace hoy RoundService).
+
+## 8. Reglas de "un solo dueño"
+
+| Cosa | Único dueño | Los demás… |
+|---|---|---|
+| Fase de la ronda | RoundService | leen el atributo `Phase` |
+| Bando (`Rol`) y conversión | InfectionService | llaman `InfectionService.convert(player)` *(público en Fase 3)* |
+| Estado del jugador (`State`) | PlayerStateService | piden la transición; si no es válida, se rechaza |
+| `WalkSpeed` / `JumpPower` | MovementService | agregan o quitan modificadores con nombre |
+| Posición al aparecer / teletransporte | MapService | llaman `teleportToMap` / `sendToLobby` |
+| Remotes | `Net` | registran su manejador con `Net.on` |
+| Guardar datos y monedas | DataService | usan su API (`addCoins`, `trySpend`…); nunca DataStore directo |
+| Entrada y salida de jugadores | `init.server.luau` | implementan `OnPlayerAdded` / `OnPlayerRemoving` |
+
+Si dos servicios necesitan escribir lo mismo, la arquitectura está mal: se habla antes de programar.
+
+## 9. Flujo del mapa: construcción → DEV (D-10)
+
+Decidido en D-10: el mapa es un **Package de Roblox** (falta la prueba de 15 min con el mapa gris).
+
+1. **Lugar de construcción** (Team Create, sin Rojo): el mapa es el Model `Mapa` con una carpeta `Spawns`.
+2. Al terminar un cambio: clic derecho en `Mapa` → **Publish Changes to Package**, guardar con **Save to Roblox with Notes** y anotar el número de versión en el PR o issue.
+3. **Lugar DEV / copia local de pruebas** (donde sí se conecta Rojo): tiene una copia del Package en `Workspace.Mapa` con **AutoUpdate** activado; al abrir el lugar en Studio se actualiza solo.
+4. Probar con Local Server y que una persona publique DEV.
+
+Rojo no toca `Workspace`, así que no puede borrar el mapa. Si los Packages dan problemas de permisos, el respaldo es copiar y pegar el Model entre lugares, anotando la versión.
+
+**Contrato entre el mapa y el código** (lo que `MapService` espera encontrar; cambiarlo rompe el juego):
+- `Workspace.Mapa` (Model) con `Spawns` (Folder) de Parts: anclados, `Transparency = 1`, `CanCollide = false`, `CanQuery = false`.
+- El lobby y su `SpawnLocation` quedan **fuera** de `Mapa`.
+- Sin scripts dentro del mapa (y nunca modelos del Toolbox con scripts sin revisar).
+- Si falta `Mapa.Spawns`, MapService usa un anillo alrededor del `Baseplate` (respaldo del prototipo).
