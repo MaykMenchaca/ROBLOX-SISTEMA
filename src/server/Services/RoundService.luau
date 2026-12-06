@@ -12,6 +12,8 @@ local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
 local Types = require(ReplicatedStorage.Shared.Types)
 local InfectionService = require(script.Parent.InfectionService)
 local MapService = require(script.Parent.MapService)
+local MovementService = require(script.Parent.MovementService)
+local PlayerStateService = require(script.Parent.PlayerStateService)
 
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
@@ -67,6 +69,8 @@ end
 -- Cierra la ronda y devuelve a todos al lobby.
 local function cleanupRound()
 	InfectionService.endRound()
+	PlayerStateService.resetAll()
+	MovementService.clearAll()
 	local previous = participants
 	participants = {}
 	-- Primero se vacía `participants` y se pone Lobby; luego se reaparece,
@@ -121,6 +125,9 @@ local function runCycle()
 		return rng:NextInteger(a, b)
 	end)
 	InfectionService.startRound(list, zombies)
+	-- Nada del lobby (estados o modificadores) entra a la ronda; clearAll conserva las bases.
+	PlayerStateService.resetAll()
+	MovementService.clearAll()
 
 	-- Los humanos van al mapa; el Paciente Cero se queda en el lobby.
 	for _, player in list do
@@ -166,6 +173,8 @@ local function runCycle()
 	ReplicatedStorage:SetAttribute(Attributes.WINNER, winner or "Humanos")
 	ReplicatedStorage:SetAttribute(Attributes.HUMANS_LEFT, humansLeft)
 	InfectionService.endRound() -- se apaga el toque y se quitan Rol y brillos
+	PlayerStateService.resetAll()
+	MovementService.clearAll()
 
 	countdown("Results", Config.RESULTS_TIME, function()
 		return false

@@ -55,6 +55,10 @@ Todos a 16 studs/s. `Config` tiene dos valores separados (`ZOMBIE_SPEED_PATIENT_
 El rescatado no puede ser agarrado durante 2 s; igual que el aturdido del zombie y que CONCEPTO.md.
 **Por qué:** un solo número (2 s) para todo el rescate es fácil de recordar. Decidió: MaykMenchaca.
 
+### D-14 · 2026-12-05 · El zombie aturdido se mueve lento (×0.5), no queda quieto
+Durante el aturdido (2 s tras un rescate) el zombie camina a la mitad de velocidad y no puede saltar. Valor en `Config.STUN_SPEED_MULTIPLIER`.
+**Por qué:** es menos frustrante para el zombie que quedar congelado y aun así da ventaja para escapar. Decidió: MaykMenchaca (compuerta 1 de la 3.2).
+
 ---
 
 ## Pendientes de decidir

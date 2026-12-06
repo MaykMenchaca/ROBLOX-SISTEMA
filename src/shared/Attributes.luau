@@ -10,4 +10,5 @@ return table.freeze({
 	WINNER = "Winner",
 	LAST_SURVIVOR = "LastSurvivor",
 	ROL = "Rol",
+	STATE = "State",
 })

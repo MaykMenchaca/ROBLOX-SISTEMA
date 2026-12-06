@@ -1,0 +1,167 @@
+--!strict
+-- DevCommandsService: comandos de prueba SOLO para Studio.
+-- Crea un BindableFunction en ServerStorage (no es un Remote: los clientes no lo ven).
+-- En el juego publicado no crea nada. Uso desde la barra de comandos del servidor:
+--   game.ServerStorage.DevCommands:Invoke("speed", "NombreJugador")
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
+
+local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
+local MovementService = require(script.Parent.MovementService)
+local PlayerStateService = require(script.Parent.PlayerStateService)
+
+local FUNCTION_NAME = "DevCommands"
+local MAX_ID_LENGTH = 50
+-- Id de modificador reservado: lo maneja solo PlayerStateService.
+local RESERVED_ID = "State"
+
+local HELP = table.concat({
+	"Comandos:",
+	"state <jugador> <Estado>",
+	"reset <jugador>",
+	"mod <jugador> <id> <multiplicador> [segundos]",
+	"freeze <jugador> <id>",
+	"unmod <jugador> <id>",
+	"speed <jugador>",
+	"selftest",
+	`El id "{RESERVED_ID}" es de PlayerStateService: no se puede usar en mod, freeze ni unmod.`,
+}, "\n")
+
+local DevCommandsService = {}
+
+local bindable: BindableFunction? = nil
+
+-- Busca un jugador por nombre exacto; devuelve nil si no existe.
+local function findPlayer(name: unknown): Player?
+	if typeof(name) ~= "string" or name == "" then
+		return nil
+	end
+	local found = Players:FindFirstChild(name)
+	if found and found:IsA("Player") then
+		return found
+	end
+	return nil
+end
+
+-- Convierte a número finito >= 0, o nil.
+local function toNumber(value: unknown): number?
+	local n = tonumber(value)
+	if n == nil or n ~= n or math.abs(n) == math.huge or n < 0 then
+		return nil
+	end
+	return n
+end
+
+-- Un id válido es un texto no vacío y corto, y no es el reservado "State".
+local function validId(id: unknown): string?
+	if typeof(id) == "string" and id ~= "" and #id <= MAX_ID_LENGTH and id ~= RESERVED_ID then
+		return id
+	end
+	return nil
+end
+
+local function isKnownState(state: unknown): boolean
+	for _, known in PlayerStateRules.ALL_STATES do
+		if known == state then
+			return true
+		end
+	end
+	return false
+end
+
+local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unknown): string
+	if typeof(command) ~= "string" then
+		return HELP
+	end
+
+	if command == "selftest" then
+		local SelfTests = require(script.Parent.Parent.Dev.SelfTests)
+		local passed, total = SelfTests.run()
+		return `{passed}/{total}`
+	end
+
+	local player = findPlayer(a)
+	if not player then
+		return HELP
+	end
+
+	if command == "state" then
+		if not isKnownState(b) then
+			return HELP
+		end
+		return tostring(PlayerStateService.trySet(player, b :: any))
+	elseif command == "reset" then
+		PlayerStateService.reset(player)
+		return "ok"
+	elseif command == "mod" then
+		local id = validId(b)
+		local multiplier = toNumber(c)
+		if not id or not multiplier then
+			return HELP
+		end
+		local seconds: number? = nil
+		if d ~= nil then
+			seconds = toNumber(d)
+			if not seconds then
+				return HELP
+			end
+		end
+		return tostring(MovementService.add(player, id, { walkMultiplier = multiplier }, seconds))
+	elseif command == "freeze" then
+		local id = validId(b)
+		if not id then
+			return HELP
+		end
+		return tostring(MovementService.add(player, id, { walkOverride = 0, jumpOverride = 0 }))
+	elseif command == "unmod" then
+		local id = validId(b)
+		if not id then
+			return HELP
+		end
+		MovementService.remove(player, id)
+		return "ok"
+	elseif command == "speed" then
+		return `State={tostring(PlayerStateService.get(player))} walk={MovementService.getWalkSpeed(
+			player
+		)} jump={MovementService.getJumpHeight(player)}`
+	end
+	return HELP
+end
+
+function DevCommandsService.Init()
+	if not RunService:IsStudio() then
+		return
+	end
+	local previous = ServerStorage:FindFirstChild(FUNCTION_NAME)
+	if previous then
+		previous:Destroy()
+	end
+	local created = Instance.new("BindableFunction")
+	created.Name = FUNCTION_NAME
+	created.Parent = ServerStorage
+	bindable = created
+end
+
+function DevCommandsService.Start()
+	local current = bindable
+	if not current then
+		return
+	end
+	current.OnInvoke = function(
+		command: unknown,
+		a: unknown,
+		b: unknown,
+		c: unknown,
+		d: unknown
+	): string
+		local ok, result = pcall(run, command, a, b, c, d)
+		local message = if ok then tostring(result) else `error: {tostring(result)}`
+		print("[DevCommands]", message)
+		return message
+	end
+end
+
+return DevCommandsService
