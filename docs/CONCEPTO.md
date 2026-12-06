@@ -41,7 +41,7 @@ Así funciona lo que jugaban en la primaria, llevado a Roblox:
 
 ### Modo 1: Infección (principal)
 - **Rondas de unos 3 minutos.** Hay un lobby, una votación de mapa y luego la ronda.
-- Al inicio, **1 zombie** ("Paciente Cero"), o 2 si hay más de 12 jugadores. Los humanos tienen **10 segundos de ventaja** para dispersarse.
+- Al inicio, **1 zombie** ("Paciente Cero"), o más con servidores grandes: 2 desde 15 jugadores y máximo 3 con más de 20 (D-09). Los humanos tienen **10 segundos de ventaja** para dispersarse.
 - **Ganan los humanos** si al menos uno sobrevive al tiempo. **Ganan los zombies** si convierten a todos.
 - Al final aparece una **pantalla de premios**: Héroe de la ronda (más rescates), Mejor zombie (más conversiones) y Último sobreviviente.
 
