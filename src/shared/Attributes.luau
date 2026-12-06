@@ -11,4 +11,5 @@ return table.freeze({
 	LAST_SURVIVOR = "LastSurvivor",
 	ROL = "Rol",
 	STATE = "State",
+	GRAB_ENDS_AT = "GrabEndsAt",
 })
