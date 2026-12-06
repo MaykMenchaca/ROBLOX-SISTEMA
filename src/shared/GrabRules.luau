@@ -15,6 +15,7 @@ export type GrabEndReason =
 	| "VictimDied"
 	| "RoundEnd"
 	| "Rescued"
+	| "Aborted" -- el agarre no se pudo abrir (falló algo al inmovilizar)
 
 -- Un jugador candidato: su id (UserId) y dónde está.
 export type Candidate = { id: number, position: Vector3 }

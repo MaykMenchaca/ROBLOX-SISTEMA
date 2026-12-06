@@ -44,7 +44,7 @@ export type SessionInfo = { zombie: Player, victim: Player, endsAt: number }
 
 local sessions: { [Player]: Session } = {} -- por víctima
 local sessionByZombie: { [Player]: Session } = {} -- por zombie
-local cooldownUntil: { [Player]: number } = {} -- os.clock() hasta el que no puede agarrar
+local cooldownUntil: { [Player]: number } = {} -- os.clock() hasta el que no puede volver a agarrar
 local active = false -- ¿se permiten agarres nuevos? (solo durante la fase de juego)
 local loopThread: thread? = nil -- hilo del bucle que busca agarres
 
@@ -58,7 +58,7 @@ local function setGrabEndsAt(victim: Player, value: number?)
 	victim:SetAttribute(Attributes.GRAB_ENDS_AT, value)
 end
 
--- El jugador espera GRAB_COOLDOWN segundos antes de poder volver a agarrar o ser agarrado.
+-- El jugador espera GRAB_COOLDOWN segundos antes de poder volver a agarrar.
 local function startCooldown(player: Player)
 	cooldownUntil[player] = os.clock() + Config.GRAB_COOLDOWN
 end
@@ -119,11 +119,18 @@ local function finish(session: Session, reason: Types.GrabEndReason)
 
 	-- 5. Estados según el motivo (tabla del plan 3.3).
 	if reason == "Converted" or reason == "VictimDied" then
+		-- Primero se suelta y se recarga a los dos; la conversión va al final para que,
+		-- si convert hace algo inesperado, el zombie ya no quede "Agarrando".
 		releaseIf(victim, "Atrapado", "Libre")
-		InfectionService.convert(victim)
 		releaseIf(zombie, "Agarrando", "Libre")
 		startCooldown(zombie)
 		startCooldown(victim)
+		InfectionService.convert(victim)
+	elseif reason == "Aborted" then
+		-- El agarre no llegó a abrirse: los dos vuelven a Libre, sin conversión.
+		releaseIf(victim, "Atrapado", "Libre")
+		releaseIf(zombie, "Agarrando", "Libre")
+		startCooldown(zombie)
 	elseif reason == "ZombieGone" then
 		releaseIf(victim, "Atrapado", "Inmune")
 	elseif reason == "VictimGone" then
@@ -150,6 +157,8 @@ end
 
 -- Temporizador de la sesión (tryStart lo lanza con session.trove:Add(task.spawn(...))).
 -- Espera hasta endsAt; si el forcejeo movió endsAt, vuelve a esperar lo que falte.
+-- La conversión llega un instante DESPUÉS de endsAt (task.wait y task.defer no son
+-- exactos); si la ronda cierra en ese hueco, endRound la convierte igual.
 local function runTimer(session: Session)
 	local remaining = session.endsAt - workspace:GetServerTimeNow()
 	while remaining > 0 do
@@ -230,6 +239,15 @@ function GrabService.tryStart(zombie: Player, human: Player): boolean
 	if (zombieParts.root.Position - humanParts.root.Position).Magnitude > Config.GRAB_DISTANCE then
 		return false
 	end
+	-- Nada de agarrar a través de paredes: un rayo del zombie al humano que ignora a
+	-- los dos personajes; si choca con algo, hay un obstáculo en medio.
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	rayParams.FilterDescendantsInstances = { zombieParts.character, humanParts.character }
+	local zombiePos = zombieParts.root.Position
+	if workspace:Raycast(zombiePos, humanParts.root.Position - zombiePos, rayParams) then
+		return false
+	end
 
 	-- Pedir los estados a PlayerStateService (el único que los escribe).
 	if not PlayerStateService.trySet(zombie, "Agarrando") then
@@ -257,21 +275,30 @@ function GrabService.tryStart(zombie: Player, human: Player): boolean
 	-- 2.2 Temporizador ANTES de inmovilizar: si algo falla después, finish limpia igual.
 	session.trove:Add(task.spawn(runTimer, session))
 
-	-- 2.3 Inmovilizar (ancla + soldadura); la limpieza queda en el Trove.
-	session.trove:Add(
-		GrabPhysics.pin(
-			zombieParts.root,
-			humanParts.character,
-			humanParts.root,
-			Config.GRAB_FACE_DISTANCE
+	-- 2.3 a 2.5 van juntos ("todo o nada"): si cualquiera falla, finish("Aborted")
+	-- deshace lo hecho y los dos vuelven a Libre. Nadie queda congelado.
+	local ok, err = pcall(function()
+		-- 2.3 Inmovilizar (ancla + soldadura); la limpieza queda en el Trove.
+		session.trove:Add(
+			GrabPhysics.pin(
+				zombieParts.root,
+				humanParts.character,
+				humanParts.root,
+				Config.GRAB_FACE_DISTANCE
+			)
 		)
-	)
 
-	-- 2.4 Todo lo que puede cortar el agarre (muerte, reaparición, cambio de estado).
-	watchSession(session, zombieParts.humanoid, humanParts.humanoid)
+		-- 2.4 Todo lo que puede cortar el agarre (muerte, reaparición, cambio de estado).
+		watchSession(session, zombieParts.humanoid, humanParts.humanoid)
 
-	-- 2.5 La barra del cliente aparece.
-	setGrabEndsAt(human, session.endsAt)
+		-- 2.5 La barra del cliente aparece.
+		setGrabEndsAt(human, session.endsAt)
+	end)
+	if not ok then
+		finish(session, "Aborted")
+		warn("[GrabService] no se pudo abrir el agarre:", err)
+		return false
+	end
 
 	-- 2.6 Mensaje de depuración solo en Studio.
 	if RunService:IsStudio() then
@@ -341,8 +368,15 @@ function GrabService.endRound()
 	for _, session in sessions do
 		table.insert(list, session)
 	end
+	-- Si el tiempo de una sesión ya venció (el temporizador aún no llegó a cerrarla),
+	-- la conversión cuenta; si no, el agarre a medias se corta sin convertir.
+	local now = workspace:GetServerTimeNow()
 	for _, session in list do
-		finish(session, "RoundEnd")
+		if session.endsAt <= now then
+			finish(session, "Converted")
+		else
+			finish(session, "RoundEnd")
+		end
 	end
 	cooldownUntil = {}
 end
@@ -399,6 +433,10 @@ end
 function GrabService.struggle(victim: Player): boolean
 	local session = sessions[victim]
 	if not session or session.finished then
+		return false
+	end
+	-- Si el tiempo ya venció, la conversión está decidida: el toque llega tarde.
+	if session.endsAt <= workspace:GetServerTimeNow() then
 		return false
 	end
 	if PlayerStateService.get(victim) ~= "Atrapado" then

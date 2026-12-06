@@ -8,6 +8,7 @@
 -- si lo supera, se descarta en silencio. Validar los argumentos es trabajo
 -- de cada manejador: Net solo cuenta mensajes.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -50,6 +51,10 @@ end
 
 -- Devuelve true si el mensaje entra en el límite; false si hay que descartarlo.
 local function allow(player: Player, name: string, maxPerSecond: number): boolean
+	-- Un jugador que ya salió no cuenta: así no se crean contadores que nadie borraría.
+	if player.Parent ~= Players then
+		return false
+	end
 	local now = os.clock()
 
 	local byRemote = counters[player]
@@ -85,6 +90,10 @@ function Net.on(
 	maxPerSecond: number,
 	handler: (player: Player, ...any) -> ()
 ): RBXScriptConnection
+	assert(
+		maxPerSecond > 0 and maxPerSecond < math.huge,
+		`[Net] maxPerSecond de "{name}" debe ser un número positivo y finito`
+	)
 	local remote = remotes[name]
 	if not remote then
 		error(`[Net] el remote "{name}" no está en RemoteNames.ALL`)

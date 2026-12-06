@@ -93,7 +93,11 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 		for _, info in GrabService.listSessions() do
 			table.insert(
 				lines,
-				("%s -> %s: %.1f s"):format(info.zombie.Name, info.victim.Name, info.endsAt - now)
+				("%s -> %s: %.1f s"):format(
+					info.zombie.Name,
+					info.victim.Name,
+					math.max(0, info.endsAt - now)
+				)
 			)
 		end
 		if #lines == 0 then

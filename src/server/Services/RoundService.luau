@@ -172,10 +172,14 @@ local function runCycle()
 		end
 	end
 
-	-- Se cierran los agarres YA (sin esperas desde el último check): una conversión que
-	-- llegó antes del final cuenta; un agarre a medias no convierte.
+	-- Se cierran los agarres YA (sin esperas desde el último check). endRound convierte
+	-- a las víctimas cuyo tiempo ya venció y corta sin convertir los agarres a medias.
 	GrabService.endRound()
+	-- Se vuelve a contar: si esas conversiones dejaron 0 humanos, ganan los zombies.
 	local humansLeft = InfectionService.getCounts()
+	if humansLeft == 0 then
+		winner = "Zombies"
+	end
 	ReplicatedStorage:SetAttribute(Attributes.LAST_SURVIVOR, InfectionService.getLastSurvivorName())
 	ReplicatedStorage:SetAttribute(Attributes.WINNER, winner or "Humanos")
 	ReplicatedStorage:SetAttribute(Attributes.HUMANS_LEFT, humansLeft)
