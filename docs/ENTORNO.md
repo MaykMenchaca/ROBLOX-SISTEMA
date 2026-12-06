@@ -130,3 +130,29 @@ Duración de los cursos: las páginas no la indican *(sin verificar)*; con menos
 | Puerto 34872 / `rojo sourcemap --watch` | Puerto: *(sin verificar)*. Sourcemap: luau-lsp lo autogenera. | Sección 5 |
 
 Aviso de seguridad: ninguna página consultada contenía instrucciones dirigidas a mí.
+
+## 10. Instalación paso a paso (probada el 2026-12-03 en Windows 11)
+
+Estos pasos se usaron en la subfase 1.3. El repo ya trae `rokit.toml`, `wally.toml`, `selene.toml`, `stylua.toml`, `.luaurc` y `.vscode/`.
+
+1. **Instalar Rokit con winget** (en PowerShell):
+   ```powershell
+   winget install -e --id Rojo.Rokit
+   ```
+   winget lo deja en su carpeta de paquetes. Después corre una vez `rokit self-install` (si `rokit` no se reconoce, búscalo en `%LOCALAPPDATA%\Microsoft\WinGet\Packages\Rojo.Rokit_…\rokit.exe` y corre ese). Eso crea `%USERPROFILE%\.rokit\bin` y lo agrega al PATH. **Cierra y abre la terminal** (y VS Code).
+2. **En la carpeta del repo, instalar las herramientas del proyecto:**
+   ```powershell
+   rokit install
+   ```
+   La primera vez Rokit pregunta si confías en cada herramienta: contesta que sí (son las de la sección 1).
+3. **Descargar los paquetes de Wally** (por ahora solo Trove): `wally install`. Crea `Packages/` (no se sube a Git; `wally.lock` sí).
+4. **Instalar el plugin de Rojo en Studio:** `rojo plugin install`. Reinicia Studio si estaba abierto.
+5. **Comprobar que todo funciona:**
+   ```powershell
+   stylua --check src
+   selene src
+   rojo build -o build/test.rbxl
+   ```
+6. **VS Code:** al abrir el repo, acepta instalar las extensiones recomendadas (luau-lsp, StyLua, Selene). luau-lsp descarga solo los tipos de Roblox y genera `sourcemap.json`.
+
+**Para programar** (cada sesión): abre tu **copia local** de Studio (un archivo `.rbxl`, nunca el lugar de Team Create), corre `rojo serve` en la terminal y en Studio pulsa **Rojo → Connect**.
