@@ -20,10 +20,13 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── Types.luau         tipos compartidos (Phase, Rol, Winner…)
 │   ├── Attributes.luau    nombres de los atributos replicados
 │   ├── RoundRules.luau    lógica pura de la ronda (se puede probar sin Studio)
+│   ├── PlayerStateRules.luau  transiciones permitidas del `State` (lógica pura)
+│   ├── MovementRules.luau     cálculo puro de velocidad y salto con modificadores
 │   └── HudText.luau       lógica pura del texto del HUD
 ├── src/server/        ───────────────► ServerScriptService.Server    (el cliente NO lo ve)
 │   ├── init.server.luau   ARRANQUE ÚNICO del servidor
-│   └── Services/          un ModuleScript por servicio
+│   ├── Services/          un ModuleScript por servicio
+│   └── Dev/               herramientas solo de desarrollo (SelfTests); nadie las carga al arrancar
 ├── src/client/        ───────────────► StarterPlayer.StarterPlayerScripts.Client
 │   ├── init.client.luau   ARRANQUE ÚNICO del cliente
 │   └── Controllers/       un ModuleScript por controlador
@@ -49,9 +52,11 @@ Servicios **pasivos** (sin `Init`/`Start`, p. ej. `MapService`) solo responden c
 Para hablar entre servicios: `require(script.Parent.OtroService)` directo, nunca `_G`. Las flechas van **en un solo sentido** (de arriba abajo, sin ciclos):
 
 ```
-RoundService ──► InfectionService ──► (Fase 3) PlayerStateService ──► MovementService
-      │                 ▲
-      └──► MapService   └── (Fase 3) GrabService (pide convertir al terminar el agarre)
+RoundService ──► InfectionService ──► MovementService
+      │       │         ▲
+      │       │         └── (Fase 3) GrabService (pide convertir al terminar el agarre)
+      │       └──► PlayerStateService ──► MovementService
+      └──► MapService
 ```
 
 Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o recibe un callback; no hace `require` hacia arriba.
@@ -65,8 +70,9 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `InfectionService` | existe (pasivo) | 2.3 | Atributo `Rol` (Humano/Zombie), brillo del zombie, conversión. Hoy convierte por cercanía; en Fase 3 la conversión la pide `GrabService` |
 | `HudController` (cliente) | existe | 2.2 | Texto de fase, tiempo y ganador |
 | `Net` (servidor) + `RemoteNames` (shared) | previsto | 3.3 | Crear **todos** los remotes desde una sola lista y pasar cada mensaje por la validación común (frecuencia, tipo) |
-| `PlayerStateService` | previsto | 3.2 | Atributo `State` (Libre, Agarrando, Atrapado, Aturdido, Inmune) y sus transiciones permitidas |
-| `MovementService` | previsto | 3.2 | **Única** que escribe `WalkSpeed` y `JumpPower`; los demás piden `addModifier`/`removeModifier` |
+| `PlayerStateService` | existe | 3.2 | Atributo `State` (Libre, Agarrando, Atrapado, Aturdido, Inmune) y sus transiciones permitidas |
+| `MovementService` | existe | 3.2 | **Única** que escribe `WalkSpeed` y `JumpHeight`; los demás piden `add`/`remove` modificadores con id (y `setBase` para la base) |
+| `DevCommandsService` | existe (solo Studio) | 3.2 | Comandos de prueba (`state`, `mod`, `freeze`, `speed`, `selftest`) vía `ServerStorage.DevCommands`; no hace nada fuera de Studio |
 | `GrabService` | previsto | 3.3 / 3.4 | Sesiones de agarre (una por víctima, con Trove), forcejeo y rescate *(rescate aquí o en servicio aparte: se decide en el plan 3.4)* |
 | `RoundStatsService` | previsto | 3.6 | Estadísticas por ronda y premios (Héroe, Mejor zombie, Último sobreviviente) |
 | `DataService` | previsto | 4.4 | Perfiles con ProfileStore: **el único que carga y guarda datos** (`_DEV` en pruebas) |
@@ -96,7 +102,7 @@ Compras con Robux (Fase 5) irán en un único `MonetizationService` con `Process
 | Atributo | Tipo | Lo escribe | Lo lee | Estado |
 |---|---|---|---|---|
 | `Rol` | string o nil (`Types.Rol`) | InfectionService | RoundService (vía `getRol`), controladores | existe |
-| `State` | string (`Types.PlayerState`) | PlayerStateService | GrabService, SkillService, controladores | *(previsto 3.2)* |
+| `State` | string (`Types.PlayerState`) | PlayerStateService | GrabService, SkillService, controladores | existe |
 | `GrabEndsAt` | number (hora del servidor) | GrabService | GrabFxController (dibuja la barra con `workspace:GetServerTimeNow()`, sin mandar datos cada frame) | *(previsto 3.3)* |
 | `Coins` | number | DataService | HUD de monedas, ShopController | *(previsto 4.4)* |
 | `EquippedSkin` | string | DataService (a pedido de ShopService) | controladores | *(previsto 4.6)* |
@@ -141,7 +147,7 @@ Regla: si un servicio guarda algo por jugador, tiene `OnPlayerRemoving` y lo bor
 | Fase de la ronda | RoundService | leen el atributo `Phase` |
 | Bando (`Rol`) y conversión | InfectionService | llaman `InfectionService.convert(player)` *(público en Fase 3)* |
 | Estado del jugador (`State`) | PlayerStateService | piden la transición; si no es válida, se rechaza |
-| `WalkSpeed` / `JumpPower` | MovementService | agregan o quitan modificadores con nombre |
+| `WalkSpeed` / `JumpHeight` | MovementService | agregan o quitan modificadores con nombre (`add`/`remove`) |
 | Posición al aparecer / teletransporte | MapService | llaman `teleportToMap` / `sendToLobby` |
 | Remotes | `Net` | registran su manejador con `Net.on` |
 | Guardar datos y monedas | DataService | usan su API (`addCoins`, `trySpend`…); nunca DataStore directo |
@@ -165,3 +171,7 @@ Rojo no toca `Workspace`, así que no puede borrar el mapa. Si los Packages dan 
 - El lobby y su `SpawnLocation` quedan **fuera** de `Mapa`.
 - Sin scripts dentro del mapa (y nunca modelos del Toolbox con scripts sin revisar).
 - Si falta `Mapa.Spawns`, MapService usa un anillo alrededor del `Baseplate` (respaldo del prototipo).
+
+## 9. Riesgos para 3.3
+
+- El id de modificador `"State"` es de `PlayerStateService`, pero `MovementService` borra **todos** los modificadores al morir, reaparecer y en `clearAll`. Si `GrabService` pone `Atrapado` durante una reaparición, el orden de los manejadores de `CharacterAdded` (no está garantizado) podría dejar al jugador sin congelar. En 3.3 hay que **reaplicar el modificador `State` después de la limpieza** o reservar ese id para que la limpieza no lo borre.
