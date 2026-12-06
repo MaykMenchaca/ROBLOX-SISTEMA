@@ -30,6 +30,11 @@ GitHub Flow (ramas + PR con revisión), Conventional Commits, CHANGELOG por fase
 El trabajo se organiza en 55 subfases ([plan/SUBFASES.md](plan/SUBFASES.md)), cada una con su issue. Se trabaja con la skill `/orquestador` y 9 agentes ([AGENTES.md](AGENTES.md)). El equipo aprueba el diseño y el plan técnico de cada subfase; después el orquestador implementa, prueba y abre el PR. Fusionar, publicar, crear productos y gastar Robux lo hace siempre una persona. Modelos: Opus para planes técnicos y revisión final, Sonnet para lo demás, Haiku para documentación.
 **Por qué:** el equipo es principiante y tiene poco tiempo; los agentes hacen el trabajo pesado y las compuertas mantienen las decisiones en manos del equipo.
 
+### D-08 · 2026-12-05 · Mientras hay una sola persona, se fusiona sin segunda aprobación *(temporal)*
+Mientras Mayk trabaja solo, puede fusionar sus PRs sin la aprobación de otra persona (GitHub no deja aprobar el propio PR; como administrador usa la opción de saltarse la protección de `main`). Antes de fusionar: leer la guía "Cómo revisar este PR (5 min)" del PR y tener la revisión de Claude (`roblox-dev:roblox-reviewer` o `/code-review`) sin hallazgos críticos. Lo demás de D-06 y D-07 sigue igual: ramas, PR con plantilla, CHANGELOG y fusionar/publicar lo hace una persona.
+**Termina** cuando se una otra persona al equipo: desde ese momento vuelve la regla de 1 aprobación de otra persona.
+**Por qué:** sin segunda persona, los PRs se acumulan y el trabajo queda apilado en ramas; la revisión de Claude y la guía cubren lo básico mientras tanto.
+
 ---
 
 ## Pendientes de decidir
