@@ -47,4 +47,12 @@ return table.freeze({
 	RESCUE_DISTANCE_MARGIN = 2, -- tolerancia extra del servidor por latencia (studs)
 	RESCUE_BOOST_MULTIPLIER = 1.3, -- multiplicador de velocidad de rescatador y rescatado (×, D-16)
 	RESCUE_BOOST_TIME = 2.5, -- duración del impulso de rescatador y rescatado (segundos, D-16)
+
+	-- Barra y efectos del agarre (3.5)
+	GRAB_BAR_MAX_DISTANCE = 120, -- hasta dónde se ve la barra de otro atrapado (studs)
+	FX_BURST_PARTICLES = 12, -- partículas por ráfaga (partículas)
+	FX_TEXT_TIME = 1, -- duración de los textos flotantes (segundos)
+	FX_SOUND_MAX_DISTANCE = 80, -- a partir de esta distancia no se oye (studs)
+	CAMERA_SHAKE_TIME = 0.25, -- duración del temblor de cámara (segundos)
+	CAMERA_SHAKE_STRENGTH = 0.3, -- desplazamiento máximo de la cámara (studs)
 })
