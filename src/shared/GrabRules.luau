@@ -93,4 +93,38 @@ function GrabRules.acceptStruggle(lastAt: number?, now: number, minInterval: num
 	return lastAt == nil or now - lastAt >= minInterval - EPSILON
 end
 
+-- Rescate: de una lista de atrapados, el id del más cercano a `origin` dentro de
+-- `maxDistance` (el borde cuenta). En empate de distancia gana el menor id, para que
+-- el resultado no dependa del orden de la lista. Devuelve nil si nadie está en rango.
+-- La usan el servidor (decide a quién se rescata) y el cliente (muestra el botón).
+-- No modifica la lista.
+function GrabRules.nearestInRange(
+	origin: Vector3,
+	candidates: { Candidate },
+	maxDistance: number
+): number?
+	local bestId: number? = nil
+	local bestDistance = math.huge
+	for _, candidate in candidates do
+		local distance = (candidate.position - origin).Magnitude
+		if distance <= maxDistance then
+			if
+				bestId == nil
+				or distance < bestDistance
+				or (distance == bestDistance and candidate.id < bestId)
+			then
+				bestId = candidate.id
+				bestDistance = distance
+			end
+		end
+	end
+	return bestId
+end
+
+-- Rescate: ¿la barra de conversión ya se llenó? Si `endsAt <= now`, la conversión está
+-- decidida y ya no se puede rescatar. La usan el servidor y el cliente.
+function GrabRules.isDecided(endsAt: number, now: number): boolean
+	return endsAt <= now
+end
+
 return GrabRules

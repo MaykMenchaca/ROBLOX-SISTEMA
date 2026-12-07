@@ -190,6 +190,41 @@ function SelfTests.run(): (number, number)
 		convertedAt ~= nil and convertedAt >= 5.6 and convertedAt <= 6.2
 	)
 
+	-- Rescate (3.4): el atrapado más cercano dentro del rango (6 studs).
+	check("nearestInRange vacío", GrabRules.nearestInRange(Vector3.zero, {}, 6) == nil)
+	check(
+		"nearestInRange fuera de rango",
+		GrabRules.nearestInRange(Vector3.zero, { candidate(1, 7) }, 6) == nil
+	)
+	check(
+		"nearestInRange borde cuenta",
+		GrabRules.nearestInRange(Vector3.zero, { candidate(1, 6) }, 6) == 1
+	)
+	check(
+		"nearestInRange más cercano",
+		GrabRules.nearestInRange(Vector3.zero, { candidate(1, 5), candidate(2, 2) }, 6) == 2
+	)
+	check(
+		"nearestInRange empate menor id",
+		GrabRules.nearestInRange(Vector3.zero, { candidate(2, 3), candidate(1, -3) }, 6) == 1
+	)
+
+	-- Rescate: ¿la barra ya se llenó? (entonces la conversión está decidida).
+	check("isDecided antes", not GrabRules.isDecided(10, 9.9))
+	check("isDecided justo", GrabRules.isDecided(10, 10))
+	check("isDecided después", GrabRules.isDecided(10, 10.1))
+
+	-- Rescate: impulso del rescatador combinado con otros modificadores.
+	local rescueBoost: MovementRules.Modifier = { walkMultiplier = 1.3 }
+	checkCompute("impulso", { RescueBoost = rescueBoost }, 20.8, 7.2)
+	checkCompute(
+		"impulso + agarre",
+		{ RescueBoost = rescueBoost, State = { walkOverride = 0, jumpOverride = 0 } },
+		0,
+		0
+	)
+	checkCompute("aturdido + impulso", { RescueBoost = rescueBoost, State = stunned }, 10.4, 0)
+
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
 	else
