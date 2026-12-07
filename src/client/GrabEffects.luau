@@ -351,6 +351,12 @@ function GrabEffects.shakeCamera()
 			tween:Play()
 			task.wait(SHAKE_TWEEN_INFO.Time)
 		end
+		-- Se cancela el último tween ANTES de poner el cero: si no, su último paso
+		-- podría llegar después y dejar la cámara desviada.
+		local last = shakeTween
+		if last then
+			last:Cancel()
+		end
 		shakeTween = nil
 		shakeThread = nil
 		shakeHumanoid = nil
