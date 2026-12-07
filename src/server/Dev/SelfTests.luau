@@ -208,6 +208,18 @@ function SelfTests.run(): (number, number)
 		"nearestInRange empate menor id",
 		GrabRules.nearestInRange(Vector3.zero, { candidate(2, 3), candidate(1, -3) }, 6) == 1
 	)
+	check(
+		"nearestInRange más cercano primero",
+		GrabRules.nearestInRange(Vector3.zero, { candidate(2, 2), candidate(1, 5) }, 6) == 2
+	)
+	check(
+		"nearestInRange más cercano en medio",
+		GrabRules.nearestInRange(
+			Vector3.zero,
+			{ candidate(1, 5), candidate(3, 1), candidate(2, 4) },
+			6
+		) == 3
+	)
 
 	-- Rescate: ¿la barra ya se llenó? (entonces la conversión está decidida).
 	check("isDecided antes", not GrabRules.isDecided(10, 9.9))

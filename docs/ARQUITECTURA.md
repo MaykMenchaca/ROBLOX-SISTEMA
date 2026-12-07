@@ -132,7 +132,7 @@ Reglas: los nombres de atributos van en `Attributes.luau`; cada atributo tiene *
 
 Todos los previstos son **de intención** ("quiero agarrar"), nunca de resultado ("agarré a X"). El servidor elige el objetivo: así el cliente no puede mentir sobre a quién toca. Los números van en `Config.luau` (los fija el GDD 3.1).
 
-| Remote *(previsto)* | Dirección | Argumentos | Validación en el servidor |
+| Remote | Dirección | Argumentos | Validación en el servidor |
 |---|---|---|---|
 | `RequestStruggle` (existe) | cliente → servidor | ninguno | `Net.on`: máx. `NET_MAX_PER_SECOND` por jugador; quien pide debe ser la víctima de una sesión abierta con la barra sin llenar; cuenta como máximo 1 toque cada `STRUGGLE_MIN_INTERVAL` (0.2 s); los extra se ignoran (no castigan). No hay `RequestGrab`: el agarre lo detecta el servidor (D-15) |
 | `RequestRescue` (existe) | cliente → servidor | ninguno (se ignora cualquier argumento) | `Net.on`: máx. `NET_MAX_PER_SECOND` por jugador; quien pide está en el juego y vivo; es Humano y `Libre` (Inmune, Atrapado o Agarrando no rescatan; D-16); el servidor elige al atrapado más cercano a ≤ `RESCUE_DISTANCE + RESCUE_DISTANCE_MARGIN` con la barra sin llenar; sin pared sólida en medio; `GrabService.tryRescue` revisa otra vez la sesión antes de terminarla |

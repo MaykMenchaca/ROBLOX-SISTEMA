@@ -17,7 +17,8 @@ export type GrabEndReason =
 	| "Rescued"
 	| "Aborted" -- el agarre no se pudo abrir (falló algo al inmovilizar)
 
--- Un jugador candidato: su id (UserId) y dónde está.
+-- Un jugador candidato: su id (id único dentro de la lista: el servidor usa el
+-- índice; el cliente, el UserId) y dónde está.
 export type Candidate = { id: number, position: Vector3 }
 
 -- Un agarre posible: qué zombie agarra a qué humano.
@@ -123,6 +124,8 @@ end
 
 -- Rescate: ¿la barra de conversión ya se llenó? Si `endsAt <= now`, la conversión está
 -- decidida y ya no se puede rescatar. La usan el servidor y el cliente.
+-- Ojo con el reloj: `now` debe ser `workspace:GetServerTimeNow()` (el mismo reloj con
+-- que se calcula `GrabEndsAt`), nunca `os.clock()`, que cuenta desde otro origen.
 function GrabRules.isDecided(endsAt: number, now: number): boolean
 	return endsAt <= now
 end

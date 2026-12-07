@@ -413,7 +413,7 @@ end
 -- ¿Sigue abierto este agarre? (sesión viva, barra sin llenar, víctima Atrapado)
 -- La usan el forcejeo y el rescate, así los dos opinan igual sobre qué agarre está
 -- abierto. Si la barra ya se llenó, la conversión está decidida: el toque llega tarde.
-local function openSession(victim: Player): Session?
+local function getOpenSession(victim: Player): Session?
 	local session = sessions[victim]
 	if not session or session.finished then
 		return nil
@@ -431,7 +431,7 @@ end
 -- Devuelve true si el toque contó. No cede. Los toques demasiado seguidos
 -- simplemente no cuentan, sin castigo (D-11).
 function GrabService.struggle(victim: Player): boolean
-	local session = openSession(victim)
+	local session = getOpenSession(victim)
 	if not session then
 		return false
 	end
@@ -454,7 +454,7 @@ end
 -- Solo la llama RescueService (que ya validó al rescatador). Vuelve a revisar sesión y
 -- barra en el último instante. No cede: entre revisar y terminar no corre otro hilo.
 function GrabService.tryRescue(victim: Player): boolean
-	local session = openSession(victim)
+	local session = getOpenSession(victim)
 	if not session then
 		return false
 	end

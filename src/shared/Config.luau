@@ -45,6 +45,6 @@ return table.freeze({
 	-- Rescate (3.4)
 	RESCUE_DISTANCE = 6, -- distancia a la que el cliente muestra el botón de rescatar (studs, GDD 7)
 	RESCUE_DISTANCE_MARGIN = 2, -- tolerancia extra del servidor por latencia (studs)
-	RESCUE_BOOST_MULTIPLIER = 1.3, -- multiplicador de velocidad del rescatador (×, D-16)
-	RESCUE_BOOST_TIME = 2.5, -- duración del impulso del rescatador (segundos, D-16)
+	RESCUE_BOOST_MULTIPLIER = 1.3, -- multiplicador de velocidad de rescatador y rescatado (×, D-16)
+	RESCUE_BOOST_TIME = 2.5, -- duración del impulso de rescatador y rescatado (segundos, D-16)
 })
