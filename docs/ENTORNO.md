@@ -156,3 +156,19 @@ Estos pasos se usaron en la subfase 1.3. El repo ya trae `rokit.toml`, `wally.to
 6. **VS Code:** al abrir el repo, acepta instalar las extensiones recomendadas (luau-lsp, StyLua, Selene). luau-lsp descarga solo los tipos de Roblox y genera `sourcemap.json`.
 
 **Para programar** (cada sesión): abre tu **copia local** de Studio (un archivo `.rbxl`, nunca el lugar de Team Create), corre `rojo serve` en la terminal y en Studio pulsa **Rojo → Connect**.
+
+## 11. Lugares en Roblox (subfase 1.6, en curso)
+
+Los IDs no son secretos. Creado el 2026-12-06.
+
+| Lugar | Dueño | Universe ID | Place ID | Notas |
+|---|---|---|---|---|
+| **El Zombie [DEV]** | cuenta de MaykMenchaca | 10782036987 | 86757875111416 | Privado (solo dueño y colaboradores). **Team Create activo**. Intercambio de datos con Roblox apagado. Copia local de origen: `ElZombie-equipo.rbxl`. |
+| Producción | *(pendiente, N1)* | — | — | Se reserva sin publicar. |
+
+**Cómo jugar con otra persona:** agrégala en **Archivo → Configuración de experiencia → Permisos** con permiso de editar; ella abre **El Zombie [DEV]** desde su Studio y uno de los dos usa **Prueba → Prueba de equipo**.
+
+**Reglas:**
+- **Nunca conectes Rojo** a El Zombie [DEV]: es un lugar de Team Create y Rojo borraría lo que no esté en tu disco. Se programa en la copia local (`ElZombie-pruebas.rbxl`) con Rojo.
+- Para llevar código nuevo a DEV, se copian las carpetas de scripts desde la copia local (se hará con una guía cuando haga falta).
+- Falta de la 1.6: activar *Enable Studio Access to API Services* en DEV y reservar la experiencia de producción.
