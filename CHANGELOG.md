@@ -24,6 +24,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Estado y velocidad de cada jugador con un solo dueño: el atrapado y quien agarra quedan quietos, el zombie aturdido camina a la mitad de velocidad y sin saltar, y los efectos de velocidad se combinan sin pisarse (base para el agarre y el rescate).
 - Agarre y forcejeo: el zombie atrapa al humano 3 s cara a cara; el atrapado toca ¡FORCEJEAR! (Espacio en PC) para ganar tiempo; si el zombie sale o muere, el humano queda libre e inmune 2 s, y nadie queda congelado.
 - Rescate: un humano cerca de un atrapado toca ¡RESCATAR! (E en PC) para liberarlo; el zombie queda mareado 2 s (lento, sin saltar y sin poder agarrar), el rescatado queda inmune 2 s y los dos humanos corren más rápido 2.5 s.
+- Barra, efectos y sonido del agarre: cada atrapado tiene su barra roja sobre la cabeza (se ve a través de paredes), la barra retrocede y destella al forcejear, chispas al agarrar, "¡ZOMBIE!" al convertir, estrellitas y "¡Mareado!" en el zombie rescatado, "¡LIBRE!" y burbuja azul en el liberado, y un aro amarillo marca a quién vas a rescatar.
 
 ### Cambiado
 - En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.
@@ -35,3 +36,4 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - `docs/PREGUNTAS.md`: estado de cada pregunta (respondida, parcial o sin respuesta).
 - `docs/DECISIONES.md`: decisiones pendientes con las recomendaciones de la investigación.
 - El zombie ya no convierte con solo tocar: ahora agarra, y reiniciar el personaje estando atrapado cuenta como conversión.
+- Los botones ¡FORCEJEAR! y ¡RESCATAR! rebotan al tocarlos y su texto ya cabe en teléfonos pequeños.
