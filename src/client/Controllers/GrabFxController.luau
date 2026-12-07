@@ -49,6 +49,7 @@ type Watched = {
 	stateTrove: TroveObject,
 	barTrove: TroveObject?,
 	bar: ConversionBar.Bar?,
+	barAdornee: BasePart?, -- la parte sobre la que está la barra (cabeza o raíz)
 	lastState: string?,
 	lastRol: string?,
 	lastEndsAt: number?,
@@ -74,6 +75,23 @@ local function readNumber(value: unknown): number?
 	return nil
 end
 
+-- Devuelve el rig del personaje; si aún no existe, intenta crearlo ahora. Con
+-- StreamingEnabled las partes de un personaje lejano pueden llegar tarde: así el
+-- primer efecto que haga falta lo reintenta en vez de quedarse sin dibujo.
+local function getRig(watched: Watched): GrabEffects.Rig?
+	local rig = watched.rig
+	if rig then
+		return rig
+	end
+	local character = watched.character
+	if not character then
+		return nil
+	end
+	local newRig = GrabEffects.newRig(character, watched.characterTrove)
+	watched.rig = newRig
+	return newRig
+end
+
 -- Muestra un efecto sobre el personaje del jugador. En Studio además lo avisa en la
 -- consola (para probar). Sin personaje cargado solo queda el aviso.
 local function playEffect(watched: Watched, kind: GrabFxRules.FxKind)
@@ -81,7 +99,7 @@ local function playEffect(watched: Watched, kind: GrabFxRules.FxKind)
 		print(`[GrabFx] {kind} {watched.player.Name}`)
 	end
 
-	local rig = watched.rig
+	local rig = getRig(watched)
 	if not rig then
 		return
 	end
@@ -111,7 +129,7 @@ end
 
 -- Forcejeo aceptado por el servidor (GrabEndsAt subió): sonido corto en el atrapado.
 local function onStruggle(watched: Watched)
-	local rig = watched.rig
+	local rig = getRig(watched)
 	if rig then
 		GrabEffects.playSound(rig, "Struggle")
 	end
@@ -122,7 +140,7 @@ end
 -- dibujado dura solo lo que dura el estado.
 local function applyStateVisuals(watched: Watched)
 	watched.stateTrove:Clean()
-	local rig = watched.rig
+	local rig = getRig(watched)
 	if not rig then
 		return
 	end
@@ -140,6 +158,7 @@ local function destroyBar(watched: Watched)
 	-- Primero se olvida la barra: así nadie puede llamar `update` sobre una destruida.
 	watched.barTrove = nil
 	watched.bar = nil
+	watched.barAdornee = nil
 	if barTrove then
 		barTrove:Destroy()
 	end
@@ -197,6 +216,7 @@ local function createBar(watched: Watched, adornee: BasePart, playerGui: PlayerG
 
 	watched.barTrove = barTrove
 	watched.bar = bar
+	watched.barAdornee = adornee
 end
 
 -- Pone, actualiza o quita la barra de ESE jugador según SU propio GrabEndsAt.
@@ -212,9 +232,21 @@ local function refreshBar(watched: Watched)
 		return
 	end
 
+	-- Con StreamingEnabled la cabeza (o la raíz) puede salir y volver a entrar: si la
+	-- parte de la barra ya no está en el personaje, se borra y se crea de nuevo.
+	local adornee = watched.barAdornee
+	local currentCharacter = watched.character
+	if
+		watched.bar
+		and (not adornee or not currentCharacter or not adornee:IsDescendantOf(currentCharacter))
+	then
+		destroyBar(watched)
+	end
+
 	if not watched.bar then
 		-- Si el personaje aún no cargó, no se dibuja nada: se reintenta con
-		-- CharacterAdded o con el siguiente cambio de atributo.
+		-- CharacterAdded, al llegar la cabeza o la raíz, o con el siguiente cambio
+		-- de atributo.
 		local character = watched.character
 		if not character then
 			return
@@ -245,11 +277,25 @@ local function setCharacter(watched: Watched, character: Model)
 	watched.rig = nil
 	watched.character = character
 
+	-- Con StreamingEnabled la cabeza o la raíz pueden llegar (o volver) más tarde:
+	-- entonces se reintenta la barra y, si aún no había rig, las estrellas o la burbuja.
+	-- La conexión vive en characterTrove: se corta al reaparecer o salir.
+	watched.characterTrove:Connect(character.ChildAdded, function(child: Instance)
+		if child.Name ~= "Head" and child.Name ~= "HumanoidRootPart" then
+			return
+		end
+		local hadRig = watched.rig ~= nil
+		refreshBar(watched)
+		if not hadRig then
+			applyStateVisuals(watched) -- intenta crear el rig y dibujar lo del estado
+		end
+	end)
+
 	-- El hilo vive en characterTrove: si el personaje cambia otra vez, se cancela.
 	watched.characterTrove:Add(task.spawn(function()
 		character:WaitForChild("HumanoidRootPart", ROOT_WAIT_TIME)
 		if watched.character == character then
-			watched.rig = GrabEffects.newRig(character, watched.characterTrove)
+			getRig(watched)
 			refreshBar(watched)
 			applyStateVisuals(watched)
 		end
@@ -300,6 +346,7 @@ local function track(player: Player)
 		stateTrove = Trove.new(),
 		barTrove = nil,
 		bar = nil,
+		barAdornee = nil,
 		lastState = readString(player:GetAttribute(Attributes.STATE)),
 		lastRol = readString(player:GetAttribute(Attributes.ROL)),
 		lastEndsAt = readNumber(player:GetAttribute(Attributes.GRAB_ENDS_AT)),

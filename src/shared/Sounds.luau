@@ -8,10 +8,10 @@ export type SoundName = "Grab" | "Struggle" | "Convert" | "Rescue"
 export type SoundInfo = { id: string, volume: number }
 
 local Sounds: { [SoundName]: SoundInfo } = {
-	Grab = { id = "", volume = 0.6 },
-	Struggle = { id = "", volume = 0.3 },
-	Convert = { id = "", volume = 0.7 },
-	Rescue = { id = "", volume = 0.8 },
+	Grab = table.freeze({ id = "", volume = 0.6 }),
+	Struggle = table.freeze({ id = "", volume = 0.3 }),
+	Convert = table.freeze({ id = "", volume = 0.7 }),
+	Rescue = table.freeze({ id = "", volume = 0.8 }),
 }
 
 return table.freeze(Sounds)

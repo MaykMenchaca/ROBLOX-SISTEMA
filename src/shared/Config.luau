@@ -49,7 +49,7 @@ return table.freeze({
 	RESCUE_BOOST_TIME = 2.5, -- duración del impulso de rescatador y rescatado (segundos, D-16)
 
 	-- Barra y efectos del agarre (3.5)
-	GRAB_BAR_MAX_DISTANCE = 120, -- hasta dónde se ve la barra de otro atrapado (studs)
+	GRAB_BAR_MAX_DISTANCE = 120, -- hasta dónde se ven la barra y los textos de efectos de otros jugadores (studs)
 	FX_BURST_PARTICLES = 12, -- partículas por ráfaga (partículas)
 	FX_TEXT_TIME = 1, -- duración de los textos flotantes (segundos)
 	FX_SOUND_MAX_DISTANCE = 80, -- a partir de esta distancia no se oye (studs)

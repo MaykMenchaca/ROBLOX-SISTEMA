@@ -69,7 +69,7 @@ local SOUND_SPEED_MIN = 0.95
 local SOUND_SPEED_MAX = 1.05
 local SOUND_GROUP_NAME = "GrabFx"
 
--- Sacudida de cámara: 4 empujones cada vez más pequeños.
+-- Sacudida de cámara: 3 empujones cada vez más pequeños y un último paso suave a cero.
 local SHAKE_STEPS = 4
 local SHAKE_TWEEN_INFO = TweenInfo.new(
 	Config.CAMERA_SHAKE_TIME / SHAKE_STEPS,
@@ -89,6 +89,7 @@ local shakeTween: Tween? = nil
 local shakeHumanoid: Humanoid? = nil
 
 -- Destello: el ScreenGui se crea una sola vez y se reutiliza.
+local flashGui: ScreenGui? = nil
 local flashFrame: Frame? = nil
 local flashTween: Tween? = nil
 
@@ -261,6 +262,7 @@ local function getSoundGroup(): SoundGroup
 	end
 	local group = Instance.new("SoundGroup")
 	group.Name = SOUND_GROUP_NAME
+	group.Volume = 1 -- volumen completo (por defecto un SoundGroup trae 0.5)
 	group.Parent = SoundService
 	return group
 end
@@ -340,13 +342,14 @@ function GrabEffects.shakeCamera()
 
 	shakeThread = task.spawn(function()
 		for i = 0, SHAKE_STEPS - 1 do
-			-- Cada empujón es más pequeño: 100 %, 75 %, 50 %, 25 %.
-			local size = Config.CAMERA_SHAKE_STRENGTH * (1 - i / SHAKE_STEPS)
-			local tween = TweenService:Create(
-				humanoid,
-				SHAKE_TWEEN_INFO,
-				{ CameraOffset = rng:NextUnitVector() * size }
-			)
+			-- Cada empujón es más pequeño: 100 %, 75 %, 50 %; el último vuelve a cero
+			-- para que la cámara termine suave, sin salto.
+			local target = Vector3.zero
+			if i < SHAKE_STEPS - 1 then
+				local size = Config.CAMERA_SHAKE_STRENGTH * (1 - i / SHAKE_STEPS)
+				target = rng:NextUnitVector() * size
+			end
+			local tween = TweenService:Create(humanoid, SHAKE_TWEEN_INFO, { CameraOffset = target })
 			shakeTween = tween
 			tween:Play()
 			task.wait(SHAKE_TWEEN_INFO.Time)
@@ -365,9 +368,11 @@ function GrabEffects.shakeCamera()
 end
 
 -- Crea (una sola vez) el ScreenGui del destello. Devuelve nil si no hay PlayerGui.
+-- Está apagado (Enabled = false) salvo mientras dura un destello.
 local function getFlashFrame(): Frame?
 	local existing = flashFrame
-	if existing and existing.Parent then
+	local existingGui = flashGui
+	if existing and existingGui and existingGui.Parent then
 		return existing
 	end
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
@@ -379,6 +384,7 @@ local function getFlashFrame(): Frame?
 	gui.Name = "GrabFxHud"
 	gui.IgnoreGuiInset = true -- cubre también la barra superior de Roblox
 	gui.ResetOnSpawn = false
+	gui.Enabled = false -- apagado: solo se enciende durante el destello
 
 	local frame = Instance.new("Frame")
 	frame.Name = "Flash"
@@ -388,6 +394,7 @@ local function getFlashFrame(): Frame?
 	frame.Parent = gui
 
 	gui.Parent = playerGui
+	flashGui = gui
 	flashFrame = frame
 	return frame
 end
@@ -395,17 +402,26 @@ end
 -- Destello de color en toda la pantalla que se desvanece en 0.3 s.
 function GrabEffects.screenFlash(color: Color3)
 	local frame = getFlashFrame()
-	if not frame then
+	local gui = flashGui
+	if not frame or not gui then
 		return
 	end
 	local previous = flashTween
 	if previous then
 		previous:Cancel()
 	end
+	gui.Enabled = true
 	frame.BackgroundColor3 = color
 	frame.BackgroundTransparency = FLASH_START_TRANSPARENCY
 	local tween = TweenService:Create(frame, FLASH_TWEEN_INFO, { BackgroundTransparency = 1 })
 	flashTween = tween
+	-- Al terminar se apaga el ScreenGui. Si otro destello lo canceló, ese lo apagará.
+	tween.Completed:Once(function(playbackState: Enum.PlaybackState)
+		if playbackState == Enum.PlaybackState.Completed and flashTween == tween then
+			gui.Enabled = false
+			flashTween = nil
+		end
+	end)
 	tween:Play()
 end
 
