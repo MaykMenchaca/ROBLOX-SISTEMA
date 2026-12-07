@@ -1,0 +1,212 @@
+--!strict
+-- Dibujos de los efectos del agarre (solo visual, en este cliente). Quién y cuándo lo
+-- decide GrabFxController. Todo lo que crea queda en un Trove: al reaparecer, salir o
+-- cambiar de estado se borra solo.
+-- Módulo de apoyo: el arranque no lo carga como controlador.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
+
+type TroveObject = typeof(Trove.new())
+
+-- Lo que necesitamos de un personaje para dibujarle efectos.
+-- `attachment` y `emitter` se crean la primera vez que hacen falta (en `burst`).
+-- `sounds` lo llena la Task 6 (un Sound por tipo, reutilizado).
+export type Rig = {
+	character: Model,
+	root: BasePart,
+	head: BasePart,
+	trove: TroveObject,
+	attachment: Attachment?,
+	emitter: ParticleEmitter?,
+	sounds: { [string]: Sound },
+}
+
+local GrabEffects = {}
+
+-- Colores públicos: los usa GrabFxController para elegir el color de cada efecto.
+GrabEffects.COLORS = table.freeze({
+	grabSpark = Color3.fromRGB(255, 230, 120),
+	convert = Color3.fromRGB(90, 230, 110),
+	freed = Color3.fromRGB(90, 170, 255),
+	star = Color3.fromRGB(255, 220, 60),
+})
+
+-- Textos flotantes ("¡ZOMBIE!", "¡LIBRE!"): tamaño en studs y cuánto suben.
+local FLOAT_GUI_SIZE = UDim2.fromScale(6, 1.5)
+local FLOAT_START_OFFSET = Vector3.new(0, 3.5, 0)
+local FLOAT_END_OFFSET = Vector3.new(0, 5.5, 0)
+local FLOAT_TWEEN_INFO =
+	TweenInfo.new(Config.FX_TEXT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+-- Estrellas de mareo sobre la cabeza: dan una vuelta por segundo, sin parar.
+local STARS_GUI_SIZE = UDim2.fromScale(4, 2)
+local STARS_STUDS_OFFSET = Vector3.new(0, 3, 0)
+local STARS_TEXT = "★ ★ ★"
+local DIZZY_TEXT = "¡Mareado!"
+local DIZZY_COLOR = Color3.new(1, 1, 1)
+local SPIN_TWEEN_INFO = TweenInfo.new(1, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1)
+
+-- Partículas de la ráfaga (chispas / "puf").
+local PARTICLE_LIFETIME = NumberRange.new(0.4, 0.8) -- segundos
+local PARTICLE_SPEED = NumberRange.new(6, 10) -- studs por segundo
+local PARTICLE_SPREAD = Vector2.new(180, 180) -- grados: salen en todas direcciones
+local PARTICLE_SIZE = NumberSequence.new(0.6, 0) -- empieza en 0.6 studs y se encoge a 0
+local PARTICLE_LIGHT = 0.5
+
+local MIN_TEXT_SIZE = 12
+
+-- Crea un BillboardGui sobre la cabeza del rig (sin padre todavía).
+local function newBillboard(rig: Rig, name: string, size: UDim2, offset: Vector3): BillboardGui
+	local gui = Instance.new("BillboardGui")
+	gui.Name = name
+	gui.Adornee = rig.head
+	gui.Size = size
+	gui.StudsOffset = offset
+	gui.MaxDistance = Config.GRAB_BAR_MAX_DISTANCE
+	gui.LightInfluence = 0
+	return gui
+end
+
+-- Crea un TextLabel grande con borde, que se adapta al tamaño de su caja.
+local function newLabel(
+	name: string,
+	text: string,
+	color: Color3,
+	size: UDim2,
+	position: UDim2
+): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.Size = size
+	label.Position = position
+	label.BackgroundTransparency = 1
+	label.TextScaled = true
+	label.Font = Enum.Font.BuilderSansBold
+	label.TextColor3 = color
+	label.TextStrokeTransparency = 0.3
+	label.Text = text
+
+	local sizeConstraint = Instance.new("UITextSizeConstraint")
+	sizeConstraint.MinTextSize = MIN_TEXT_SIZE
+	sizeConstraint.Parent = label
+	return label
+end
+
+-- Prepara el rig de un personaje. Devuelve nil si aún no tiene HumanoidRootPart.
+-- No crea instancias: cada efecto crea lo suyo cuando hace falta.
+function GrabEffects.newRig(character: Model, trove: TroveObject): Rig?
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root or not root:IsA("BasePart") then
+		return nil
+	end
+	local head = character:FindFirstChild("Head")
+	local headPart: BasePart = if head and head:IsA("BasePart") then head else root
+	return {
+		character = character,
+		root = root,
+		head = headPart,
+		trove = trove,
+		attachment = nil,
+		emitter = nil,
+		sounds = {},
+	}
+end
+
+-- Crea (una sola vez por personaje) el Attachment y el emisor apagado en la raíz.
+local function createEmitter(rig: Rig): ParticleEmitter
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "GrabFx"
+	rig.trove:Add(attachment)
+	attachment.Parent = rig.root
+
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = "GrabFxBurst"
+	emitter.Enabled = false -- apagado: solo suelta partículas con :Emit
+	emitter.Lifetime = PARTICLE_LIFETIME
+	emitter.Speed = PARTICLE_SPEED
+	emitter.SpreadAngle = PARTICLE_SPREAD
+	emitter.Size = PARTICLE_SIZE
+	emitter.LightEmission = PARTICLE_LIGHT
+	rig.trove:Add(emitter)
+	emitter.Parent = attachment
+
+	rig.attachment = attachment
+	rig.emitter = emitter
+	return emitter
+end
+
+-- Ráfaga de partículas del color pedido. El emisor está siempre apagado y se
+-- reutiliza: entre efectos no gasta nada.
+function GrabEffects.burst(rig: Rig, color: Color3)
+	local emitter = rig.emitter or createEmitter(rig)
+	emitter.Color = ColorSequence.new(color)
+	emitter:Emit(Config.FX_BURST_PARTICLES)
+end
+
+-- Texto que sube desde la cabeza y se desvanece en FX_TEXT_TIME segundos.
+function GrabEffects.floatText(rig: Rig, text: string, color: Color3)
+	local gui = newBillboard(rig, "GrabFxText", FLOAT_GUI_SIZE, FLOAT_START_OFFSET)
+	local label = newLabel("Text", text, color, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0))
+	label.Parent = gui
+	rig.trove:Add(gui)
+	gui.Parent = rig.head
+
+	TweenService:Create(gui, FLOAT_TWEEN_INFO, { StudsOffset = FLOAT_END_OFFSET }):Play()
+	TweenService
+		:Create(label, FLOAT_TWEEN_INFO, { TextTransparency = 1, TextStrokeTransparency = 1 })
+		:Play()
+
+	-- Al terminar se borra. Si el personaje ya se limpió, Remove no encuentra nada.
+	task.delay(Config.FX_TEXT_TIME, function()
+		rig.trove:Remove(gui)
+	end)
+end
+
+-- Estrellas girando y "¡Mareado!" sobre la cabeza. Devuelve la función que lo borra.
+function GrabEffects.stars(rig: Rig): () -> ()
+	local gui = newBillboard(rig, "GrabFxStars", STARS_GUI_SIZE, STARS_STUDS_OFFSET)
+
+	local starsLabel = newLabel(
+		"Stars",
+		STARS_TEXT,
+		GrabEffects.COLORS.star,
+		UDim2.fromScale(1, 0.5),
+		UDim2.fromScale(0, 0)
+	)
+	starsLabel.Parent = gui
+
+	local dizzyLabel =
+		newLabel("Dizzy", DIZZY_TEXT, DIZZY_COLOR, UDim2.fromScale(1, 0.5), UDim2.fromScale(0, 0.5))
+	dizzyLabel.Parent = gui
+
+	gui.Parent = rig.head
+
+	-- Un solo tween que se repite para siempre (RepeatCount = -1): nada por cuadro.
+	local spin = TweenService:Create(starsLabel, SPIN_TWEEN_INFO, { Rotation = 360 })
+	spin:Play()
+
+	return function()
+		spin:Cancel()
+		gui:Destroy()
+	end
+end
+
+-- Burbuja de inmunidad alrededor del personaje. Devuelve la función que la borra.
+function GrabEffects.bubble(rig: Rig): () -> ()
+	-- Solo dibujo: creado en el cliente, no se replica y no protege de nada.
+	local bubble = Instance.new("ForceField")
+	bubble.Name = "ImmuneBubble"
+	bubble.Visible = true
+	bubble.Parent = rig.character
+
+	return function()
+		bubble:Destroy()
+	end
+end
+
+return GrabEffects

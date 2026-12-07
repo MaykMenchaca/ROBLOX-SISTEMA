@@ -21,6 +21,7 @@ local GrabFxRules = require(Shared:WaitForChild("GrabFxRules"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local ConversionBar = require(script.Parent.Parent.ConversionBar)
+local GrabEffects = require(script.Parent.Parent.GrabEffects)
 
 type TroveObject = typeof(Trove.new())
 
@@ -43,6 +44,7 @@ type Watched = {
 	player: Player,
 	trove: TroveObject,
 	character: Model?,
+	rig: GrabEffects.Rig?, -- dónde se dibujan los efectos (nil si el personaje no cargó)
 	characterTrove: TroveObject,
 	stateTrove: TroveObject,
 	barTrove: TroveObject?,
@@ -72,18 +74,47 @@ local function readNumber(value: unknown): number?
 	return nil
 end
 
--- Muestra un efecto. En esta tarea solo avisa en la consola de Studio (para probar).
+-- Muestra un efecto sobre el personaje del jugador. En Studio además lo avisa en la
+-- consola (para probar). Sin personaje cargado solo queda el aviso.
 local function playEffect(watched: Watched, kind: GrabFxRules.FxKind)
 	if RunService:IsStudio() then
 		print(`[GrabFx] {kind} {watched.player.Name}`)
 	end
+
+	local rig = watched.rig
+	if not rig then
+		return
+	end
+	if kind == "Grabbed" then
+		GrabEffects.burst(rig, GrabEffects.COLORS.grabSpark)
+	elseif kind == "Converted" then
+		GrabEffects.burst(rig, GrabEffects.COLORS.convert)
+		GrabEffects.floatText(rig, "¡ZOMBIE!", GrabEffects.COLORS.convert)
+	elseif kind == "Freed" then
+		GrabEffects.floatText(rig, "¡LIBRE!", GrabEffects.COLORS.freed)
+	end
+	-- "Stunned": nada aquí; las estrellas salen por el State (applyStateVisuals).
 end
 
 -- Forcejeo aceptado por el servidor (GrabEndsAt subió). La Task 6 pone el sonido.
 local function onStruggle(_watched: Watched) end
 
--- Estrellas y burbuja según el State actual. La Task 5 las dibuja.
-local function applyStateVisuals(_watched: Watched) end
+-- Estrellas y burbuja según el State actual: Aturdido → estrellas, Inmune → burbuja.
+-- Empieza SIEMPRE limpiando: así llamarla dos veces seguidas no duplica nada, y lo
+-- dibujado dura solo lo que dura el estado.
+local function applyStateVisuals(watched: Watched)
+	watched.stateTrove:Clean()
+	local rig = watched.rig
+	if not rig then
+		return
+	end
+	local state = readString(watched.player:GetAttribute(Attributes.STATE))
+	if state == "Aturdido" then
+		watched.stateTrove:Add(GrabEffects.stars(rig))
+	elseif state == "Inmune" then
+		watched.stateTrove:Add(GrabEffects.bubble(rig))
+	end
+end
 
 -- Borra la barra de ese jugador (si la hay). Llamarla dos veces no da error.
 local function destroyBar(watched: Watched)
@@ -193,12 +224,14 @@ local function setCharacter(watched: Watched, character: Model)
 	watched.characterTrove:Clean()
 	watched.stateTrove:Clean()
 	destroyBar(watched)
+	watched.rig = nil
 	watched.character = character
 
 	-- El hilo vive en characterTrove: si el personaje cambia otra vez, se cancela.
 	watched.characterTrove:Add(task.spawn(function()
 		character:WaitForChild("HumanoidRootPart", ROOT_WAIT_TIME)
 		if watched.character == character then
+			watched.rig = GrabEffects.newRig(character, watched.characterTrove)
 			refreshBar(watched)
 			applyStateVisuals(watched)
 		end
@@ -209,8 +242,7 @@ local function onStateChanged(watched: Watched)
 	local current = readString(watched.player:GetAttribute(Attributes.STATE))
 	local kind = GrabFxRules.stateEffect(watched.lastState, current)
 	watched.lastState = current
-	watched.stateTrove:Clean()
-	applyStateVisuals(watched)
+	applyStateVisuals(watched) -- limpia lo del estado anterior y dibuja lo del nuevo
 	if kind then
 		playEffect(watched, kind)
 	end
@@ -245,6 +277,7 @@ local function track(player: Player)
 		player = player,
 		trove = Trove.new(),
 		character = nil,
+		rig = nil,
 		characterTrove = Trove.new(),
 		stateTrove = Trove.new(),
 		barTrove = nil,
@@ -285,6 +318,7 @@ local function untrack(player: Player)
 	destroyBar(watched)
 	watched.stateTrove:Destroy()
 	watched.characterTrove:Destroy()
+	watched.rig = nil
 	watched.character = nil
 	watched.trove:Destroy()
 end
