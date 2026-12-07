@@ -3,13 +3,10 @@
 -- Atrapado, muestra un botón ¡RESCATAR!.
 -- El cliente solo PIDE rescatar (RequestRescue, sin argumentos) y MUESTRA el botón;
 -- a quién se rescata, la distancia real y el impulso los decide el servidor.
--- UI de prueba: el aro y los efectos llegan en la subfase 3.5.
 
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
@@ -18,9 +15,11 @@ local GrabRules = require(Shared:WaitForChild("GrabRules"))
 local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
+local ActionButton = require(script.Parent.Parent.ActionButton)
+
 type TroveObject = typeof(Trove.new())
 
--- Constantes de la UI de prueba (la definitiva es de la 3.5).
+-- Constantes del botón ¡RESCATAR!.
 local ACTION_NAME = "Rescue"
 local BUTTON_TITLE = "¡RESCATAR!"
 local KEY_HINT = "E"
@@ -102,38 +101,20 @@ local function sendRescue()
 	end
 end
 
--- Se llama al pulsar E o X del mando.
-local function onAction(
-	_: string,
-	inputState: Enum.UserInputState,
-	_: InputObject
-): Enum.ContextActionResult
-	if inputState == Enum.UserInputState.Begin then
-		sendRescue()
-	end
-	return Enum.ContextActionResult.Sink
-end
-
 local function show()
 	local trove = Trove.new()
 	visibleTrove = trove
 
-	-- createTouchButton = false: usamos nuestro propio botón grande.
-	ContextActionService:BindActionAtPriority(
-		ACTION_NAME,
-		onAction,
-		false,
-		Enum.ContextActionPriority.High.Value,
-		Enum.KeyCode.E,
-		Enum.KeyCode.ButtonX
-	)
-	trove:Add(function()
-		ContextActionService:UnbindAction(ACTION_NAME)
-	end)
-
+	-- Botón y teclas (E y X del mando) piden rescatar mientras se ve.
 	local button = rescueButton
 	if button then
-		trove:Connect(button.Activated, sendRescue)
+		ActionButton.bind(
+			trove,
+			button,
+			ACTION_NAME,
+			{ Enum.KeyCode.E, Enum.KeyCode.ButtonX },
+			sendRescue
+		)
 	end
 
 	local gui = hud
@@ -164,48 +145,14 @@ function RescueController.Init()
 	-- Botón ¡RESCATAR! grande y cuadrado a la derecha, POR ENCIMA del botón de saltar.
 	-- RelativeYY: su lado es una fracción del ALTO de la pantalla.
 	-- Visible en todos los dispositivos (en PC también se puede hacer clic).
-	local button = Instance.new("TextButton")
-	button.Name = "RescueButton"
-	button.AnchorPoint = Vector2.new(1, 1)
-	button.Position = UDim2.fromScale(0.95, 0.6)
-	button.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	button.Size = UDim2.fromScale(BUTTON_SCREEN_FRACTION, BUTTON_SCREEN_FRACTION)
-	button.BackgroundColor3 = Color3.fromRGB(255, 200, 40)
-	button.BorderSizePixel = 0
-	button.AutoButtonColor = true
-	button.TextScaled = true
-	button.Font = Enum.Font.BuilderSansBold
-	button.TextColor3 = Color3.new(1, 1, 1)
-	button.TextStrokeTransparency = 0.3
-	button.Text = BUTTON_TITLE
-	button.Parent = screenGui
-
-	local buttonCorner = Instance.new("UICorner")
-	buttonCorner.CornerRadius = UDim.new(0.2, 0)
-	buttonCorner.Parent = button
-
-	local buttonAspect = Instance.new("UIAspectRatioConstraint")
-	buttonAspect.AspectRatio = 1
-	buttonAspect.Parent = button
-
-	local buttonTextSize = Instance.new("UITextSizeConstraint")
-	buttonTextSize.MinTextSize = 18
-	buttonTextSize.MaxTextSize = 48
-	buttonTextSize.Parent = button
-
-	-- Pista pequeña de la tecla (solo si hay teclado).
-	local keyHint = Instance.new("TextLabel")
-	keyHint.Name = "KeyHint"
-	keyHint.Position = UDim2.fromScale(0.06, 0.06)
-	keyHint.Size = UDim2.fromScale(0.22, 0.22)
-	keyHint.BackgroundTransparency = 1
-	keyHint.TextScaled = true
-	keyHint.Font = Enum.Font.BuilderSansBold
-	keyHint.TextColor3 = Color3.new(1, 1, 1)
-	keyHint.TextStrokeTransparency = 0.3
-	keyHint.Text = KEY_HINT
-	keyHint.Visible = UserInputService.KeyboardEnabled
-	keyHint.Parent = button
+	local button = ActionButton.create(screenGui, {
+		name = "RescueButton",
+		title = BUTTON_TITLE,
+		color = Color3.fromRGB(255, 200, 40),
+		position = UDim2.fromScale(0.95, 0.6),
+		sizeFraction = BUTTON_SCREEN_FRACTION,
+		keyHint = KEY_HINT,
+	})
 
 	screenGui.Parent = playerGui
 	hud = screenGui
