@@ -30,6 +30,7 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── Services/          un ModuleScript por servicio
 │   ├── Net.luau           remotes del servidor: los crea desde RemoteNames y limita la frecuencia
 │   ├── GrabPhysics.luau   dueño de `Anchored` y de la soldadura del agarre
+│   ├── CharacterQuery.luau  módulo de apoyo: `getAlive` y prueba de pared (lo usan GrabService y RescueService)
 │   └── Dev/               herramientas solo de desarrollo (SelfTests); nadie las carga al arrancar
 ├── src/client/        ───────────────► StarterPlayer.StarterPlayerScripts.Client
 │   ├── init.client.luau   ARRANQUE ÚNICO del cliente
@@ -61,6 +62,13 @@ RoundService ──► GrabService ──► InfectionService ──► Movement
       │               └──► PlayerStateService ──► MovementService
       ├──► InfectionService
       └──► MapService
+
+RescueService ──► GrabService
+      ├──► InfectionService
+      ├──► PlayerStateService
+      └──► MovementService
+
+DevCommandsService ──► RescueService
 ```
 
 Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o recibe un callback; no hace `require` hacia arriba.
@@ -76,14 +84,16 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `Net` (servidor) + `RemoteNames` (shared) | existe | 3.3 | Crear **todos** los remotes desde una sola lista y pasar cada mensaje por la validación común (frecuencia, tipo) |
 | `PlayerStateService` | existe | 3.2 | Atributo `State` (Libre, Agarrando, Atrapado, Aturdido, Inmune) y sus transiciones permitidas |
 | `MovementService` | existe | 3.2 | **Única** que escribe `WalkSpeed` y `JumpHeight`; los demás piden `add`/`remove` modificadores con id (y `setBase` para la base) |
-| `DevCommandsService` | existe (solo Studio) | 3.2 | Comandos de prueba (`state`, `mod`, `freeze`, `speed`, `selftest`) vía `ServerStorage.DevCommands`; no hace nada fuera de Studio |
-| `GrabService` | existe | 3.3 / 3.4 | Detecta agarres solo (D-15: zombie Libre y humano Libre a `GRAB_DISTANCE`, sin pared sólida en medio), una sesión por víctima con Trove, forcejeo y un único fin (`finish`). Motivos: conversión, `ZombieGone`, `VictimGone`, `RoundEnd`, `Aborted` (si falla la apertura, ambos quedan Libres). Rescate: 3.4 |
+| `DevCommandsService` | existe (solo Studio) | 3.2 | Comandos de prueba (`state`, `mod`, `freeze`, `speed`, `selftest`, `grab`, `struggle`, `grabs`, `rescue`) vía `ServerStorage.DevCommands`; no hace nada fuera de Studio |
+| `GrabService` | existe | 3.3 / 3.4 | Detecta agarres solo (D-15: zombie Libre y humano Libre a `GRAB_DISTANCE`, sin pared sólida en medio), una sesión por víctima con Trove, forcejeo y un único fin (`finish`). Motivos: conversión, `ZombieGone`, `VictimGone`, `RoundEnd`, `Aborted` (si falla la apertura, ambos quedan Libres). Rescate: `tryRescue` → `finish("Rescued")` (3.4) |
+| `RescueService` | existe | 3.4 | Quién puede rescatar (Humano `Libre`, vivo), a quién (el atrapado más cercano, con la barra sin llenar y sin pared en medio) y el impulso de velocidad `"RescueBoost"` para rescatador y rescatado. El fin del agarre lo hace GrabService |
 | `RoundStatsService` | previsto | 3.6 | Estadísticas por ronda y premios (Héroe, Mejor zombie, Último sobreviviente) |
 | `DataService` | previsto | 4.4 | Perfiles con ProfileStore: **el único que carga y guarda datos** (`_DEV` en pruebas) |
 | `RewardService` | previsto | 4.5 | Cuántas monedas da cada hito; las entrega pidiéndoselo a `DataService` |
 | `ShopService` | previsto | 4.6 | Comprar skins con monedas y equiparlas (valida saldo, catálogo de Config) |
 | `SkillService` | previsto | 4.8 | Habilidades y recargas (usa `MovementService` y `PlayerStateService`) |
 | `GrabController` | existe | 3.3 | Barra simple y forcejeo: Espacio/mando por `ContextActionService`; en pantallas táctiles, botón propio "¡FORCEJEAR!" (`TextButton`) |
+| `RescueController` | existe | 3.4 | Botón ¡RESCATAR! cuando eres Humano `Libre` y hay un atrapado cerca; también E en PC y `ButtonX` en mando. Solo pide (`RequestRescue`) y muestra |
 | `GrabFxController` | previsto | 3.5 | Efectos y barra definitiva del agarre |
 | `AwardsController`, `ShopController`, `SkillController` | previsto | 3.6 / 4.6 / 4.8 | Mostrar premios, tienda y botones de habilidad |
 
@@ -118,14 +128,14 @@ Reglas: los nombres de atributos van en `Attributes.luau`; cada atributo tiene *
 
 ## 6. Matriz de remotes
 
-**Hoy: ninguno.** El prototipo funciona solo con atributos replicados.
+**Hoy: `RequestStruggle` y `RequestRescue`.** El resto del estado llega al cliente con atributos replicados.
 
 Todos los previstos son **de intención** ("quiero agarrar"), nunca de resultado ("agarré a X"). El servidor elige el objetivo: así el cliente no puede mentir sobre a quién toca. Los números van en `Config.luau` (los fija el GDD 3.1).
 
 | Remote *(previsto)* | Dirección | Argumentos | Validación en el servidor |
 |---|---|---|---|
 | `RequestStruggle` (existe) | cliente → servidor | ninguno | `Net.on`: máx. `NET_MAX_PER_SECOND` por jugador; quien pide debe ser la víctima de una sesión abierta con la barra sin llenar; cuenta como máximo 1 toque cada `STRUGGLE_MIN_INTERVAL` (0.2 s); los extra se ignoran (no castigan). No hay `RequestGrab`: el agarre lo detecta el servidor (D-15) |
-| `RequestRescue` | cliente → servidor | ninguno | Frecuencia; fase `Round`; quien pide: Humano `Libre`; el servidor busca al atrapado más cercano dentro de `RESCUE_DISTANCE` |
+| `RequestRescue` (existe) | cliente → servidor | ninguno (se ignora cualquier argumento) | `Net.on`: máx. `NET_MAX_PER_SECOND` por jugador; quien pide está en el juego y vivo; es Humano y `Libre` (Inmune, Atrapado o Agarrando no rescatan; D-16); el servidor elige al atrapado más cercano a ≤ `RESCUE_DISTANCE + RESCUE_DISTANCE_MARGIN` con la barra sin llenar; sin pared sólida en medio; `GrabService.tryRescue` revisa otra vez la sesión antes de terminarla |
 | `RoundAwards` | servidor → cliente | tabla de premios | Solo el servidor la envía (al pasar a Results) |
 | `RequestBuySkin` | cliente → servidor | `skinId: string` | Tipo string, largo ≤ 32, existe en el catálogo de Config, no la tiene ya, saldo suficiente (todo en DataService), máx. 1 por segundo |
 | `RequestEquipSkin` | cliente → servidor | `skinId: string` | Tipo string, largo ≤ 32, la tiene en el inventario, máx. 2 por segundo |
@@ -140,6 +150,7 @@ Todo lo temporal se guarda en un Trove para poder borrarlo de un golpe:
 - **Trove por jugador** (existe en RoundService e InfectionService): conexiones de `CharacterAdded`. Se destruye en `OnPlayerRemoving`.
 - **Trove por ronda** (existe en InfectionService): brillos y el hilo que revisa contactos. Se limpia en `endRound()`, que se puede llamar dos veces sin fallar.
 - **Trove por sesión de agarre** (existe en GrabService): `WeldConstraint`, `Anchored`, temporizador y conexiones. Se limpia si el agarre termina, hay rescate, alguien muere (`Humanoid.Died`), alguien sale del juego o termina la ronda. **Nadie debe quedar congelado.**
+- **RescueService no guarda nada por jugador**; el impulso es un modificador con duración de MovementService, que se borra solo.
 - **Trove por habilidad** *(previsto 4.8)*: modificadores de velocidad y efectos.
 
 Regla: si un servicio guarda algo por jugador, tiene `OnPlayerRemoving` y lo borra ahí. Los bucles largos van en `task.spawn` y dentro de `pcall`, para que un error no mate el hilo (como hace hoy RoundService).
@@ -151,6 +162,7 @@ Regla: si un servicio guarda algo por jugador, tiene `OnPlayerRemoving` y lo bor
 | Fase de la ronda | RoundService | leen el atributo `Phase` |
 | Bando (`Rol`) y conversión | InfectionService | llaman `InfectionService.convert(player)` (público; hoy solo lo usa GrabService) |
 | `GrabEndsAt` y sesiones de agarre | GrabService | leen el atributo; terminan una sesión con `GrabService.cancel` |
+| Quién puede rescatar e impulso | RescueService (fin del agarre → GrabService) | piden rescatar con `RequestRescue`; DevCommandsService llama `RescueService.tryRescue` |
 | `Anchored` y soldadura del agarre | GrabPhysics | GrabService llama `pin` y su limpieza |
 | Estado del jugador (`State`) | PlayerStateService | piden la transición; si no es válida, se rechaza |
 | `WalkSpeed` / `JumpHeight` | MovementService | agregan o quitan modificadores con nombre (`add`/`remove`) |
