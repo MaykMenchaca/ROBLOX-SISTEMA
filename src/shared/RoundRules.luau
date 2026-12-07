@@ -44,6 +44,17 @@ function RoundRules.pickZombies<T>(
 	return picked
 end
 
+-- Solo pruebas en Studio: asegura que `forced` esté entre los zombies sin cambiar cuántos son.
+-- Si no está, ocupa el lugar del primero (con la lista vacía, se añade). No modifica la lista original.
+function RoundRules.forceZombie<T>(zombies: { T }, forced: T?): { T }
+	local result = table.clone(zombies)
+	if forced == nil or table.find(result, forced) then
+		return result
+	end
+	result[1] = forced
+	return result
+end
+
 -- Devuelve el índice del candidato más lejano a todos los puntos de `avoid`
 -- (el que tiene la mayor distancia mínima). nil si no hay candidatos o puntos
 -- que evitar: entonces quien llama elige al azar. Empate: gana el primero.

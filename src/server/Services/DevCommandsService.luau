@@ -14,6 +14,7 @@ local GrabService = require(script.Parent.GrabService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local RescueService = require(script.Parent.RescueService)
+local RoundService = require(script.Parent.RoundService)
 
 local FUNCTION_NAME = "DevCommands"
 local MAX_ID_LENGTH = 50
@@ -33,6 +34,8 @@ local HELP = table.concat({
 	"struggle <jugador>",
 	"rescue <rescatador>",
 	"grabs",
+	"zombie <jugador>  (siempre entre los zombies iniciales)",
+	"zombie off  (vuelve al sorteo normal)",
 	`El id "{RESERVED_ID}" es de PlayerStateService: no se puede usar en mod, freeze ni unmod.`,
 }, "\n")
 
@@ -108,9 +111,19 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 		return table.concat(lines, "\n")
 	end
 
+	if command == "zombie" and (a == nil or a == "off") then
+		RoundService.setForcedZombie(nil)
+		return "zombie fijo: apagado (sorteo normal)"
+	end
+
 	local player = findPlayer(a)
 	if not player then
 		return HELP
+	end
+
+	if command == "zombie" then
+		RoundService.setForcedZombie(player)
+		return `zombie fijo: {player.Name} desde la próxima ronda`
 	end
 
 	if command == "grab" then
