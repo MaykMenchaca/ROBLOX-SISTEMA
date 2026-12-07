@@ -78,12 +78,15 @@ function RescueService.tryRescue(rescuer: Player): Player?
 	local parts = victimParts[index]
 	local victim = info.victim
 
-	-- 5. Sin pared en medio. Se ignoran el rescatador, la víctima y el zombie que la
-	-- abraza (va pegado a ella y taparía el rayo).
-	local ignore: { Instance } = { rescuerParts.character, parts.character }
-	local zombieCharacter = info.zombie.Character
-	if zombieCharacter then
-		table.insert(ignore, zombieCharacter)
+	-- 5. Sin pared en medio: solo las paredes bloquean. El rayo ignora a TODOS los
+	-- personajes (rescatador, víctima, el zombie que la abraza y cualquier otro jugador
+	-- que pase por en medio); si no, alguien parado entre los dos taparía el rescate.
+	local ignore: { Instance } = {}
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		if character then
+			table.insert(ignore, character)
+		end
 	end
 	if CharacterQuery.isBlocked(rescuerParts.root.Position, parts.root.Position, ignore) then
 		return nil
