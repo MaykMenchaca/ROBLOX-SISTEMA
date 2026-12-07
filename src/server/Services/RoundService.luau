@@ -5,6 +5,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -28,6 +29,8 @@ local RoundService = {}
 -- Estado del módulo (la Task 5 lo usa desde este mismo archivo).
 local currentPhase: Types.Phase = "Lobby"
 local participants: { [Player]: true } = {}
+-- Solo pruebas en Studio: este jugador empieza siempre como zombie (lo pone DevCommands).
+local forcedZombie: Player? = nil
 
 -- Único lugar que cambia la fase (variable y atributo visible).
 local function setPhase(phase: Types.Phase)
@@ -128,6 +131,9 @@ local function runCycle()
 	local zombies = RoundRules.pickZombies(list, zombieCount, function(a: number, b: number): number
 		return rng:NextInteger(a, b)
 	end)
+	if forcedZombie and participants[forcedZombie] then
+		zombies = RoundRules.forceZombie(zombies, forcedZombie)
+	end
 	InfectionService.startRound(list, zombies)
 	-- Nada del lobby (estados o modificadores) entra a la ronda; clearAll conserva las bases.
 	PlayerStateService.resetAll()
@@ -231,8 +237,21 @@ function RoundService.OnPlayerAdded(player: Player)
 	end
 end
 
+-- Solo pruebas en Studio: fija (o quita con nil) quién empieza siempre como zombie.
+-- En el juego publicado no hace nada y devuelve false.
+function RoundService.setForcedZombie(player: Player?): boolean
+	if not RunService:IsStudio() then
+		return false
+	end
+	forcedZombie = player
+	return true
+end
+
 function RoundService.OnPlayerRemoving(player: Player)
 	participants[player] = nil
+	if forcedZombie == player then
+		forcedZombie = nil
+	end
 	local trove = playerTroves[player]
 	if trove then
 		playerTroves[player] = nil

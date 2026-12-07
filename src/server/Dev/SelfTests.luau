@@ -16,6 +16,8 @@ local GrabFxRules = require(ReplicatedStorage.Shared.GrabFxRules)
 
 local Sounds = require(ReplicatedStorage.Shared.Sounds)
 
+local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
+
 local SelfTests = {}
 
 function SelfTests.run(): (number, number)
@@ -293,6 +295,21 @@ function SelfTests.run(): (number, number)
 				and info.volume <= 1
 		)
 	end
+
+	-- Zombie fijo para pruebas en Studio
+	local original = { "A", "B" }
+	local same = RoundRules.forceZombie(original, nil)
+	check(
+		"forceZombie sin forzado",
+		#same == 2 and same[1] == "A" and same[2] == "B" and same ~= original
+	)
+	local already = RoundRules.forceZombie(original, "B")
+	check("forceZombie ya estaba", #already == 2 and already[1] == "A" and already[2] == "B")
+	local replaced = RoundRules.forceZombie(original, "C")
+	check("forceZombie reemplaza", #replaced == 2 and replaced[1] == "C" and replaced[2] == "B")
+	check("forceZombie no cambia la original", original[1] == "A" and #original == 2)
+	local fromEmpty = RoundRules.forceZombie({}, "C")
+	check("forceZombie lista vacía", #fromEmpty == 1 and fromEmpty[1] == "C")
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)

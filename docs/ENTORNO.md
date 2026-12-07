@@ -173,6 +173,20 @@ Los IDs no son secretos. Creado el 2026-12-06.
 - Para llevar código nuevo a DEV, sigue la guía de abajo: se inserta un archivo con el código, nunca con Rojo.
 - Falta de la 1.6: activar *Enable Studio Access to API Services* en DEV y reservar la experiencia de producción.
 
+### Probar solo, con jugadores de prueba (Studio)
+
+Una ronda necesita al menos 2 jugadores. Para probar sin amigos, Studio crea jugadores de prueba: cada uno abre su propia ventana y tú los manejas a todos. Esto solo funciona dentro de Studio, no entrando por el enlace.
+
+1. Abre tu copia local `ElZombie-pruebas.rbxl`.
+2. En la barra de arriba, en el menú de prueba, elige **Servidor y clientes** (en inglés, *Server & Clients*). Pon **2** jugadores en la casilla de al lado y pulsa ▶.
+3. Se abren 3 ventanas: el **Servidor** y los jugadores `Player1` y `Player2`.
+4. **Para ser siempre zombie:** en la ventana del **Servidor**, escribe esto en la barra de comandos de abajo y pulsa Enter:
+   ```lua
+   game.ServerStorage.DevCommands:Invoke("zombie", "Player1")
+   ```
+   Desde la **siguiente** ronda, `Player1` empieza siempre como zombie (con pocos jugadores hay 1 solo zombie, así que los demás son humanos). Para volver al sorteo normal: `game.ServerStorage.DevCommands:Invoke("zombie", "off")`.
+5. Para terminar, pulsa el botón rojo ■ de la ventana principal.
+
 ### Pasar el código de `main` a El Zombie [DEV]
 
 Hazlo después de fusionar un PR con código, para que el equipo lo pruebe junto en DEV. Toma unos 5 minutos. También se lo puedes pedir a Claude («pasa el código a DEV»): lo hace por el MCP de Studio y corre las pruebas.
