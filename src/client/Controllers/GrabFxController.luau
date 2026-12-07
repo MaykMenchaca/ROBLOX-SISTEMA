@@ -1,0 +1,303 @@
+--!strict
+-- Efectos del agarre para TODOS los jugadores: barra sobre la cabeza de cada atrapado,
+-- partículas, textos y sonidos. Solo mira atributos que pone el servidor; no decide
+-- nada del juego. El cliente sí puede escuchar `Players.PlayerAdded` (la regla de no
+-- hacerlo es del servidor).
+-- Cada jugador tiene su propio seguimiento (`Watched`) con Troves separados:
+--   trove          → conexiones a sus atributos y a CharacterAdded (hasta que sale).
+--   characterTrove → lo que cuelga de su personaje (se limpia al reaparecer o salir).
+--   stateTrove     → estrellas y burbuja (se limpia en cada cambio de State).
+--   barTrove       → la barra sobre la cabeza (hasta que GrabEndsAt vuelve a nil).
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Attributes = require(Shared:WaitForChild("Attributes"))
+local Config = require(Shared:WaitForChild("Config"))
+local GrabFxRules = require(Shared:WaitForChild("GrabFxRules"))
+local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
+
+local ConversionBar = require(script.Parent.Parent.ConversionBar)
+
+type TroveObject = typeof(Trove.new())
+
+-- Barra sobre la cabeza (tamaños en studs: el BillboardGui crece y encoge con la distancia).
+local BAR_GUI_SIZE = UDim2.fromScale(4, 0.9)
+local BAR_STUDS_OFFSET = Vector3.new(0, 2.5, 0)
+local ALERT_TEXT = "¡!"
+local ALERT_COLOR = Color3.fromRGB(235, 70, 70)
+local HEAD_STYLE: ConversionBar.Style = {
+	anchorPoint = Vector2.new(0, 0.5),
+	position = UDim2.fromScale(0.2, 0.5),
+	size = UDim2.fromScale(0.8, 0.6),
+}
+-- "Pop" al aparecer: la barra crece de 0 a su tamaño con un pequeño rebote.
+local POP_TWEEN_INFO = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local ROOT_WAIT_TIME = 5 -- segundos que esperamos a que cargue el HumanoidRootPart
+
+-- Lo que sabemos de cada jugador que seguimos.
+type Watched = {
+	player: Player,
+	trove: TroveObject,
+	character: Model?,
+	characterTrove: TroveObject,
+	stateTrove: TroveObject,
+	barTrove: TroveObject?,
+	bar: ConversionBar.Bar?,
+	lastState: string?,
+	lastRol: string?,
+	lastEndsAt: number?,
+}
+
+local GrabFxController = {}
+
+local watchedByPlayer: { [Player]: Watched } = {}
+
+-- Los atributos llegan como valores de cualquier tipo: se comprueba antes de usarlos.
+local function readString(value: unknown): string?
+	if typeof(value) == "string" then
+		return value
+	end
+	return nil
+end
+
+local function readNumber(value: unknown): number?
+	-- `value == value` descarta NaN.
+	if typeof(value) == "number" and value == value then
+		return value
+	end
+	return nil
+end
+
+-- Muestra un efecto. En esta tarea solo avisa en la consola de Studio (para probar).
+local function playEffect(watched: Watched, kind: GrabFxRules.FxKind)
+	if RunService:IsStudio() then
+		print(`[GrabFx] {kind} {watched.player.Name}`)
+	end
+end
+
+-- Forcejeo aceptado por el servidor (GrabEndsAt subió). La Task 6 pone el sonido.
+local function onStruggle(_watched: Watched) end
+
+-- Estrellas y burbuja según el State actual. La Task 5 las dibuja.
+local function applyStateVisuals(_watched: Watched) end
+
+-- Borra la barra de ese jugador (si la hay). Llamarla dos veces no da error.
+local function destroyBar(watched: Watched)
+	local barTrove = watched.barTrove
+	-- Primero se olvida la barra: así nadie puede llamar `update` sobre una destruida.
+	watched.barTrove = nil
+	watched.bar = nil
+	if barTrove then
+		barTrove:Destroy()
+	end
+end
+
+-- Crea el BillboardGui con "¡!" y la barra sobre `adornee`. Todo queda en `barTrove`.
+local function createBar(watched: Watched, adornee: BasePart, playerGui: PlayerGui)
+	local barTrove = Trove.new()
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "GrabBar"
+	billboard.Adornee = adornee
+	billboard.Size = BAR_GUI_SIZE
+	billboard.StudsOffset = BAR_STUDS_OFFSET
+	billboard.AlwaysOnTop = true -- se ve también tras las paredes
+	billboard.MaxDistance = Config.GRAB_BAR_MAX_DISTANCE
+	billboard.LightInfluence = 0
+	billboard.ResetOnSpawn = false
+	barTrove:Add(billboard)
+
+	-- Contenedor transparente: el UIScale hace el "pop" de todo a la vez.
+	local content = Instance.new("Frame")
+	content.Name = "Content"
+	content.Size = UDim2.fromScale(1, 1)
+	content.BackgroundTransparency = 1
+	content.Parent = billboard
+
+	local scale = Instance.new("UIScale")
+	scale.Scale = 0
+	scale.Parent = content
+
+	-- "¡!" rojo a la izquierda de la barra: avisa de que alguien está atrapado.
+	local alert = Instance.new("TextLabel")
+	alert.Name = "Alert"
+	alert.Size = UDim2.fromScale(0.18, 1)
+	alert.BackgroundTransparency = 1
+	alert.TextScaled = true
+	alert.Font = Enum.Font.BuilderSansBold
+	alert.TextColor3 = ALERT_COLOR
+	alert.TextStrokeTransparency = 0.3
+	alert.Text = ALERT_TEXT
+	alert.Parent = content
+
+	local sizeConstraint = Instance.new("UITextSizeConstraint")
+	sizeConstraint.MinTextSize = 12
+	sizeConstraint.Parent = alert
+
+	local bar = ConversionBar.new(content, HEAD_STYLE)
+	barTrove:Add(function()
+		bar:destroy()
+	end)
+
+	billboard.Parent = playerGui
+	TweenService:Create(scale, POP_TWEEN_INFO, { Scale = 1 }):Play()
+
+	watched.barTrove = barTrove
+	watched.bar = bar
+end
+
+-- Pone, actualiza o quita la barra de ESE jugador según SU propio GrabEndsAt.
+local function refreshBar(watched: Watched)
+	-- El jugador local ve su barra en pantalla (GrabController), no sobre su cabeza.
+	if watched.player == Players.LocalPlayer then
+		return
+	end
+
+	local endsAt = readNumber(watched.player:GetAttribute(Attributes.GRAB_ENDS_AT))
+	if endsAt == nil then
+		destroyBar(watched)
+		return
+	end
+
+	if not watched.bar then
+		-- Si el personaje aún no cargó, no se dibuja nada: se reintenta con
+		-- CharacterAdded o con el siguiente cambio de atributo.
+		local character = watched.character
+		if not character then
+			return
+		end
+		local head = character:FindFirstChild("Head")
+			or character:FindFirstChild("HumanoidRootPart")
+		if not head or not head:IsA("BasePart") then
+			return
+		end
+		local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if not playerGui then
+			return
+		end
+		createBar(watched, head, playerGui)
+	end
+
+	local bar = watched.bar
+	if bar then
+		bar:update(endsAt)
+	end
+end
+
+-- Nuevo personaje: se borra lo del anterior y se espera a que cargue el nuevo.
+local function setCharacter(watched: Watched, character: Model)
+	watched.characterTrove:Clean()
+	watched.stateTrove:Clean()
+	destroyBar(watched)
+	watched.character = character
+
+	-- El hilo vive en characterTrove: si el personaje cambia otra vez, se cancela.
+	watched.characterTrove:Add(task.spawn(function()
+		character:WaitForChild("HumanoidRootPart", ROOT_WAIT_TIME)
+		if watched.character == character then
+			refreshBar(watched)
+			applyStateVisuals(watched)
+		end
+	end))
+end
+
+local function onStateChanged(watched: Watched)
+	local current = readString(watched.player:GetAttribute(Attributes.STATE))
+	local kind = GrabFxRules.stateEffect(watched.lastState, current)
+	watched.lastState = current
+	watched.stateTrove:Clean()
+	applyStateVisuals(watched)
+	if kind then
+		playEffect(watched, kind)
+	end
+end
+
+local function onRolChanged(watched: Watched)
+	local current = readString(watched.player:GetAttribute(Attributes.ROL))
+	local kind = GrabFxRules.rolEffect(watched.lastRol, current)
+	watched.lastRol = current
+	if kind then
+		playEffect(watched, kind)
+	end
+end
+
+local function onEndsAtChanged(watched: Watched)
+	local current = readNumber(watched.player:GetAttribute(Attributes.GRAB_ENDS_AT))
+	if GrabFxRules.isStruggle(watched.lastEndsAt, current) then
+		onStruggle(watched)
+	end
+	watched.lastEndsAt = current
+	refreshBar(watched)
+end
+
+local function track(player: Player)
+	if watchedByPlayer[player] then
+		return
+	end
+
+	-- Los valores actuales se guardan SIN efecto: quien entra a mitad de ronda solo
+	-- ve las barras y los estados que ya hay.
+	local watched: Watched = {
+		player = player,
+		trove = Trove.new(),
+		character = nil,
+		characterTrove = Trove.new(),
+		stateTrove = Trove.new(),
+		barTrove = nil,
+		bar = nil,
+		lastState = readString(player:GetAttribute(Attributes.STATE)),
+		lastRol = readString(player:GetAttribute(Attributes.ROL)),
+		lastEndsAt = readNumber(player:GetAttribute(Attributes.GRAB_ENDS_AT)),
+	}
+	watchedByPlayer[player] = watched
+
+	local trove = watched.trove
+	trove:Connect(player:GetAttributeChangedSignal(Attributes.STATE), function()
+		onStateChanged(watched)
+	end)
+	trove:Connect(player:GetAttributeChangedSignal(Attributes.ROL), function()
+		onRolChanged(watched)
+	end)
+	trove:Connect(player:GetAttributeChangedSignal(Attributes.GRAB_ENDS_AT), function()
+		onEndsAtChanged(watched)
+	end)
+	trove:Connect(player.CharacterAdded, function(character: Model)
+		setCharacter(watched, character)
+	end)
+
+	local character = player.Character
+	if character then
+		setCharacter(watched, character)
+	end
+end
+
+local function untrack(player: Player)
+	local watched = watchedByPlayer[player]
+	if not watched then
+		return
+	end
+	watchedByPlayer[player] = nil
+
+	destroyBar(watched)
+	watched.stateTrove:Destroy()
+	watched.characterTrove:Destroy()
+	watched.character = nil
+	watched.trove:Destroy()
+end
+
+-- Sin trabajo: existe por simetría con los demás controladores.
+function GrabFxController.Init() end
+
+function GrabFxController.Start()
+	Players.PlayerAdded:Connect(track)
+	Players.PlayerRemoving:Connect(untrack)
+	for _, player in Players:GetPlayers() do
+		track(player)
+	end
+end
+
+return GrabFxController
