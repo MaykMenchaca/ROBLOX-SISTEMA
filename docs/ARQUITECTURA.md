@@ -130,7 +130,7 @@ Reglas: los nombres de atributos van en `Attributes.luau`; cada atributo tiene *
 
 **Hoy: `RequestStruggle` y `RequestRescue`.** El resto del estado llega al cliente con atributos replicados.
 
-Todos los previstos son **de intención** ("quiero agarrar"), nunca de resultado ("agarré a X"). El servidor elige el objetivo: así el cliente no puede mentir sobre a quién toca. Los números van en `Config.luau` (los fija el GDD 3.1).
+Todos los remotes del cliente al servidor son **de intención** ("quiero agarrar"), nunca de resultado ("agarré a X"). El servidor elige el objetivo: así el cliente no puede mentir sobre a quién toca. Los números van en `Config.luau` (los fija el GDD 3.1).
 
 | Remote | Dirección | Argumentos | Validación en el servidor |
 |---|---|---|---|
