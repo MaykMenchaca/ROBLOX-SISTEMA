@@ -1,21 +1,25 @@
 --!strict
--- Dibujos de los efectos del agarre (solo visual, en este cliente). Quién y cuándo lo
+-- Dibujos y sonidos de los efectos del agarre (solo en este cliente). Quién y cuándo lo
 -- decide GrabFxController. Todo lo que crea queda en un Trove: al reaparecer, salir o
 -- cambiar de estado se borra solo.
 -- Módulo de apoyo: el arranque no lo carga como controlador.
 
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 type TroveObject = typeof(Trove.new())
 
 -- Lo que necesitamos de un personaje para dibujarle efectos.
 -- `attachment` y `emitter` se crean la primera vez que hacen falta (en `burst`).
--- `sounds` lo llena la Task 6 (un Sound por tipo, reutilizado).
+-- `sounds` guarda un Sound por tipo, creado la primera vez que suena y reutilizado.
 export type Rig = {
 	character: Model,
 	root: BasePart,
@@ -59,6 +63,34 @@ local PARTICLE_SIZE = NumberSequence.new(0.6, 0) -- empieza en 0.6 studs y se en
 local PARTICLE_LIGHT = 0.5
 
 local MIN_TEXT_SIZE = 12
+
+-- Sonidos: un poco más agudos o graves cada vez, para que no cansen.
+local SOUND_SPEED_MIN = 0.95
+local SOUND_SPEED_MAX = 1.05
+local SOUND_GROUP_NAME = "GrabFx"
+
+-- Sacudida de cámara: 4 empujones cada vez más pequeños.
+local SHAKE_STEPS = 4
+local SHAKE_TWEEN_INFO = TweenInfo.new(
+	Config.CAMERA_SHAKE_TIME / SHAKE_STEPS,
+	Enum.EasingStyle.Sine,
+	Enum.EasingDirection.InOut
+)
+
+-- Destello de pantalla completa (por ejemplo, verde al convertirte en zombie).
+local FLASH_START_TRANSPARENCY = 0.6
+local FLASH_TWEEN_INFO = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
+local rng = Random.new()
+
+-- Estado de la sacudida en curso (solo hay una a la vez).
+local shakeThread: thread? = nil
+local shakeTween: Tween? = nil
+local shakeHumanoid: Humanoid? = nil
+
+-- Destello: el ScreenGui se crea una sola vez y se reutiliza.
+local flashFrame: Frame? = nil
+local flashTween: Tween? = nil
 
 -- Crea un BillboardGui sobre la cabeza del rig (sin padre todavía).
 local function newBillboard(rig: Rig, name: string, size: UDim2, offset: Vector3): BillboardGui
@@ -117,12 +149,24 @@ function GrabEffects.newRig(character: Model, trove: TroveObject): Rig?
 	}
 end
 
--- Crea (una sola vez por personaje) el Attachment y el emisor apagado en la raíz.
-local function createEmitter(rig: Rig): ParticleEmitter
+-- Devuelve el Attachment "GrabFx" de la raíz; lo crea (una vez por personaje) si falta.
+-- De él cuelgan el emisor de partículas y los sonidos.
+local function getAttachment(rig: Rig): Attachment
+	local existing = rig.attachment
+	if existing then
+		return existing
+	end
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "GrabFx"
 	rig.trove:Add(attachment)
 	attachment.Parent = rig.root
+	rig.attachment = attachment
+	return attachment
+end
+
+-- Crea (una sola vez por personaje) el emisor apagado en el Attachment.
+local function createEmitter(rig: Rig): ParticleEmitter
+	local attachment = getAttachment(rig)
 
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name = "GrabFxBurst"
@@ -135,7 +179,6 @@ local function createEmitter(rig: Rig): ParticleEmitter
 	rig.trove:Add(emitter)
 	emitter.Parent = attachment
 
-	rig.attachment = attachment
 	rig.emitter = emitter
 	return emitter
 end
@@ -207,6 +250,157 @@ function GrabEffects.bubble(rig: Rig): () -> ()
 	return function()
 		bubble:Destroy()
 	end
+end
+
+-- SoundGroup común de los efectos (en el futuro: botón de "silenciar efectos").
+-- Lo crea este cliente una sola vez; no se replica.
+local function getSoundGroup(): SoundGroup
+	local existing = SoundService:FindFirstChild(SOUND_GROUP_NAME)
+	if existing and existing:IsA("SoundGroup") then
+		return existing
+	end
+	local group = Instance.new("SoundGroup")
+	group.Name = SOUND_GROUP_NAME
+	group.Parent = SoundService
+	return group
+end
+
+-- Sonido 3D desde el personaje (se oye más bajo cuanto más lejos).
+-- Con `id` vacío no hace nada. Reutiliza un Sound por tipo: si vuelve a sonar,
+-- empieza desde el principio en vez de apilarse.
+function GrabEffects.playSound(rig: Rig, name: Sounds.SoundName)
+	local info = Sounds[name]
+	if info.id == "" then
+		return
+	end
+
+	local sound = rig.sounds[name]
+	if not sound then
+		local newSound = Instance.new("Sound")
+		newSound.Name = `GrabFx{name}`
+		newSound.SoundId = info.id
+		newSound.Volume = info.volume
+		newSound.RollOffMode = Enum.RollOffMode.InverseTapered
+		newSound.RollOffMaxDistance = Config.FX_SOUND_MAX_DISTANCE
+		newSound.SoundGroup = getSoundGroup()
+		rig.trove:Add(newSound)
+		newSound.Parent = getAttachment(rig)
+		rig.sounds[name] = newSound
+		sound = newSound
+	end
+
+	sound.PlaybackSpeed = rng:NextNumber(SOUND_SPEED_MIN, SOUND_SPEED_MAX)
+	sound.TimePosition = 0
+	sound:Play()
+end
+
+-- ¿El jugador activó "reducir movimiento" en los ajustes de Roblox?
+-- Se lee dentro de pcall: si la propiedad no existe, cuenta como que no.
+local function isReducedMotion(): boolean
+	local ok, value = pcall(function(): unknown
+		return (GuiService :: any).ReducedMotionEnabled
+	end)
+	return ok and value == true
+end
+
+-- Para la sacudida en curso (si la hay) y devuelve la cámara a su sitio.
+local function stopShake()
+	local thread = shakeThread
+	shakeThread = nil
+	if thread and coroutine.status(thread) ~= "dead" then
+		task.cancel(thread)
+	end
+	local tween = shakeTween
+	shakeTween = nil
+	if tween then
+		tween:Cancel()
+	end
+	local humanoid = shakeHumanoid
+	shakeHumanoid = nil
+	if humanoid then
+		humanoid.CameraOffset = Vector3.zero
+	end
+end
+
+-- Pequeño temblor de la cámara del jugador local. Es el ÚNICO sitio del juego que
+-- escribe Humanoid.CameraOffset, y siempre termina en (0, 0, 0).
+function GrabEffects.shakeCamera()
+	if isReducedMotion() then
+		return
+	end
+	stopShake()
+
+	local character = Players.LocalPlayer.Character
+	local found = character and character:FindFirstChildOfClass("Humanoid")
+	if not found then
+		return
+	end
+	local humanoid: Humanoid = found -- con tipo fijo para usarlo dentro del hilo
+	shakeHumanoid = humanoid
+
+	shakeThread = task.spawn(function()
+		for i = 0, SHAKE_STEPS - 1 do
+			-- Cada empujón es más pequeño: 100 %, 75 %, 50 %, 25 %.
+			local size = Config.CAMERA_SHAKE_STRENGTH * (1 - i / SHAKE_STEPS)
+			local tween = TweenService:Create(
+				humanoid,
+				SHAKE_TWEEN_INFO,
+				{ CameraOffset = rng:NextUnitVector() * size }
+			)
+			shakeTween = tween
+			tween:Play()
+			task.wait(SHAKE_TWEEN_INFO.Time)
+		end
+		shakeTween = nil
+		shakeThread = nil
+		shakeHumanoid = nil
+		humanoid.CameraOffset = Vector3.zero
+	end)
+end
+
+-- Crea (una sola vez) el ScreenGui del destello. Devuelve nil si no hay PlayerGui.
+local function getFlashFrame(): Frame?
+	local existing = flashFrame
+	if existing and existing.Parent then
+		return existing
+	end
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not playerGui then
+		return nil
+	end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "GrabFxHud"
+	gui.IgnoreGuiInset = true -- cubre también la barra superior de Roblox
+	gui.ResetOnSpawn = false
+
+	local frame = Instance.new("Frame")
+	frame.Name = "Flash"
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BorderSizePixel = 0
+	frame.BackgroundTransparency = 1 -- invisible mientras no hay destello
+	frame.Parent = gui
+
+	gui.Parent = playerGui
+	flashFrame = frame
+	return frame
+end
+
+-- Destello de color en toda la pantalla que se desvanece en 0.3 s.
+function GrabEffects.screenFlash(color: Color3)
+	local frame = getFlashFrame()
+	if not frame then
+		return
+	end
+	local previous = flashTween
+	if previous then
+		previous:Cancel()
+	end
+	frame.BackgroundColor3 = color
+	frame.BackgroundTransparency = FLASH_START_TRANSPARENCY
+	local tween = TweenService:Create(frame, FLASH_TWEEN_INFO, { BackgroundTransparency = 1 })
+	flashTween = tween
+	tween:Play()
 end
 
 return GrabEffects

@@ -85,19 +85,37 @@ local function playEffect(watched: Watched, kind: GrabFxRules.FxKind)
 	if not rig then
 		return
 	end
+	-- La cámara y el destello son solo para quien lo sufre (el jugador de esta pantalla).
+	local isLocal = watched.player == Players.LocalPlayer
 	if kind == "Grabbed" then
 		GrabEffects.burst(rig, GrabEffects.COLORS.grabSpark)
+		GrabEffects.playSound(rig, "Grab")
+		if isLocal then
+			GrabEffects.shakeCamera()
+		end
 	elseif kind == "Converted" then
 		GrabEffects.burst(rig, GrabEffects.COLORS.convert)
 		GrabEffects.floatText(rig, "¡ZOMBIE!", GrabEffects.COLORS.convert)
+		GrabEffects.playSound(rig, "Convert")
+		if isLocal then
+			GrabEffects.screenFlash(GrabEffects.COLORS.convert)
+			GrabEffects.shakeCamera()
+		end
 	elseif kind == "Freed" then
 		GrabEffects.floatText(rig, "¡LIBRE!", GrabEffects.COLORS.freed)
+	elseif kind == "Stunned" then
+		-- Suena en el zombie aturdido; las estrellas salen por el State (applyStateVisuals).
+		GrabEffects.playSound(rig, "Rescue")
 	end
-	-- "Stunned": nada aquí; las estrellas salen por el State (applyStateVisuals).
 end
 
--- Forcejeo aceptado por el servidor (GrabEndsAt subió). La Task 6 pone el sonido.
-local function onStruggle(_watched: Watched) end
+-- Forcejeo aceptado por el servidor (GrabEndsAt subió): sonido corto en el atrapado.
+local function onStruggle(watched: Watched)
+	local rig = watched.rig
+	if rig then
+		GrabEffects.playSound(rig, "Struggle")
+	end
+end
 
 -- Estrellas y burbuja según el State actual: Aturdido → estrellas, Inmune → burbuja.
 -- Empieza SIEMPRE limpiando: así llamarla dos veces seguidas no duplica nada, y lo
