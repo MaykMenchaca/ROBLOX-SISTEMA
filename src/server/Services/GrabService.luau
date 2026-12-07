@@ -410,19 +410,29 @@ function GrabService.listSessions(): { SessionInfo }
 	return list
 end
 
+-- ¿Sigue abierto este agarre? (sesión viva, barra sin llenar, víctima Atrapado)
+-- La usan el forcejeo y el rescate, así los dos opinan igual sobre qué agarre está
+-- abierto. Si la barra ya se llenó, la conversión está decidida: el toque llega tarde.
+local function openSession(victim: Player): Session?
+	local session = sessions[victim]
+	if not session or session.finished then
+		return nil
+	end
+	if GrabRules.isDecided(session.endsAt, workspace:GetServerTimeNow()) then
+		return nil
+	end
+	if PlayerStateService.get(victim) ~= "Atrapado" then
+		return nil
+	end
+	return session
+end
+
 -- Un toque de forcejeo de la víctima: atrasa la conversión (nunca libera).
 -- Devuelve true si el toque contó. No cede. Los toques demasiado seguidos
 -- simplemente no cuentan, sin castigo (D-11).
 function GrabService.struggle(victim: Player): boolean
-	local session = sessions[victim]
-	if not session or session.finished then
-		return false
-	end
-	-- Si el tiempo ya venció, la conversión está decidida: el toque llega tarde.
-	if GrabRules.isDecided(session.endsAt, workspace:GetServerTimeNow()) then
-		return false
-	end
-	if PlayerStateService.get(victim) ~= "Atrapado" then
+	local session = openSession(victim)
+	if not session then
 		return false
 	end
 	local now = os.clock()
@@ -444,15 +454,8 @@ end
 -- Solo la llama RescueService (que ya validó al rescatador). Vuelve a revisar sesión y
 -- barra en el último instante. No cede: entre revisar y terminar no corre otro hilo.
 function GrabService.tryRescue(victim: Player): boolean
-	local session = sessions[victim]
-	if not session or session.finished then
-		return false
-	end
-	-- Si la barra ya se llenó, la conversión está decidida: el rescate llega tarde.
-	if GrabRules.isDecided(session.endsAt, workspace:GetServerTimeNow()) then
-		return false
-	end
-	if PlayerStateService.get(victim) ~= "Atrapado" then
+	local session = openSession(victim)
+	if not session then
 		return false
 	end
 	-- finish pone al zombie Aturdido y a la víctima Inmune (sin recarga de agarre).
