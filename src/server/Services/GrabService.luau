@@ -440,6 +440,26 @@ function GrabService.struggle(victim: Player): boolean
 	return true
 end
 
+-- Suelta a la víctima porque un humano la rescató. Devuelve true si el rescate contó.
+-- Solo la llama RescueService (que ya validó al rescatador). Vuelve a revisar sesión y
+-- barra en el último instante. No cede: entre revisar y terminar no corre otro hilo.
+function GrabService.tryRescue(victim: Player): boolean
+	local session = sessions[victim]
+	if not session or session.finished then
+		return false
+	end
+	-- Si la barra ya se llenó, la conversión está decidida: el rescate llega tarde.
+	if GrabRules.isDecided(session.endsAt, workspace:GetServerTimeNow()) then
+		return false
+	end
+	if PlayerStateService.get(victim) ~= "Atrapado" then
+		return false
+	end
+	-- finish pone al zombie Aturdido y a la víctima Inmune (sin recarga de agarre).
+	finish(session, "Rescued")
+	return true
+end
+
 -- Conecta el remote del forcejeo. Net ya limita la frecuencia; el manejador IGNORA
 -- cualquier argumento que mande el cliente: solo importa quién lo manda.
 function GrabService.Start()
