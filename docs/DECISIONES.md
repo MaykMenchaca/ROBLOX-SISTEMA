@@ -63,6 +63,10 @@ Durante el aturdido (2 s tras un rescate) el zombie camina a la mitad de velocid
 El servidor empieza el agarre cuando un zombie Libre está a menos de `GRAB_DISTANCE` de un humano Libre (sin botón AGARRAR ni remote `RequestGrab`). Si el atrapado se reinicia, muere o cae mientras está agarrado, se convierte en zombie. Todo zombie, también el recién convertido, espera `GRAB_COOLDOWN` antes de agarrar.
 **Por qué:** es más fácil en celular (un botón menos), deja menos superficie de trampas y evita escapar con Reset o agarres en cadena instantáneos. Decidió: MaykMenchaca (compuerta 1 de la 3.3).
 
+### D-16 · 2026-12-06 · El rescate es con botón ¡RESCATAR!; impulso para los dos; solo rescata quien está Libre
+El humano Libre que está cerca de un atrapado ve el botón ¡RESCATAR! (E en PC), que manda `RequestRescue` sin datos; el servidor elige al atrapado más cercano y lo valida todo. Al rescatar: el zombie queda Aturdido `STUN_TIME`, el rescatado Inmune `IMMUNITY_TIME` y **los dos** (rescatador y rescatado) corren ×1.3 durante 2.5 s. Un humano Inmune no puede rescatar.
+**Por qué:** rescatar es una decisión del jugador (el momento del clip); el impulso deja escapar juntos; prohibirlo al inmune evita rescates en cadena sin riesgo. Decidió: MaykMenchaca (compuerta 1 de la 3.4).
+
 ---
 
 ## Pendientes de decidir
