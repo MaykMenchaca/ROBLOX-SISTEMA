@@ -156,7 +156,7 @@ Todo lo temporal se guarda en un Trove para poder borrarlo de un golpe:
 - **Trove por jugador** (existe en RoundService e InfectionService): conexiones de `CharacterAdded`. Se destruye en `OnPlayerRemoving`.
 - **Trove por ronda** (existe en InfectionService): brillos y el hilo que revisa contactos. Se limpia en `endRound()`, que se puede llamar dos veces sin fallar.
 - **Trove por sesión de agarre** (existe en GrabService): `WeldConstraint`, `Anchored`, temporizador y conexiones. Se limpia si el agarre termina, hay rescate, alguien muere (`Humanoid.Died`), alguien sale del juego o termina la ronda. **Nadie debe quedar congelado.**
-- **Trove por jugador, por personaje, por estado y por barra en `GrabFxController` (3.5)**: conexiones de atributos, efectos colgados del personaje, estrellitas y burbuja, y la barra sobre la cabeza. Se limpian al cambiar de estado, al reaparecer o al salir del juego.
+- **Trove por jugador, por personaje, por estado y por barra en `GrabFxController` (3.5)**: conexiones de atributos, efectos colgados del personaje, estrellitas y burbuja, y la barra sobre la cabeza. Se limpian al cambiar de estado, al reaparecer o al salir del juego, y la barra, cuando el servidor quita `GrabEndsAt`.
 - **RescueService no guarda nada por jugador**; el impulso es un modificador con duración de MovementService, que se borra solo.
 - **Trove por habilidad** *(previsto 4.8)*: modificadores de velocidad y efectos.
 

@@ -58,7 +58,7 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 | `MAP_FALLBACK_MIN_RADIUS` | 25 | studs | Radio mínimo, para no caer sobre el lobby |
 | `SPAWN_HEIGHT_OFFSET` | 3 | studs | Altura extra al aparecer |
 | `ZOMBIE_HIGHLIGHT_COLOR` | (60, 220, 90) | RGB | Color del resplandor del zombie |
-| `GRAB_BAR_MAX_DISTANCE` | 120 | studs | Hasta dónde se ve la barra de otro atrapado |
+| `GRAB_BAR_MAX_DISTANCE` | 120 | studs | Hasta dónde se ven la barra y los textos de efectos de otros jugadores (studs) |
 | `FX_BURST_PARTICLES` | 12 | partículas | Partículas por ráfaga |
 | `FX_TEXT_TIME` | 1 | s | Duración de los textos flotantes (¡ZOMBIE!, ¡LIBRE!) |
 | `FX_SOUND_MAX_DISTANCE` | 80 | studs | A partir de esta distancia no se oye |

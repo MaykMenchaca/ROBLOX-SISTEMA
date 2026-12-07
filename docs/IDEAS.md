@@ -19,7 +19,7 @@ Cualquier idea es bienvenida: **anótala aquí sin miedo**. En la llamada semana
 | 12 | Animación del zombie con los brazos hacia adelante | Claude | Skin | Por revisar (Fase 4) | Del diseño 3.5 |
 | 13 | Vibración del teléfono o mando al agarrar y forcejear (`HapticService`) | Claude | UI | Por revisar | Del diseño 3.5 |
 | 14 | Remote servidor → cliente `GrabFx` para distinguir "¡RESCATADO!" de "¡LIBRE!" | Claude | UI | Por revisar | Opción (b) descartada en 3.5; hoy "¡LIBRE!" también sale cuando el zombie se va |
-| 15 | Bots de relleno cuando hay 1 solo jugador (versión simple: 1 bot zombie que persigue) | Mayk | Modo de juego | ⏳ Post-MVP | Pedido de MaykMenchaca; evaluar junto a 5.5 (zona de práctica) o antes de la beta |
+| 15 | Bots de relleno cuando hay 1 solo jugador (versión simple: 1 bot zombie que persigue) | Mayk | Modo de juego | ⏳ Post-MVP | Pedido de Mayk; evaluar junto a 5.5 (zona de práctica) o antes de la beta |
 |   |  |  |  |  |  |
 
 **Áreas:** modo de juego · habilidad · skin · mapa · evento · UI · sonido · monetización · marketing · otro
