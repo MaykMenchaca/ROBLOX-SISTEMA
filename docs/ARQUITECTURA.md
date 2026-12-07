@@ -23,6 +23,8 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── PlayerStateRules.luau  transiciones permitidas del `State` (lógica pura)
 │   ├── MovementRules.luau     cálculo puro de velocidad y salto con modificadores
 │   ├── GrabRules.luau         lógica pura del agarre (se prueba con `selftest` en Studio)
+│   ├── GrabFxRules.luau       reglas puras: qué efecto toca
+│   ├── Sounds.luau            IDs y volúmenes de los sonidos
 │   ├── RemoteNames.luau       nombres de todos los remotes (una sola lista)
 │   └── HudText.luau       lógica pura del texto del HUD
 ├── src/server/        ───────────────► ServerScriptService.Server    (el cliente NO lo ve)
@@ -34,6 +36,10 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   └── Dev/               herramientas solo de desarrollo (SelfTests); nadie las carga al arrancar
 ├── src/client/        ───────────────► StarterPlayer.StarterPlayerScripts.Client
 │   ├── init.client.luau   ARRANQUE ÚNICO del cliente
+│   ├── ActionButton.luau  botón de acción común (FORCEJEAR y RESCATAR)
+│   ├── ConversionBar.luau barra con tween
+│   ├── GrabEffects.luau   dibujos y sonidos de los efectos
+│   │                      (módulos de apoyo del cliente: el arranque no los carga)
 │   └── Controllers/       un ModuleScript por controlador
 └── Packages/ (Wally)  ───────────────► ReplicatedStorage.Packages    (Trove; no se sube a Git)
 
@@ -92,9 +98,9 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `RewardService` | previsto | 4.5 | Cuántas monedas da cada hito; las entrega pidiéndoselo a `DataService` |
 | `ShopService` | previsto | 4.6 | Comprar skins con monedas y equiparlas (valida saldo, catálogo de Config) |
 | `SkillService` | previsto | 4.8 | Habilidades y recargas (usa `MovementService` y `PlayerStateService`) |
-| `GrabController` | existe | 3.3 | Barra simple y forcejeo: Espacio/mando por `ContextActionService`; en pantallas táctiles, botón propio "¡FORCEJEAR!" (`TextButton`) |
-| `RescueController` | existe | 3.4 | Botón ¡RESCATAR! cuando eres Humano `Libre` y hay un atrapado cerca; también E en PC y `ButtonX` en mando. Solo pide (`RequestRescue`) y muestra |
-| `GrabFxController` | previsto | 3.5 | Efectos y barra definitiva del agarre |
+| `GrabController` | existe | 3.3 / 3.5 | Barra y forcejeo: Espacio/mando por `ContextActionService`; barra con `ConversionBar` (sin trabajo por cuadro) y botón con `ActionButton` ("¡FORCEJEAR!" en pantallas táctiles) |
+| `RescueController` | existe | 3.4 / 3.5 | Botón ¡RESCATAR! cuando eres Humano `Libre` y hay un atrapado cerca; también E en PC y `ButtonX` en mando. Solo pide (`RequestRescue`) y muestra; botón con `ActionButton` + aro amarillo (único `Highlight` local) |
+| `GrabFxController` | existe | 3.5 | Barras sobre la cabeza de cada atrapado, efectos y sonidos; solo lee `State`, `Rol` y `GrabEndsAt` |
 | `AwardsController`, `ShopController`, `SkillController` | previsto | 3.6 / 4.6 / 4.8 | Mostrar premios, tienda y botones de habilidad |
 
 Compras con Robux (Fase 5) irán en un único `MonetizationService` con `ProcessReceipt`; fuera del alcance de esta versión.
@@ -116,9 +122,9 @@ Compras con Robux (Fase 5) irán en un único `MonetizationService` con `Process
 
 | Atributo | Tipo | Lo escribe | Lo lee | Estado |
 |---|---|---|---|---|
-| `Rol` | string o nil (`Types.Rol`) | InfectionService | RoundService (vía `getRol`), controladores | existe |
-| `State` | string (`Types.PlayerState`) | PlayerStateService | GrabService, SkillService, controladores | existe |
-| `GrabEndsAt` | number (hora del servidor) | GrabService | GrabController (dibuja la barra con `workspace:GetServerTimeNow()`, sin mandar datos cada frame) | existe |
+| `Rol` | string o nil (`Types.Rol`) | InfectionService | RoundService (vía `getRol`), controladores, GrabFxController | existe |
+| `State` | string (`Types.PlayerState`) | PlayerStateService | GrabService, SkillService, controladores, GrabFxController | existe |
+| `GrabEndsAt` | number (hora del servidor) | GrabService | GrabController (dibuja la barra con `workspace:GetServerTimeNow()`, sin mandar datos cada frame), GrabFxController, RescueController | existe |
 | `Coins` | number | DataService | HUD de monedas, ShopController | *(previsto 4.4)* |
 | `EquippedSkin` | string | DataService (a pedido de ShopService) | controladores | *(previsto 4.6)* |
 
@@ -150,6 +156,7 @@ Todo lo temporal se guarda en un Trove para poder borrarlo de un golpe:
 - **Trove por jugador** (existe en RoundService e InfectionService): conexiones de `CharacterAdded`. Se destruye en `OnPlayerRemoving`.
 - **Trove por ronda** (existe en InfectionService): brillos y el hilo que revisa contactos. Se limpia en `endRound()`, que se puede llamar dos veces sin fallar.
 - **Trove por sesión de agarre** (existe en GrabService): `WeldConstraint`, `Anchored`, temporizador y conexiones. Se limpia si el agarre termina, hay rescate, alguien muere (`Humanoid.Died`), alguien sale del juego o termina la ronda. **Nadie debe quedar congelado.**
+- **Trove por jugador, por personaje, por estado y por barra en `GrabFxController` (3.5)**: conexiones de atributos, efectos colgados del personaje, estrellitas y burbuja, y la barra sobre la cabeza. Se limpian al cambiar de estado, al reaparecer o al salir del juego, y la barra, cuando el servidor quita `GrabEndsAt`.
 - **RescueService no guarda nada por jugador**; el impulso es un modificador con duración de MovementService, que se borra solo.
 - **Trove por habilidad** *(previsto 4.8)*: modificadores de velocidad y efectos.
 
@@ -168,6 +175,8 @@ Regla: si un servicio guarda algo por jugador, tiene `OnPlayerRemoving` y lo bor
 | `WalkSpeed` / `JumpHeight` | MovementService | agregan o quitan modificadores con nombre (`add`/`remove`) |
 | Posición al aparecer / teletransporte | MapService | llaman `teleportToMap` / `sendToLobby` |
 | Remotes | `Net` | registran su manejador con `Net.on` |
+| `Humanoid.CameraOffset` | `GrabEffects.shakeCamera` (cliente) | no lo tocan |
+| Qué efecto toca | `GrabFxController` con `GrabFxRules` | cómo se dibuja → `ConversionBar` / `GrabEffects` |
 | Guardar datos y monedas | DataService | usan su API (`addCoins`, `trySpend`…); nunca DataStore directo |
 | Entrada y salida de jugadores | `init.server.luau` | implementan `OnPlayerAdded` / `OnPlayerRemoving` |
 

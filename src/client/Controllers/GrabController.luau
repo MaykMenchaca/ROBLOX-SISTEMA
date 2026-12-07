@@ -3,47 +3,42 @@
 -- FORCEJEAR y una barra que se llena hasta la conversión.
 -- El cliente solo PIDE forcejear (RequestStruggle, sin argumentos) y MUESTRA la barra;
 -- quién gana y cuánto atrasa cada toque lo decide el servidor.
--- UI de prueba: la barra bonita y los efectos llegan en la subfase 3.5.
+-- La barra la dibuja ConversionBar con un tween (sin trabajo cada cuadro).
 
-local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
-local Config = require(Shared:WaitForChild("Config"))
-local GrabRules = require(Shared:WaitForChild("GrabRules"))
 local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
+local ActionButton = require(script.Parent.Parent.ActionButton)
+local ConversionBar = require(script.Parent.Parent.ConversionBar)
+
 type TroveObject = typeof(Trove.new())
 
--- Constantes de la UI de prueba (la definitiva es de la 3.5).
+-- Constantes de la UI del atrapado.
 local ACTION_NAME = "Struggle"
 local BUTTON_TITLE = "¡FORCEJEAR!"
 local HINT_TEXT = "¡Te atraparon! Forcejea"
 local BUTTON_SCREEN_FRACTION = 0.28 -- lado del botón táctil = fracción del alto de la pantalla
 
+-- Barra arriba al centro de la pantalla (todo en escala).
+local SCREEN_STYLE: ConversionBar.Style = {
+	anchorPoint = Vector2.new(0.5, 0),
+	position = UDim2.fromScale(0.5, 0.14),
+	size = UDim2.fromScale(0.6, 0.04),
+}
+
 local GrabController = {}
 
 local hud: ScreenGui? = nil
-local fill: Frame? = nil
 local struggleButton: TextButton? = nil
 -- El remote llega después (lo crea el servidor); mientras sea nil, los toques se ignoran.
 local struggleRemote: RemoteEvent? = nil
 -- Trove de lo que existe solo mientras estás atrapado; nil = no está activo.
 local activeTrove: TroveObject? = nil
-
--- Cuánto se llenó la barra (0 a 1) según la hora del servidor.
-local function currentProgress(): number
-	local endsAt = Players.LocalPlayer:GetAttribute(Attributes.GRAB_ENDS_AT)
-	if typeof(endsAt) ~= "number" then
-		return 0
-	end
-	return GrabRules.progress(endsAt, workspace:GetServerTimeNow(), Config.GRAB_CONVERSION_TIME)
-end
 
 -- El ÚNICO sitio que pide forcejear (lo usan el botón táctil y el teclado/mando).
 local function sendStruggle()
@@ -54,40 +49,21 @@ local function sendStruggle()
 	end
 end
 
--- Se llama al pulsar Espacio o A del mando.
-local function onAction(
-	_: string,
-	inputState: Enum.UserInputState,
-	_: InputObject
-): Enum.ContextActionResult
-	if inputState == Enum.UserInputState.Begin then
-		sendStruggle()
-	end
-	-- Sink: la tecla se "consume" (Espacio no hace saltar mientras estás atrapado).
-	return Enum.ContextActionResult.Sink
-end
-
 local function activate()
 	local trove = Trove.new()
 	activeTrove = trove
 
-	-- createTouchButton = false: en pantallas táctiles usamos nuestro propio botón grande.
-	ContextActionService:BindActionAtPriority(
-		ACTION_NAME,
-		onAction,
-		false,
-		Enum.ContextActionPriority.High.Value,
-		Enum.KeyCode.Space,
-		Enum.KeyCode.ButtonA
-	)
-	trove:Add(function()
-		ContextActionService:UnbindAction(ACTION_NAME)
-	end)
-
-	-- Botón táctil propio (solo visible en pantallas táctiles).
+	-- Botón táctil y teclas (Espacio y A del mando) piden forcejear mientras estás atrapado.
+	-- Mientras tanto Espacio no hace saltar (la tecla se "consume").
 	local button = struggleButton
 	if button then
-		trove:Connect(button.Activated, sendStruggle)
+		ActionButton.bind(
+			trove,
+			button,
+			ACTION_NAME,
+			{ Enum.KeyCode.Space, Enum.KeyCode.ButtonA },
+			sendStruggle
+		)
 	end
 
 	local gui = hud
@@ -96,15 +72,27 @@ local function activate()
 		trove:Add(function()
 			gui.Enabled = false
 		end)
-	end
 
-	-- Cada cuadro actualiza la barra (solo muestra; no decide nada).
-	trove:Connect(RunService.RenderStepped, function()
-		local bar = fill
-		if bar then
-			bar.Size = UDim2.fromScale(currentProgress(), 1)
+		-- La barra existe solo mientras estás atrapado.
+		local bar = ConversionBar.new(gui, SCREEN_STYLE)
+		trove:Add(function()
+			bar:destroy()
+		end)
+
+		-- Solo se actualiza cuando el servidor cambia GrabEndsAt (al agarrar y al forcejear).
+		local function updateBar()
+			local endsAt = Players.LocalPlayer:GetAttribute(Attributes.GRAB_ENDS_AT)
+			if typeof(endsAt) == "number" then
+				bar:update(endsAt)
+			end
 		end
-	end)
+		trove:Connect(
+			Players.LocalPlayer:GetAttributeChangedSignal(Attributes.GRAB_ENDS_AT),
+			updateBar
+		)
+		-- Llamada inicial: el State puede llegar antes o después que GrabEndsAt.
+		updateBar()
+	end
 end
 
 -- Enciende o apaga el modo "atrapado" según el State que pone el servidor.
@@ -127,32 +115,6 @@ function GrabController.Init()
 	screenGui.ResetOnSpawn = false
 	screenGui.Enabled = false
 
-	-- Barra: fondo oscuro con esquinas redondeadas; todo en escala.
-	local bar = Instance.new("Frame")
-	bar.Name = "Bar"
-	bar.AnchorPoint = Vector2.new(0.5, 0)
-	bar.Position = UDim2.fromScale(0.5, 0.14)
-	bar.Size = UDim2.fromScale(0.6, 0.04)
-	bar.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-	bar.BorderSizePixel = 0
-	bar.Parent = screenGui
-
-	local barCorner = Instance.new("UICorner")
-	barCorner.CornerRadius = UDim.new(0.5, 0)
-	barCorner.Parent = bar
-
-	-- Relleno rojo claro que crece de 0 a 1 mientras dura el agarre.
-	local barFill = Instance.new("Frame")
-	barFill.Name = "Fill"
-	barFill.Size = UDim2.fromScale(0, 1)
-	barFill.BackgroundColor3 = Color3.fromRGB(255, 110, 110)
-	barFill.BorderSizePixel = 0
-	barFill.Parent = bar
-
-	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = UDim.new(0.5, 0)
-	fillCorner.Parent = barFill
-
 	local hint = Instance.new("TextLabel")
 	hint.Name = "Hint"
 	hint.AnchorPoint = Vector2.new(0.5, 0)
@@ -173,41 +135,18 @@ function GrabController.Init()
 	sizeConstraint.Parent = hint
 
 	-- Botón FORCEJEAR grande y cuadrado abajo a la derecha (móvil primero).
-	-- RelativeYY: su lado es una fracción del ALTO de la pantalla, así es igual de
-	-- cómodo en teléfonos horizontales y verticales.
-	local button = Instance.new("TextButton")
-	button.Name = "StruggleButton"
-	button.AnchorPoint = Vector2.new(1, 1)
-	button.Position = UDim2.fromScale(0.95, 0.9)
-	button.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	button.Size = UDim2.fromScale(BUTTON_SCREEN_FRACTION, BUTTON_SCREEN_FRACTION)
-	button.BackgroundColor3 = Color3.fromRGB(255, 170, 40)
-	button.BorderSizePixel = 0
-	button.AutoButtonColor = true
-	button.TextScaled = true
-	button.Font = Enum.Font.BuilderSansBold
-	button.TextColor3 = Color3.new(1, 1, 1)
-	button.TextStrokeTransparency = 0.3
-	button.Text = BUTTON_TITLE
-	button.Visible = UserInputService.TouchEnabled
-	button.Parent = screenGui
-
-	local buttonCorner = Instance.new("UICorner")
-	buttonCorner.CornerRadius = UDim.new(0.2, 0)
-	buttonCorner.Parent = button
-
-	local buttonAspect = Instance.new("UIAspectRatioConstraint")
-	buttonAspect.AspectRatio = 1
-	buttonAspect.Parent = button
-
-	local buttonTextSize = Instance.new("UITextSizeConstraint")
-	buttonTextSize.MinTextSize = 18
-	buttonTextSize.MaxTextSize = 48
-	buttonTextSize.Parent = button
+	-- Solo se ve en pantallas táctiles; con teclado o mando se usa Espacio o A.
+	local button = ActionButton.create(screenGui, {
+		name = "StruggleButton",
+		title = BUTTON_TITLE,
+		color = Color3.fromRGB(255, 170, 40),
+		position = UDim2.fromScale(0.95, 0.9),
+		sizeFraction = BUTTON_SCREEN_FRACTION,
+		touchOnly = true,
+	})
 
 	screenGui.Parent = playerGui
 	hud = screenGui
-	fill = barFill
 	struggleButton = button
 end
 

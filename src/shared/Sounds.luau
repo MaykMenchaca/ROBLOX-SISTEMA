@@ -1,0 +1,17 @@
+--!strict
+-- Sonidos del agarre (3.5).
+-- id vacío = no suena y no falla. IDs elegidos por el equipo (2026-12-07) en la Creator Store;
+-- solo audio, nunca modelos con scripts.
+-- `id` va con la forma "rbxassetid://123"; `volume` de 0 a 1.
+
+export type SoundName = "Grab" | "Struggle" | "Convert" | "Rescue"
+export type SoundInfo = { id: string, volume: number }
+
+local Sounds: { [SoundName]: SoundInfo } = {
+	Grab = table.freeze({ id = "rbxassetid://121066883602737", volume = 0.6 }),
+	Struggle = table.freeze({ id = "rbxassetid://9118742207", volume = 0.3 }),
+	Convert = table.freeze({ id = "rbxassetid://127809799844346", volume = 0.7 }),
+	Rescue = table.freeze({ id = "rbxassetid://99465753537158", volume = 0.8 }),
+}
+
+return table.freeze(Sounds)

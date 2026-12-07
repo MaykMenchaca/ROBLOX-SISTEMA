@@ -79,6 +79,16 @@ function GrabRules.progress(endsAt: number, now: number, conversionTime: number)
 	return math.clamp(1 - (endsAt - now) / conversionTime, 0, 1)
 end
 
+-- Plan de la barra: cuánto está llena ahora (`fraction`, de 0 a 1) y cuántos segundos
+-- faltan para llenarse (`seconds`). La usa el cliente para lanzar un tween desde
+-- `fraction` hasta 1 en `seconds`.
+function GrabRules.barPlan(endsAt: number, now: number, conversionTime: number): (number, number)
+	if conversionTime <= 0 then
+		return 1, 0
+	end
+	return GrabRules.progress(endsAt, now, conversionTime), math.max(0, endsAt - now)
+end
+
 -- Un toque de forcejeo atrasa el final del agarre. Tope: la barra no baja de 0.
 function GrabRules.applyStruggle(
 	endsAt: number,

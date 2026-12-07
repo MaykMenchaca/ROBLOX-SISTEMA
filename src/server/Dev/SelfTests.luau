@@ -12,6 +12,10 @@ local MovementRules = require(ReplicatedStorage.Shared.MovementRules)
 
 local GrabRules = require(ReplicatedStorage.Shared.GrabRules)
 
+local GrabFxRules = require(ReplicatedStorage.Shared.GrabFxRules)
+
+local Sounds = require(ReplicatedStorage.Shared.Sounds)
+
 local SelfTests = {}
 
 function SelfTests.run(): (number, number)
@@ -236,6 +240,59 @@ function SelfTests.run(): (number, number)
 		0
 	)
 	checkCompute("aturdido + impulso", { RescueBoost = rescueBoost, State = stunned }, 10.4, 0)
+
+	-- Barra (3.5): (lleno ahora, segundos hasta llenarse)
+	local function checkPlan(
+		name: string,
+		planEndsAt: number,
+		now: number,
+		conversionTime: number,
+		wantFraction: number,
+		wantSeconds: number
+	)
+		local fraction, seconds = GrabRules.barPlan(planEndsAt, now, conversionTime)
+		check(`barPlan {name}`, near(fraction, wantFraction) and near(seconds, wantSeconds))
+	end
+	checkPlan("recién agarrado", 3, 0, 3, 0, 3)
+	checkPlan("mitad", 3, 1.5, 3, 0.5, 1.5)
+	checkPlan("vencido", 3, 5, 3, 1, 0)
+	checkPlan("sin tiempo", 3, 0, 0, 1, 0)
+	-- Efectos por State
+	check("stateEffect nil->Atrapado", GrabFxRules.stateEffect(nil, "Atrapado") == "Grabbed")
+	check("stateEffect Libre->Atrapado", GrabFxRules.stateEffect("Libre", "Atrapado") == "Grabbed")
+	check("stateEffect Atrapado->Atrapado", GrabFxRules.stateEffect("Atrapado", "Atrapado") == nil)
+	check(
+		"stateEffect Agarrando->Aturdido",
+		GrabFxRules.stateEffect("Agarrando", "Aturdido") == "Stunned"
+	)
+	check("stateEffect Libre->Aturdido", GrabFxRules.stateEffect("Libre", "Aturdido") == nil)
+	check("stateEffect Atrapado->Inmune", GrabFxRules.stateEffect("Atrapado", "Inmune") == "Freed")
+	check("stateEffect Atrapado->Libre", GrabFxRules.stateEffect("Atrapado", "Libre") == nil)
+	-- Efectos por Rol
+	check("rolEffect Humano->Zombie", GrabFxRules.rolEffect("Humano", "Zombie") == "Converted")
+	check("rolEffect nil->Zombie", GrabFxRules.rolEffect(nil, "Zombie") == nil)
+	check("rolEffect Zombie->Zombie", GrabFxRules.rolEffect("Zombie", "Zombie") == nil)
+	check("rolEffect Zombie->nil", GrabFxRules.rolEffect("Zombie", nil) == nil)
+	-- Forcejeo visto desde el cliente
+	check("isStruggle sube", GrabFxRules.isStruggle(3, 3.1))
+	check("isStruggle igual", not GrabFxRules.isStruggle(3, 3))
+	check("isStruggle baja", not GrabFxRules.isStruggle(3, 2.9))
+	check("isStruggle sin anterior", not GrabFxRules.isStruggle(nil, 3))
+	check("isStruggle sin actual", not GrabFxRules.isStruggle(3, nil))
+	check("isStruggle margen", not GrabFxRules.isStruggle(3, 3 + 1e-7))
+	-- Sonidos: las 4 entradas existen y tienen forma válida
+	for _, name in { "Grab", "Struggle", "Convert", "Rescue" } do
+		local info = (Sounds :: any)[name]
+		check(
+			`Sounds {name}`,
+			typeof(info) == "table"
+				and typeof(info.id) == "string"
+				and (info.id == "" or string.sub(info.id, 1, 13) == "rbxassetid://")
+				and typeof(info.volume) == "number"
+				and info.volume >= 0
+				and info.volume <= 1
+		)
+	end
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
