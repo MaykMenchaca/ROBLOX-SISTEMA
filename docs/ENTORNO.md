@@ -170,5 +170,33 @@ Los IDs no son secretos. Creado el 2026-12-06.
 
 **Reglas:**
 - **Nunca conectes Rojo** a El Zombie [DEV]: es un lugar de Team Create y Rojo borraría lo que no esté en tu disco. Se programa en la copia local (`ElZombie-pruebas.rbxl`) con Rojo.
-- Para llevar código nuevo a DEV, se copian las carpetas de scripts desde la copia local (se hará con una guía cuando haga falta).
+- Para llevar código nuevo a DEV, sigue la guía de abajo: se inserta un archivo con el código, nunca con Rojo.
 - Falta de la 1.6: activar *Enable Studio Access to API Services* en DEV y reservar la experiencia de producción.
+
+### Pasar el código de `main` a El Zombie [DEV]
+
+Hazlo después de fusionar un PR con código, para que el equipo lo pruebe junto en DEV. Toma unos 5 minutos. También se lo puedes pedir a Claude («pasa el código a DEV»): lo hace por el MCP de Studio y corre las pruebas.
+
+1. **Trae lo último de `main`** (en la terminal, dentro del repo):
+   ```powershell
+   git switch main
+   git pull
+   ```
+2. **Crea el archivo con el código.** Queda en `build/ElZombieCodigo.rbxm`; esa carpeta no se sube a Git.
+   ```powershell
+   rojo build scripts/dev/codigo.project.json -o build/ElZombieCodigo.rbxm
+   ```
+3. **Abre El Zombie [DEV]** en Studio y **guarda un respaldo** con **Archivo → Guardar en Roblox** (*File → Save to Roblox*). Si algo sale mal, puedes volver a esa versión desde el historial de versiones.
+4. **Inserta el archivo:** en el Explorador, clic derecho en **ServerStorage** → **Insertar desde archivo…** (en inglés, *Insert from File…*) → elige `build/ElZombieCodigo.rbxm`. Aparece una carpeta `ElZombieCodigo` con 4 cosas dentro. En ServerStorage los scripts no corren, así que ahí no hacen nada todavía.
+5. **Cambia las carpetas viejas por las nuevas.** Para cada una, borra la vieja y arrastra la nueva desde `ElZombieCodigo`:
+
+   | Nueva (dentro de `ElZombieCodigo`) | Va en | Borra antes la vieja |
+   |---|---|---|
+   | `Shared` | ReplicatedStorage | `ReplicatedStorage.Shared` |
+   | `Packages` | ReplicatedStorage | `ReplicatedStorage.Packages` |
+   | `Server` | ServerScriptService | `ServerScriptService.Server` |
+   | `Client` | StarterPlayer → StarterPlayerScripts | `StarterPlayerScripts.Client` |
+
+   Al final, borra la carpeta `ElZombieCodigo`, que ya quedó vacía. **No toques el Workspace ni el mapa.**
+6. **Prueba:** pulsa **Probar**. En la Salida deben aparecer `[El Zombie] servidor iniciado` y `[El Zombie] cliente iniciado`, sin errores rojos nuevos. El error `ContentId 203785492` es del mapa y ya existía. Detén la prueba.
+7. **Guarda** con **Archivo → Guardar en Roblox** y avisa al equipo: quien tenga DEV abierto debe cerrarlo y volver a abrirlo.
