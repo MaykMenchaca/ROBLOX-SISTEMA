@@ -13,6 +13,7 @@ local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
 local GrabService = require(script.Parent.GrabService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
+local RescueService = require(script.Parent.RescueService)
 
 local FUNCTION_NAME = "DevCommands"
 local MAX_ID_LENGTH = 50
@@ -30,6 +31,7 @@ local HELP = table.concat({
 	"selftest",
 	"grab <zombie> <humano>",
 	"struggle <jugador>",
+	"rescue <rescatador>",
 	"grabs",
 	`El id "{RESERVED_ID}" es de PlayerStateService: no se puede usar en mod, freeze ni unmod.`,
 }, "\n")
@@ -119,6 +121,9 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 		return tostring(GrabService.tryStart(player, human))
 	elseif command == "struggle" then
 		return tostring(GrabService.struggle(player))
+	elseif command == "rescue" then
+		local victim = RescueService.tryRescue(player)
+		return if victim then victim.Name else "false"
 	elseif command == "state" then
 		if not isKnownState(b) then
 			return HELP

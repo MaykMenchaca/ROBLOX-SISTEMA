@@ -59,13 +59,13 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 | `SPAWN_HEIGHT_OFFSET` | 3 | studs | Altura extra al aparecer |
 | `ZOMBIE_HIGHLIGHT_COLOR` | (60, 220, 90) | RGB | Color del resplandor del zombie |
 
-## 7. Agarre y rescate (decisiones D-11 a D-13; números provisionales hasta el playtest 3.8)
+## 7. Agarre y rescate (decisiones D-11 a D-16; números provisionales hasta el playtest 3.8)
 Borrador: se confirma tras el playtest 2.6. Todo lo decide el servidor; el cliente solo pide ("agarrar", "forcejear", "rescatar") y muestra. El "agarre" es una atrapada de juego (un abrazo torpe de zombie de caricatura): sin morder ni dolor.
 
 ### Flujo
 1. **Agarrar:** el zombie (`State` Libre) toca a un humano Libre y no Inmune a menos de `GRAB_DISTANCE`. Zombie pasa a Agarrando y el humano a Atrapado; ambos quedan quietos, cara a cara. Empieza la barra de conversión.
 2. **Forcejear:** el atrapado toca el botón grande "¡FORCEJEAR!" (o Espacio). Cada toque válido resta `STRUGGLE_REDUCTION` a la barra; los toques más rápidos que `STRUGGLE_MIN_INTERVAL` se ignoran, sin castigo. Forcejear **no libera solo**: gana tiempo para que llegue ayuda.
-3. **Rescatar:** un humano Libre a menos de `RESCUE_DISTANCE` del atrapado ve el botón "¡RESCATAR!" y lo toca. El agarre se cancela; el zombie queda Aturdido `STUN_TIME`; el rescatado queda Inmune `IMMUNITY_TIME`; ambos humanos reciben impulso de velocidad. El rescatador suma 1 rescate y monedas extra.
+3. **Rescatar:** un humano Libre a menos de `RESCUE_DISTANCE` del atrapado ve el botón "¡RESCATAR!" y lo toca (E en PC; D-16). El agarre se cancela; el zombie queda Aturdido `STUN_TIME`; el rescatado queda Inmune `IMMUNITY_TIME`; ambos humanos reciben impulso de velocidad. El rescatador suma 1 rescate y monedas extra *(3.6 y 5.x)*.
 4. **Convertir:** si la barra llega al final, el atrapado se vuelve zombie (velocidad `ZOMBIE_SPEED_CONVERTED`) y sigue jugando de inmediato; nadie se queda mirando.
 5. **Soltar:** tras cualquier fin de agarre el zombie espera `GRAB_COOLDOWN` antes de poder agarrar otra vez.
 
@@ -86,7 +86,7 @@ Borrador: se confirma tras el playtest 2.6. Todo lo decide el servidor; el clien
 - **Atrapado se reinicia, muere o cae al vacío:** cuenta como conversión (D-15); el zombie queda Libre con `GRAB_COOLDOWN`.
 - **Agarrar a alguien Inmune o Aturdido/Atrapado:** se rechaza.
 
-### Tabla de Config del agarre *(propuesta, todo)*
+### Tabla de Config del agarre *(provisional hasta el playtest 3.8; `RESCUE_COINS` sigue en propuesta)*
 | Nombre | Valor | Unidad | Qué hace |
 |---|---|---|---|
 | `GRAB_CONVERSION_TIME` | 3 | s | Tiempo de la barra si no se forcejea (D-11) |
@@ -94,6 +94,7 @@ Borrador: se confirma tras el playtest 2.6. Todo lo decide el servidor; el clien
 | `STRUGGLE_MIN_INTERVAL` | 0.2 | s | Mínimo entre toques que cuentan (máx. 5 por segundo) |
 | `GRAB_DISTANCE` | 6 | studs | Distancia máxima para agarrar (incluye margen por retraso de red) |
 | `RESCUE_DISTANCE` | 6 | studs | Distancia máxima del rescatador al atrapado |
+| `RESCUE_DISTANCE_MARGIN` | 2 | studs | Tolerancia del servidor por latencia (acepta hasta `RESCUE_DISTANCE` + margen) |
 | `STUN_TIME` | 2 | s | Aturdimiento del zombie tras un rescate |
 | `STUN_SPEED_MULTIPLIER` | 0.5 | × | Velocidad del zombie aturdido (camina a la mitad, sin saltar; D-14) |
 | `IMMUNITY_TIME` | 2 | s | Inmunidad del rescatado (D-13) |

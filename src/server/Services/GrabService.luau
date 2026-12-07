@@ -19,6 +19,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
+local CharacterQuery = require(script.Parent.Parent.CharacterQuery)
 local GrabPhysics = require(script.Parent.Parent.GrabPhysics)
 -- Se requiere al cargar el módulo: así los remotes existen desde que arranca el servidor.
 local Net = require(script.Parent.Parent.Net)
@@ -48,9 +49,6 @@ local cooldownUntil: { [Player]: number } = {} -- os.clock() hasta el que no pue
 local active = false -- ¿se permiten agarres nuevos? (solo durante la fase de juego)
 local loopThread: thread? = nil -- hilo del bucle que busca agarres
 
--- Las partes de un personaje vivo que el agarre necesita.
-type AliveParts = { character: Model, humanoid: Humanoid, root: BasePart }
-
 local GrabService = {}
 
 -- ÚNICO lugar que escribe el atributo GrabEndsAt (nil = sin agarre).
@@ -73,23 +71,6 @@ end
 
 local function copyInfo(session: Session): SessionInfo
 	return { zombie = session.zombie, victim = session.victim, endsAt = session.endsAt }
-end
-
--- Devuelve personaje, Humanoid y raíz solo si el jugador está vivo; si falta algo, nil.
-local function getAlive(player: Player): AliveParts?
-	local character = player.Character
-	if not character then
-		return nil
-	end
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
-		return nil
-	end
-	local root = character:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
-		return nil
-	end
-	return { character = character, humanoid = humanoid, root = root }
 end
 
 -- El ÚNICO final de un agarre. Se puede llamar varias veces: solo la primera cuenta.
@@ -216,8 +197,8 @@ function GrabService.tryStart(zombie: Player, human: Player): boolean
 	if zombie.Parent ~= Players or human.Parent ~= Players then
 		return false
 	end
-	local zombieParts = getAlive(zombie)
-	local humanParts = getAlive(human)
+	local zombieParts = CharacterQuery.getAlive(zombie)
+	local humanParts = CharacterQuery.getAlive(human)
 	if not zombieParts or not humanParts then
 		return false
 	end
@@ -240,15 +221,14 @@ function GrabService.tryStart(zombie: Player, human: Player): boolean
 		return false
 	end
 	-- Nada de agarrar a través de paredes: un rayo del zombie al humano que ignora a
-	-- los dos personajes; si choca con algo, hay un obstáculo en medio.
-	local rayParams = RaycastParams.new()
-	rayParams.FilterType = Enum.RaycastFilterType.Exclude
-	rayParams.FilterDescendantsInstances = { zombieParts.character, humanParts.character }
-	-- Solo cuentan paredes sólidas: se ignoran el agua y las partes que no chocan (zonas invisibles).
-	rayParams.RespectCanCollide = true
-	rayParams.IgnoreWater = true
-	local zombiePos = zombieParts.root.Position
-	if workspace:Raycast(zombiePos, humanParts.root.Position - zombiePos, rayParams) then
+	-- los dos personajes; si choca con una pared sólida, hay un obstáculo en medio.
+	if
+		CharacterQuery.isBlocked(
+			zombieParts.root.Position,
+			humanParts.root.Position,
+			{ zombieParts.character, humanParts.character }
+		)
+	then
 		return false
 	end
 
@@ -316,7 +296,7 @@ local function isCandidate(player: Player): boolean
 		and PlayerStateService.get(player) == "Libre"
 		and sessions[player] == nil
 		and sessionByZombie[player] == nil
-		and getAlive(player) ~= nil
+		and CharacterQuery.getAlive(player) ~= nil
 end
 
 -- Una vuelta del bucle: busca zombies cerca de humanos y prueba agarrarlos.
@@ -329,7 +309,7 @@ local function checkGrabs()
 
 	for _, player in Players:GetPlayers() do
 		if isCandidate(player) then
-			local parts = getAlive(player)
+			local parts = CharacterQuery.getAlive(player)
 			if parts then
 				local rol = InfectionService.getRol(player)
 				if rol == "Zombie" and (cooldownUntil[player] or 0) <= now then
@@ -375,7 +355,7 @@ function GrabService.endRound()
 	-- la conversión cuenta; si no, el agarre a medias se corta sin convertir.
 	local now = workspace:GetServerTimeNow()
 	for _, session in list do
-		if session.endsAt <= now then
+		if GrabRules.isDecided(session.endsAt, now) then
 			finish(session, "Converted")
 		else
 			finish(session, "RoundEnd")
@@ -430,19 +410,29 @@ function GrabService.listSessions(): { SessionInfo }
 	return list
 end
 
+-- ¿Sigue abierto este agarre? (sesión viva, barra sin llenar, víctima Atrapado)
+-- La usan el forcejeo y el rescate, así los dos opinan igual sobre qué agarre está
+-- abierto. Si la barra ya se llenó, la conversión está decidida: el toque llega tarde.
+local function getOpenSession(victim: Player): Session?
+	local session = sessions[victim]
+	if not session or session.finished then
+		return nil
+	end
+	if GrabRules.isDecided(session.endsAt, workspace:GetServerTimeNow()) then
+		return nil
+	end
+	if PlayerStateService.get(victim) ~= "Atrapado" then
+		return nil
+	end
+	return session
+end
+
 -- Un toque de forcejeo de la víctima: atrasa la conversión (nunca libera).
 -- Devuelve true si el toque contó. No cede. Los toques demasiado seguidos
 -- simplemente no cuentan, sin castigo (D-11).
 function GrabService.struggle(victim: Player): boolean
-	local session = sessions[victim]
-	if not session or session.finished then
-		return false
-	end
-	-- Si el tiempo ya venció, la conversión está decidida: el toque llega tarde.
-	if session.endsAt <= workspace:GetServerTimeNow() then
-		return false
-	end
-	if PlayerStateService.get(victim) ~= "Atrapado" then
+	local session = getOpenSession(victim)
+	if not session then
 		return false
 	end
 	local now = os.clock()
@@ -457,6 +447,19 @@ function GrabService.struggle(victim: Player): boolean
 		Config.GRAB_CONVERSION_TIME
 	)
 	setGrabEndsAt(victim, session.endsAt)
+	return true
+end
+
+-- Suelta a la víctima porque un humano la rescató. Devuelve true si el rescate contó.
+-- Solo la llama RescueService (que ya validó al rescatador). Vuelve a revisar sesión y
+-- barra en el último instante. No cede: entre revisar y terminar no corre otro hilo.
+function GrabService.tryRescue(victim: Player): boolean
+	local session = getOpenSession(victim)
+	if not session then
+		return false
+	end
+	-- finish pone al zombie Aturdido y a la víctima Inmune (sin recarga de agarre).
+	finish(session, "Rescued")
 	return true
 end
 

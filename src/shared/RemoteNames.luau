@@ -5,9 +5,11 @@
 -- Agregar un remote = una línea aquí (la constante y su entrada en ALL).
 
 local REQUEST_STRUGGLE = "RequestStruggle"
+local REQUEST_RESCUE = "RequestRescue"
 
 return table.freeze({
 	FOLDER = "Remotes",
 	REQUEST_STRUGGLE = REQUEST_STRUGGLE,
-	ALL = table.freeze({ REQUEST_STRUGGLE }),
+	REQUEST_RESCUE = REQUEST_RESCUE,
+	ALL = table.freeze({ REQUEST_STRUGGLE, REQUEST_RESCUE }),
 })
