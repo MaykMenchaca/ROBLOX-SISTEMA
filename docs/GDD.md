@@ -114,7 +114,7 @@ Borrador: se confirma tras el playtest 2.6. Todo lo decide el servidor; el clien
 | `RESCUE_COINS` | 15 | monedas | Premio al rescatador (se ajusta con la economía, 5.x) |
 
 ## 8. Decisiones abiertas que tocan este documento
-P1 nombre · ~~P2~~ (D-11) · ~~P3~~ (D-12) · ~~P8~~ (D-13) · ~~P9~~ (D-09) · ~~N2~~ (D-10).
+P1 nombre · ~~P4~~ (D-17) · ~~P5~~ (D-18) · ~~P2~~ (D-11) · ~~P3~~ (D-12) · ~~P8~~ (D-13) · ~~P9~~ (D-09) · ~~N2~~ (D-10).
 
 CONCEPTO.md ya se actualizó con D-09 (antes decía "más de 12").
 
@@ -122,3 +122,108 @@ CONCEPTO.md ya se actualizó con D-09 (antes decía "más de 12").
 - Probar el mapa "Ocho con plaza central" como segundo mapa gris.
 - Mostrar quién es el Paciente Cero con un aviso en pantalla al soltarlo.
 - Contador de "conversiones" por jugador desde ya (base de los premios del final).
+
+## 10. Progresión (subfase 4.1; D-17; todos los números son *(propuesta)* hasta el playtest 4.9)
+Se gana jugando y se gasta en habilidades y skins. Sin Robux, cajas, azar ni niveles/XP en el MVP (solo monedas: un sistema menos que programar). El servidor calcula y paga todo.
+
+### Monedas: fuentes
+| Nombre en Config | Valor | Rango | Cuándo se paga |
+|---|---|---|---|
+| `ROUND_COINS` | 10 | 5–20 | Terminar la ronda, si te moviste |
+| `SURVIVE_COINS` | 2 | 1–3 | Cada `SURVIVE_INTERVAL` vivo como humano, si te moviste (máx. 24 en Infección) |
+| `SURVIVE_INTERVAL` | 10 s | 10–30 | Intervalo de supervivencia |
+| `RESCUE_COINS` | 15 | 10–20 | Rescate |
+| `RESCUE_PAID_MAX` | 4 | 3–6 | Rescates pagados por ronda (evita que dos amigos "granjeen") |
+| `INFECT_COINS` | 10 | 5–15 | Convertir a un humano |
+| `INFECT_PAID_MAX` | 6 | 4–10 | Conversiones pagadas por ronda |
+| `HUMAN_WIN_COINS` | 20 | 15–30 | Humano vivo al ganar |
+| `ZOMBIE_WIN_COINS` | 10 | 5–20 | Cada zombie si ganan los zombies |
+| `CROSS_COINS` | 3 | 2–5 | Cada cruce logrado en Estampida |
+| `WELCOME_COINS` | 50 | 25–100 | Una sola vez, al terminar la primera ronda |
+| `GROUP_BONUS` | +10 % | 5–20 % | Miembros del grupo de Roblox (subfase 4.5) |
+
+Meta: unas 45 monedas por ronda promedio (unas 1000 por hora). Se mide en 4.9.
+
+### Sumideros y precios
+| Qué | Nombre en Config | Precio | Rango |
+|---|---|---|---|
+| Empujador inflable | `PRICE_PUSHER` | 300 | 200–400 |
+| Rugido | `PRICE_ROAR` | 300 | 200–400 |
+| Skins (una de cada precio por bando) | `SKIN_PRICES` | 100 / 250 / 500 / 800 | ±30 % |
+
+Primera skin en unas 2 rondas, primera habilidad en unas 6 (15 min), todo (3900) en unas 85 rondas (3.5 h). Comprar pide confirmación, con "Comprar" y "Cancelar" del mismo tamaño.
+
+### 8 skins (solo colores, materiales y piezas simples soldadas; sin assets externos)
+| Bando | Skin | Cómo se hace | Precio |
+|---|---|---|---|
+| Humano | Uniforme | Torso blanco, piernas azul marino | 100 |
+| Humano | Explorador | Beige y verde; sombrero de dos cilindros | 250 |
+| Humano | Astronauta | Blanco metálico; casco de esfera transparente | 500 |
+| Humano | Superhéroe | Rojo y azul; antifaz y capa de piezas planas | 800 |
+| Zombie | Calaverita | Blanco y negro; flores de bolitas de colores | 100 |
+| Zombie | Payaso | Colores vivos; nariz roja y pelo de esferas | 250 |
+| Zombie | Luchador | Máscara y botas de dos colores | 500 |
+| Zombie | Robot | Material metálico; antena de neón | 800 |
+
+Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer el bando. Se equipa 1 skin por bando y ninguna cambia el tamaño de colisión.
+
+### 4 habilidades (1 equipada por bando)
+| Habilidad | Se obtiene | Efecto |
+|---|---|---|
+| Pistola de agua (humano) | Gratis | De lejos: empuja poco y frena al primer zombie que tengas delante |
+| Empujador inflable (humano) | Monedas | De cerca: empuja fuerte a todos los zombies que tengas delante |
+| Salto (zombie) | Gratis | Impulso hacia adelante |
+| Rugido (zombie) | Monedas | Tras un aviso corto, frena a los humanos cercanos |
+
+| Nombre en Config | Valor | Rango |
+|---|---|---|
+| `WATER_RANGE` / `WATER_PUSH` | 30 / 8 studs | 20–40 / 5–12 |
+| `WATER_CONE` | 60° | 40–90 |
+| `WATER_COOLDOWN` | 8 s | 6–12 |
+| `PUSHER_RANGE` / `PUSHER_PUSH` | 8 / 18 studs | 6–10 / 12–24 |
+| `PUSHER_CONE` | 120° | 90–150 |
+| `PUSHER_COOLDOWN` | 12 s | 10–16 |
+| `PUSH_SLOW_MULTIPLIER` / `PUSH_SLOW_TIME` (las dos de arriba) | 0.5× / 1 s | 0.4–0.7 / 0.5–1.5 |
+| `PUSH_PROTECTION_TIME` (el zombie no puede ser empujado otra vez) | 3 s | 2–5 |
+| `LEAP_DISTANCE` / `LEAP_TIME` | 20 studs / 0.5 s | 14–24 / 0.4–0.7 |
+| `LEAP_COOLDOWN` | 10 s | 8–15 |
+| `ROAR_WINDUP` / `ROAR_RADIUS` | 0.5 s / 20 studs | 0.3–1 / 14–24 |
+| `ROAR_SLOW_MULTIPLIER` / `ROAR_SLOW_TIME` | 0.7× / 2 s | 0.6–0.8 / 1–2.5 |
+| `ROAR_COOLDOWN` | 20 s | 15–30 |
+
+**Reglas para no romper el agarre:**
+- Solo durante la ronda (no en la ventaja).
+- Los humanos usan habilidad si están Libres o Inmunes; los zombies, solo Libres.
+- El agua y el empujador no afectan a un zombie Agarrando: al atrapado solo lo salva un rescate.
+- El rugido no afecta a Atrapados ni cambia la barra. El salto no atraviesa paredes y el agarre posterior sigue las reglas normales.
+- El servidor elige los objetivos; no hay empuje a través de paredes.
+
+**Controles:** un solo botón grande de habilidad (unos 90 px) abajo a la derecha, encima del de salto, sin tapar FORCEJEAR ni RESCATAR, con icono y recarga visible. Apunta hacia donde mira el personaje (sin mira). En PC, tecla **Q**; en mando, **R1**.
+
+## 11. Modo Estampida (entra al MVP: D-18; números *(propuesta)* hasta el playtest)
+**Mapa:** el mismo patio (un mapa menos que construir), con una zona segura en cada extremo (`ZonaA`, `ZonaB`) y la franja de juego en medio, sin callejones.
+
+**Reglas**
+1. Los humanos empiezan en `ZonaA`; los zombies (mismo número que D-09), en la franja. Hay `HEAD_START_TIME` para ubicarse.
+2. Suena el silbato, con un cartel y una flecha hacia la otra zona: hay que llegar antes de que acabe el tiempo.
+3. Quien no llegue se convierte (aunque se haya quedado esperando) y pasa a la franja. Quien ya llegó puede salir a rescatar sin perder el cruce, pero pueden agarrarlo.
+4. Agarre, forcejeo, rescate y habilidades funcionan igual que en Infección. Ningún agarre empieza dentro de una zona y los zombies no pueden entrar en ellas.
+5. Si al acabar el tiempo hay agarres abiertos, se espera a que terminen y se dan `CROSS_GRACE_TIME` más para llegar (como máximo `CROSS_MAX_EXTENSION` en total).
+6. Descanso corto y silbato de regreso. Cada cruce tiene menos tiempo.
+7. **Gana el último humano en pie.** Si no queda nadie, ganan los zombies. Si tras el último cruce quedan varios, ganan todos ellos.
+
+| Nombre en Config | Valor | Rango |
+|---|---|---|
+| `STAMPEDE_MIN_PLAYERS` (así empiezan 2 humanos o más) | 3 | 3–5 |
+| `CROSS_TIME` (primer cruce) | 12 s | 10–15 |
+| `CROSS_TIME_STEP` (menos por cruce) | 1 s | 0.5–1.5 |
+| `CROSS_TIME_MIN` | 8 s | 7–10 |
+| `CROSS_REST_TIME` | 5 s | 3–8 |
+| `CROSS_GRACE_TIME` / `CROSS_MAX_EXTENSION` | 4 / 10 s | 3–5 / 6–12 |
+| `STAMPEDE_MAX_CROSSES` (ronda de unos 2 min) | 8 | 6–10 |
+| Franja: largo entre zonas × ancho (layout) | 80 × 100 studs | 70–100 × 60–120 |
+| Fondo de cada zona segura (layout) | 16 studs | 12–24 |
+
+**Elegir el modo:** se alterna (Infección, Estampida, Infección…), sin votación. Con menos de 3 jugadores se juega Infección. El modo se anuncia en el intermedio.
+
+**Para 4.2 (patio):** el layout debe servir a los dos modos: circuito para Infección y dos extremos libres para las zonas.
