@@ -27,6 +27,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Barra, efectos y sonidos del agarre: cada atrapado tiene su barra roja sobre la cabeza (se ve a través de paredes), la barra retrocede y destella al forcejear, chispas al agarrar, "¡ZOMBIE!" al convertir, estrellitas y "¡Mareado!" en el zombie rescatado, "¡LIBRE!" y burbuja azul en el liberado, un aro amarillo marca a quién vas a rescatar, y suenan el agarre, el forcejeo, la conversión y el rescate.
 - Pantalla de premios al final de cada ronda: Héroe (más rescates), Mejor zombie (más conversiones) y Último sobreviviente o Sobrevivientes; los empates se comparten, quien gana ve su tarjeta con borde dorado y, con la pantalla en vertical, las tarjetas se ponen una debajo de otra.
 
+- Habilidades de juguete: pistola de agua y empujador inflable (humanos), salto y rugido (zombies), con recarga y un botón para cambiar la equipada (provisional hasta la tienda).
+
 ### Cambiado
 - En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.
 - Plan por fases v2 ajustado con la investigación: metas en números, herramientas y reglas de la Fase 1, tiempos de ronda, diseño técnico del agarre, monetización inicial y reglas de Roblox.

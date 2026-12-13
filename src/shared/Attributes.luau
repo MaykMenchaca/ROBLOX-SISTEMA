@@ -12,4 +12,7 @@ return table.freeze({
 	ROL = "Rol",
 	STATE = "State",
 	GRAB_ENDS_AT = "GrabEndsAt",
+	HUMAN_SKILL = "HumanSkill",
+	ZOMBIE_SKILL = "ZombieSkill",
+	SKILL_READY_AT = "SkillReadyAt",
 })

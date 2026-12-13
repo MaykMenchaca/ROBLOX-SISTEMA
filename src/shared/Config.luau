@@ -3,6 +3,27 @@
 -- Ojo: este archivo también lo ve el cliente. No pongas nada secreto aquí, y el
 -- servidor nunca confía en un valor de Config que le mande el cliente.
 
+local SkillRules = require(script.Parent.SkillRules)
+
+-- Recargas de las habilidades (segundos). Van aquí arriba para no repetir el número.
+local WATER_COOLDOWN = 8
+local PUSHER_COOLDOWN = 12
+local LEAP_COOLDOWN = 10
+local ROAR_COOLDOWN = 20
+
+-- Catálogo de habilidades. El tipo anotado deja pasarlo a SkillRules con --!strict.
+local function skill(info: SkillRules.SkillInfo): SkillRules.SkillInfo
+	return table.freeze(info)
+end
+
+local SKILLS: { [string]: SkillRules.SkillInfo } = {
+	Water = skill({ side = "Humano", label = "AGUA", cooldown = WATER_COOLDOWN }),
+	Pusher = skill({ side = "Humano", label = "EMPUJE", cooldown = PUSHER_COOLDOWN }),
+	Leap = skill({ side = "Zombie", label = "SALTO", cooldown = LEAP_COOLDOWN }),
+	Roar = skill({ side = "Zombie", label = "RUGIDO", cooldown = ROAR_COOLDOWN }),
+}
+table.freeze(SKILLS)
+
 return table.freeze({
 	GAME_NAME = "El Zombie", -- nombre provisional (decisión P1 pendiente)
 
@@ -59,4 +80,36 @@ return table.freeze({
 	-- Premios (3.6)
 	AWARDS_MIN_SCORE = 1, -- mínimo para ganar Héroe o Mejor zombie (rescates o conversiones)
 	AWARDS_MAX_NAMES = 2, -- nombres visibles en una tarjeta antes del "+N" (nombres)
+
+	-- Habilidades (4.8; GDD 10, propuesta hasta 4.9)
+	WATER_RANGE = 30, -- alcance del chorro de agua (studs)
+	WATER_PUSH = 8, -- distancia que empuja el agua (studs)
+	WATER_CONE = 60, -- apertura del cono del agua (grados)
+	WATER_COOLDOWN = WATER_COOLDOWN, -- recarga del agua (segundos)
+	PUSHER_RANGE = 8, -- alcance del empujador (studs)
+	PUSHER_PUSH = 18, -- distancia que empuja el empujador (studs)
+	PUSHER_CONE = 120, -- apertura del cono del empujador (grados)
+	PUSHER_COOLDOWN = PUSHER_COOLDOWN, -- recarga del empujador (segundos)
+	PUSH_SLOW_MULTIPLIER = 0.5, -- velocidad del zombie tras ser empujado (×)
+	PUSH_SLOW_TIME = 1, -- duración del freno tras el empuje (segundos)
+	PUSH_PROTECTION_TIME = 3, -- tiempo sin poder volver a ser empujado (segundos)
+	PUSH_TIME = 0.25, -- duración del empuje (segundos, propuesta)
+	PUSH_MAX_FORCE = 100000, -- fuerza máxima del empuje (fuerza de LinearVelocity, propuesta)
+	LEAP_DISTANCE = 20, -- distancia del salto del zombie (studs)
+	LEAP_TIME = 0.5, -- duración del salto (segundos)
+	LEAP_COOLDOWN = LEAP_COOLDOWN, -- recarga del salto (segundos)
+	ROAR_WINDUP = 0.5, -- aviso antes del rugido (segundos)
+	ROAR_RADIUS = 20, -- radio del rugido (studs)
+	ROAR_SLOW_MULTIPLIER = 0.7, -- velocidad de los humanos frenados por el rugido (×)
+	ROAR_SLOW_TIME = 2, -- duración del freno del rugido (segundos)
+	ROAR_COOLDOWN = ROAR_COOLDOWN, -- recarga del rugido (segundos)
+	SKILL_MAX_PER_SECOND = 4, -- tope de peticiones de usar habilidad (mensajes/segundo)
+	SKILL_EQUIP_MAX_PER_SECOND = 2, -- tope de peticiones de cambiar habilidad (mensajes/segundo)
+	SKILL_ID_MAX_LENGTH = 32, -- largo máximo del nombre de habilidad que manda el cliente (caracteres)
+	SKILLS = SKILLS,
+	-- Habilidades de cada bando; la primera es la equipada por defecto.
+	SKILL_ORDER = table.freeze({
+		Humano = table.freeze({ "Water", "Pusher" }),
+		Zombie = table.freeze({ "Leap", "Roar" }),
+	}),
 })

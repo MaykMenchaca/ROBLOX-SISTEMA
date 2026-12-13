@@ -4,6 +4,7 @@
 local AwardRules = require(script.Parent.AwardRules)
 local GrabRules = require(script.Parent.GrabRules)
 local PlayerStateRules = require(script.Parent.PlayerStateRules)
+local SkillRules = require(script.Parent.SkillRules)
 
 export type Phase = "Lobby" | "Intermission" | "HeadStart" | "Round" | "Results"
 export type Rol = "Humano" | "Zombie"
@@ -13,5 +14,7 @@ export type MovementBase = "Humano" | "PacienteCero" | "Convertido"
 export type GrabEndReason = GrabRules.GrabEndReason
 export type AwardCard = AwardRules.AwardCard
 export type RoundAwards = AwardRules.RoundAwards
+export type SkillId = SkillRules.SkillId
+export type SkillResult = SkillRules.SkillResult
 
 return {}
