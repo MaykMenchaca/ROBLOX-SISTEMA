@@ -15,4 +15,8 @@ return table.freeze({
 	HUMAN_SKILL = "HumanSkill",
 	ZOMBIE_SKILL = "ZombieSkill",
 	SKILL_READY_AT = "SkillReadyAt",
+	MODE = "Mode",
+	CROSS_NUMBER = "CrossNumber",
+	CROSS_TARGET = "CrossTarget",
+	CROSS_TARGET_POSITION = "CrossTargetPosition",
 })

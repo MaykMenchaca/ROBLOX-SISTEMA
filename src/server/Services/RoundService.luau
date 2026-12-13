@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
+local StampedeRules = require(ReplicatedStorage.Shared.StampedeRules)
 local Types = require(ReplicatedStorage.Shared.Types)
 local GrabService = require(script.Parent.GrabService)
 local InfectionService = require(script.Parent.InfectionService)
@@ -17,6 +18,7 @@ local MapService = require(script.Parent.MapService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local RoundStatsService = require(script.Parent.RoundStatsService)
+local StampedeService = require(script.Parent.StampedeService)
 
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
@@ -32,6 +34,17 @@ local currentPhase: Types.Phase = "Lobby"
 local participants: { [Player]: true } = {}
 -- Solo pruebas en Studio: este jugador empieza siempre como zombie (lo pone DevCommands).
 local forcedZombie: Player? = nil
+-- Modo de juego: el de la ronda actual, el de la última que empezó y el fijado en Studio.
+local currentMode: Types.Mode = "Infection"
+local lastMode: Types.Mode? = nil
+local forcedMode: Types.Mode? = nil
+local stampedeDone = false -- true cuando ya se jugaron todos los cruces
+
+-- Único lugar que cambia el modo (variable y atributo visible).
+local function setMode(mode: Types.Mode)
+	currentMode = mode
+	ReplicatedStorage:SetAttribute(Attributes.MODE, mode)
+end
 
 -- Único lugar que cambia la fase (variable y atributo visible).
 local function setPhase(phase: Types.Phase)
@@ -76,6 +89,7 @@ local function cleanupRound()
 	-- Primero los agarres: si el State se resetea con una sesión viva, la red de
 	-- seguridad de GrabService convertiría a la víctima.
 	GrabService.endRound()
+	StampedeService.endRound()
 	InfectionService.endRound()
 	RoundStatsService.reset()
 	PlayerStateService.resetAll()
@@ -113,6 +127,17 @@ end
 -- Un ciclo completo: espera, intermedio, ventaja, ronda y resultados.
 local function runCycle()
 	waitForPlayers()
+	-- El modo se elige antes del intermedio para que el cliente lo pueda anunciar.
+	local mode = StampedeRules.pickMode(
+		lastMode,
+		updatePlayerCount(),
+		Config.STAMPEDE_MIN_PLAYERS,
+		forcedMode
+	)
+	if mode == "Stampede" and not StampedeService.isAvailable() then
+		mode = "Infection"
+	end
+	setMode(mode)
 	local enough = countdown("Intermission", Config.INTERMISSION_TIME, function()
 		return updatePlayerCount() < Config.MIN_PLAYERS
 	end)
@@ -128,6 +153,12 @@ local function runCycle()
 	for _, player in list do
 		participants[player] = true
 	end
+	-- Pudo irse gente durante el intermedio.
+	if currentMode == "Stampede" and #list < Config.STAMPEDE_MIN_PLAYERS then
+		setMode("Infection")
+	end
+	lastMode = currentMode
+	stampedeDone = false
 
 	local zombieCount = RoundRules.countInitialZombies(#list, Config.INITIAL_ZOMBIE_STEPS)
 	local zombies = RoundRules.pickZombies(list, zombieCount, function(a: number, b: number): number
@@ -142,10 +173,18 @@ local function runCycle()
 	PlayerStateService.resetAll()
 	MovementService.clearAll()
 
-	-- Los humanos van al mapa; el Paciente Cero se queda en el lobby.
-	for _, player in list do
-		if InfectionService.getRol(player) == "Humano" then
-			MapService.teleportToMap(player)
+	-- En Estampida coloca StampedeService a todos; si no puede, se juega Infección.
+	if currentMode == "Stampede" and not StampedeService.startRound(list) then
+		warn("[RoundService] La Estampida no pudo empezar: se juega Infección.")
+		setMode("Infection")
+		lastMode = currentMode
+	end
+	if currentMode == "Infection" then
+		-- Los humanos van al mapa; el Paciente Cero se queda en el lobby.
+		for _, player in list do
+			if InfectionService.getRol(player) == "Humano" then
+				MapService.teleportToMap(player)
+			end
 		end
 	end
 
@@ -153,7 +192,12 @@ local function runCycle()
 	local function check(timeLeft: number): boolean
 		local humans, zombiesLeft = InfectionService.getCounts()
 		ReplicatedStorage:SetAttribute(Attributes.HUMANS_LEFT, humans)
-		winner = RoundRules.getWinner(humans, zombiesLeft, timeLeft)
+		-- En Estampida no gana nadie por reloj: manda si ya se jugaron los cruces.
+		if currentMode == "Stampede" then
+			winner = StampedeRules.getWinner(humans, zombiesLeft, stampedeDone)
+		else
+			winner = RoundRules.getWinner(humans, zombiesLeft, timeLeft)
+		end
 		return winner ~= nil
 	end
 
@@ -162,28 +206,45 @@ local function runCycle()
 			return check(Config.ROUND_TIME)
 		end)
 	then
-		-- Se calcula una vez; cada zombie colocado se suma para que no caigan juntos.
-		local avoid = humanPositions()
-		for _, player in list do
-			if InfectionService.getRol(player) == "Zombie" then
-				if MapService.teleportToMap(player, avoid) then
-					local root = player.Character
-						and player.Character:FindFirstChild("HumanoidRootPart")
-					if root and root:IsA("BasePart") then
-						table.insert(avoid, root.Position)
+		if currentMode == "Stampede" then
+			-- Los cruces (y sus agarres) los lleva StampedeService; aquí solo se le
+			-- presta la cuenta atrás y el chequeo de ganador.
+			stampedeDone = StampedeService.runCrosses({
+				countdown = function(seconds: number, isOver: () -> boolean): boolean
+					return countdown("Round", seconds, function()
+						return isOver()
+					end)
+				end,
+				isOver = function(): boolean
+					return check(0)
+				end,
+			})
+			check(0)
+		else
+			-- Se calcula una vez; cada zombie colocado se suma para que no caigan juntos.
+			local avoid = humanPositions()
+			for _, player in list do
+				if InfectionService.getRol(player) == "Zombie" then
+					if MapService.teleportToMap(player, avoid) then
+						local root = player.Character
+							and player.Character:FindFirstChild("HumanoidRootPart")
+						if root and root:IsA("BasePart") then
+							table.insert(avoid, root.Position)
+						end
 					end
 				end
 			end
-		end
-		GrabService.enable()
-		if countdown("Round", Config.ROUND_TIME, check) then
-			check(0)
+			GrabService.enable()
+			if countdown("Round", Config.ROUND_TIME, check) then
+				check(0)
+			end
 		end
 	end
 
 	-- Se cierran los agarres YA (sin esperas desde el último check). endRound convierte
 	-- a las víctimas cuyo tiempo ya venció y corta sin convertir los agarres a medias.
 	GrabService.endRound()
+	StampedeService.endRound()
 	-- Se vuelve a contar: si esas conversiones dejaron 0 humanos, ganan los zombies.
 	local humansLeft = InfectionService.getCounts()
 	if humansLeft == 0 then
@@ -223,7 +284,9 @@ local function onCharacterAdded(player: Player, character: Model)
 		return
 	end
 	local rol = InfectionService.getRol(player)
-	if currentPhase == "Round" then
+	if currentMode == "Stampede" and (currentPhase == "HeadStart" or currentPhase == "Round") then
+		StampedeService.respawn(player)
+	elseif currentPhase == "Round" then
 		-- El zombie reaparece lejos de los humanos; el humano, al azar.
 		local avoid: { Vector3 }? = nil
 		if rol == "Zombie" then
@@ -257,6 +320,16 @@ function RoundService.setForcedZombie(player: Player?): boolean
 	return true
 end
 
+-- Solo pruebas en Studio: fija (o quita con nil) el modo de las próximas rondas.
+-- En el juego publicado no hace nada y devuelve false.
+function RoundService.setForcedMode(mode: Types.Mode?): boolean
+	if not RunService:IsStudio() then
+		return false
+	end
+	forcedMode = mode
+	return true
+end
+
 function RoundService.OnPlayerRemoving(player: Player)
 	participants[player] = nil
 	if forcedZombie == player then
@@ -271,6 +344,7 @@ end
 
 function RoundService.Init()
 	setPhase("Lobby")
+	setMode("Infection")
 	ReplicatedStorage:SetAttribute(Attributes.TIME_LEFT, 0)
 	ReplicatedStorage:SetAttribute(Attributes.PLAYER_COUNT, 0)
 	ReplicatedStorage:SetAttribute(Attributes.HUMANS_LEFT, 0)

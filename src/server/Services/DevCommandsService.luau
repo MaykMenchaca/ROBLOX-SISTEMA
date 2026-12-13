@@ -41,6 +41,7 @@ local HELP = table.concat({
 	"stats  (rescates y conversiones de la ronda)",
 	"zombie <jugador>  (siempre entre los zombies iniciales)",
 	"zombie off  (vuelve al sorteo normal)",
+	"mode stampede|infection|off  (fija el modo de la próxima ronda)",
 	`El id "{RESERVED_ID}" es de PlayerStateService: no se puede usar en mod, freeze ni unmod.`,
 }, "\n")
 
@@ -123,6 +124,18 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 	if command == "zombie" and (a == nil or a == "off") then
 		RoundService.setForcedZombie(nil)
 		return "zombie fijo: apagado (sorteo normal)"
+	end
+
+	if command == "mode" then
+		if a == "off" then
+			RoundService.setForcedMode(nil)
+			return "modo fijo: apagado (se alterna)"
+		end
+		if a ~= "stampede" and a ~= "infection" then
+			return HELP
+		end
+		RoundService.setForcedMode(if a == "stampede" then "Stampede" else "Infection")
+		return `modo fijo: {a} desde la próxima ronda (Estampida necesita 3 jugadores y zonas)`
 	end
 
 	local player = findPlayer(a)

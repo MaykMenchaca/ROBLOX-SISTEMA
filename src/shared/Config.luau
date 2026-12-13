@@ -112,4 +112,18 @@ return table.freeze({
 		Humano = table.freeze({ "Water", "Pusher" }),
 		Zombie = table.freeze({ "Leap", "Roar" }),
 	}),
+
+	-- Modo Estampida (5.2; GDD 11, propuesta hasta el playtest)
+	STAMPEDE_MIN_PLAYERS = 3, -- jugadores mínimos para jugar Estampida (jugadores)
+	CROSS_TIME = 12, -- duración del primer cruce (segundos)
+	CROSS_TIME_STEP = 1, -- cuánto se acorta cada cruce siguiente (segundos)
+	CROSS_TIME_MIN = 8, -- duración mínima de un cruce (segundos)
+	CROSS_REST_TIME = 5, -- descanso entre cruces (segundos)
+	CROSS_GRACE_TIME = 4, -- prórroga después de que terminan los agarres (segundos)
+	CROSS_MAX_EXTENSION = 10, -- tope total de la prórroga (segundos)
+	STAMPEDE_MAX_CROSSES = 8, -- cruces máximos por ronda (cruces)
+	STAMPEDE_GUARD_INTERVAL = 0.2, -- cada cuánto se saca a los zombies de las zonas (segundos, propuesta)
+	ZONE_PUSH_MARGIN = 2, -- a qué distancia del borde queda el zombie expulsado (studs, propuesta)
+	ZONE_SPAWN_INSET = 3, -- distancia mínima al borde al aparecer en una zona (studs, propuesta)
+	CROSS_BANNER_TIME = 2, -- tiempo que se ve el cartel del cruce (segundos, propuesta)
 })

@@ -12,6 +12,8 @@ local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
 
 local MovementRules = require(ReplicatedStorage.Shared.MovementRules)
 
+local HudText = require(ReplicatedStorage.Shared.HudText)
+
 local GrabRules = require(ReplicatedStorage.Shared.GrabRules)
 
 local GrabFxRules = require(ReplicatedStorage.Shared.GrabFxRules)
@@ -21,6 +23,8 @@ local Sounds = require(ReplicatedStorage.Shared.Sounds)
 local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
 
 local SkillRules = require(ReplicatedStorage.Shared.SkillRules)
+
+local StampedeRules = require(ReplicatedStorage.Shared.StampedeRules)
 
 local SelfTests = {}
 
@@ -287,7 +291,7 @@ function SelfTests.run(): (number, number)
 	check("isStruggle sin actual", not GrabFxRules.isStruggle(3, nil))
 	check("isStruggle margen", not GrabFxRules.isStruggle(3, 3 + 1e-7))
 	-- Sonidos: las 4 entradas existen y tienen forma válida
-	for _, name in { "Grab", "Struggle", "Convert", "Rescue" } do
+	for _, name in { "Grab", "Struggle", "Convert", "Rescue", "Whistle" } do
 		local info = (Sounds :: any)[name]
 		check(
 			`Sounds {name}`,
@@ -691,6 +695,218 @@ function SelfTests.run(): (number, number)
 		"pushVelocity sin duración",
 		SkillRules.pushVelocity(8, 0, Vector3.new(1, 0, 0)) == Vector3.zero
 	)
+
+	-- Estampida (5.2)
+	for _, case in { { 1, 12 }, { 2, 11 }, { 5, 8 }, { 8, 8 }, { 100, 8 } } do
+		check(`crossTime {case[1]}`, StampedeRules.crossTime(case[1], 12, 1, 8) == case[2])
+	end
+
+	check("targetZone 1", StampedeRules.targetZone(1) == "ZonaB")
+	check("targetZone 2", StampedeRules.targetZone(2) == "ZonaA")
+	check("targetZone 7", StampedeRules.targetZone(7) == "ZonaB")
+
+	local zoneSize = Vector3.new(16, 12, 100)
+	local zoneA: StampedeRules.Zone = { cframe = CFrame.new(252, 7, 0), size = zoneSize }
+	local zoneB: StampedeRules.Zone = { cframe = CFrame.new(348, 7, 0), size = zoneSize }
+	local turned: StampedeRules.Zone =
+		{ cframe = CFrame.Angles(0, math.rad(90), 0), size = zoneSize }
+
+	local function checkInside(
+		label: string,
+		zone: StampedeRules.Zone,
+		position: Vector3,
+		want: boolean
+	)
+		check(`isInside {label} {position}`, StampedeRules.isInside(zone, position) == want)
+	end
+	checkInside("A", zoneA, Vector3.new(252, 4, 0), true)
+	checkInside("A borde", zoneA, Vector3.new(260, 4, 0), true)
+	checkInside("A", zoneA, Vector3.new(261, 4, 0), false)
+	checkInside("A", zoneA, Vector3.new(252, 4, 51), false)
+	checkInside("A altura", zoneA, Vector3.new(252, 40, 0), true)
+	checkInside("girada", turned, Vector3.new(40, 0, 0), true)
+	checkInside("girada", turned, Vector3.new(0, 0, 40), false)
+
+	local function samePoint(a: Vector3?, b: Vector3): boolean
+		return a ~= nil and (a - b).Magnitude < 1e-6
+	end
+	local towards = Vector3.new(300, 4, 0)
+	check(
+		"pushOut zona A",
+		samePoint(
+			StampedeRules.pushOut(zoneA, Vector3.new(255, 4, 10), towards, 2),
+			Vector3.new(262, 4, 10)
+		)
+	)
+	check(
+		"pushOut zona B",
+		samePoint(
+			StampedeRules.pushOut(zoneB, Vector3.new(345, 4, -5), towards, 2),
+			Vector3.new(338, 4, -5)
+		)
+	)
+	check(
+		"pushOut fuera es nil",
+		StampedeRules.pushOut(zoneA, Vector3.new(270, 4, 0), towards, 2) == nil
+	)
+	-- Si `towards` es el centro de la zona no hay lado preferido: igual debe salir.
+	check(
+		"pushOut hacia el centro",
+		samePoint(
+			StampedeRules.pushOut(zoneA, Vector3.new(255, 4, 10), Vector3.new(252, 4, 0), 2),
+			Vector3.new(262, 4, 10)
+		)
+	)
+
+	local function pushedIn(zone: StampedeRules.Zone, position: Vector3, margin: number): Vector3?
+		return StampedeRules.pushIn(zone, position, margin)
+	end
+	check("pushIn dentro es nil", pushedIn(zoneA, Vector3.new(255, 4, 10), 2) == nil)
+	check("pushIn borde es nil", pushedIn(zoneA, Vector3.new(260, 4, 0), 2) == nil)
+	check(
+		"pushIn un lado",
+		samePoint(pushedIn(zoneA, Vector3.new(270, 4, 10), 2), Vector3.new(258, 4, 10))
+	)
+	check(
+		"pushIn esquina",
+		samePoint(pushedIn(zoneA, Vector3.new(230, 4, 70), 2), Vector3.new(246, 4, 48))
+	)
+	check(
+		"pushIn girada",
+		samePoint(pushedIn(turned, Vector3.new(0, 0, 40), 2), Vector3.new(0, 0, 6))
+	)
+	check(
+		"pushIn margen enorme",
+		samePoint(pushedIn(zoneA, Vector3.new(270, 4, 10), 20), Vector3.new(252, 4, 10))
+	)
+
+	local lowest = StampedeRules.randomPointIn(zoneA, 3, 3, function(a: number, _: number): number
+		return a
+	end)
+	check("randomPointIn mínimo", samePoint(lowest, Vector3.new(247, 4, -47)))
+	local highest = StampedeRules.randomPointIn(zoneA, 3, 3, function(_: number, b: number): number
+		return b
+	end)
+	check("randomPointIn máximo", samePoint(highest, Vector3.new(257, 4, 47)))
+
+	-- Prórroga: ahora, fin del tiempo, agarres abiertos, último con agarres; 4 s y tope 10 s.
+	local function checkEnd(now: number, open: number, lastOpen: number?, want: boolean)
+		check(
+			`shouldEndCross {now} {open} {lastOpen}`,
+			StampedeRules.shouldEndCross(now, 10, open, lastOpen, 4, 10) == want
+		)
+	end
+	checkEnd(10, 0, nil, true)
+	checkEnd(10, 1, 10, false)
+	checkEnd(13, 0, 12, false)
+	checkEnd(16, 0, 12, true)
+	checkEnd(20, 1, 20, true)
+	checkEnd(19.9, 1, 19.9, false)
+
+	local function checkWinner(humans: number, zombies: number, done: boolean, want: string?)
+		check(
+			`getWinner {humans} {zombies} {done}`,
+			StampedeRules.getWinner(humans, zombies, done) == want
+		)
+	end
+	checkWinner(0, 1, false, "Zombies")
+	checkWinner(2, 0, false, "Humanos")
+	checkWinner(1, 1, false, "Humanos")
+	checkWinner(2, 1, false, nil)
+	checkWinner(2, 1, true, "Humanos")
+	checkWinner(0, 1, true, "Zombies")
+
+	-- Elegir el modo: modo anterior, jugadores, mínimo y modo forzado.
+	local function checkMode(
+		previous: StampedeRules.Mode?,
+		players: number,
+		forced: StampedeRules.Mode?,
+		want: StampedeRules.Mode
+	)
+		check(
+			`pickMode {previous} {players} {forced}`,
+			StampedeRules.pickMode(previous, players, 3, forced) == want
+		)
+	end
+	checkMode(nil, 3, nil, "Infection")
+	checkMode("Infection", 3, nil, "Stampede")
+	checkMode("Stampede", 5, nil, "Infection")
+	checkMode("Infection", 2, nil, "Infection")
+	checkMode(nil, 5, "Stampede", "Stampede")
+	checkMode("Stampede", 5, "Stampede", "Stampede")
+	checkMode("Infection", 5, "Infection", "Infection")
+	checkMode(nil, 2, "Stampede", "Infection")
+
+	-- Textos del HUD (5.2). `over` cambia solo lo que cada caso necesita.
+	local function hud(over: { [string]: any }): string
+		local state: { [string]: any } = {
+			phase = "Round",
+			timeLeft = 0,
+			playerCount = 3,
+			minPlayers = 2,
+			humansLeft = 3,
+			winner = "",
+			lastSurvivor = "",
+			mode = "Stampede",
+			crossNumber = 0,
+			maxCrosses = 8,
+			crossTarget = "",
+		}
+		for key, value in over do
+			state[key] = value
+		end
+		return HudText.build((state :: any) :: HudText.HudState)
+	end
+
+	local function checkHud(name: string, over: { [string]: any }, want: string)
+		check(`hud {name}`, hud(over) == want)
+	end
+	checkHud("lobby sin modo", { phase = "Lobby", playerCount = 1 }, "Esperando jugadores (1/2)")
+	checkHud(
+		"intermedio Estampida",
+		{ phase = "Intermission", timeLeft = 10 },
+		"Modo Estampida · Empieza en 10"
+	)
+	checkHud(
+		"intermedio Infección",
+		{ phase = "Intermission", timeLeft = 10, mode = "Infection" },
+		"Modo Infección · Empieza en 10"
+	)
+	checkHud(
+		"intermedio sin modo",
+		{ phase = "Intermission", timeLeft = 10, mode = "" },
+		"Empieza en 10"
+	)
+	checkHud(
+		"ventaja Estampida",
+		{ phase = "HeadStart", timeLeft = 7 },
+		"Estampida: el silbato suena en 7"
+	)
+	checkHud(
+		"ventaja Infección",
+		{ phase = "HeadStart", timeLeft = 7, mode = "Infection" },
+		"¡Corre! Los zombies salen en 7"
+	)
+	checkHud(
+		"cruce",
+		{ crossNumber = 2, crossTarget = "ZonaA", timeLeft = 11 },
+		"Cruce 2/8 · ¡A la zona AZUL! 0:11 · Humanos 3"
+	)
+	checkHud("descanso", { timeLeft = 5 }, "Descanso 5 · Humanos 3")
+	checkHud("ronda Infección", { timeLeft = 100, mode = "Infection" }, "Tiempo 1:40 · Humanos 3")
+	checkHud(
+		"último en pie",
+		{ phase = "Results", winner = "Humanos", humansLeft = 1, lastSurvivor = "Ana" },
+		"¡Ana gana: último en pie!"
+	)
+	checkHud(
+		"ganan varios humanos",
+		{ phase = "Results", winner = "Humanos", humansLeft = 3 },
+		"¡Ganan los humanos! Sobrevivientes: 3"
+	)
+	check("zoneLabel ZonaA", HudText.zoneLabel("ZonaA") == "AZUL")
+	check("zoneLabel ZonaB", HudText.zoneLabel("ZonaB") == "NARANJA")
+	check("zoneLabel vacío", HudText.zoneLabel("") == "")
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)

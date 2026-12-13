@@ -50,6 +50,8 @@ local sessionByZombie: { [Player]: Session } = {} -- por zombie
 local cooldownUntil: { [Player]: number } = {} -- os.clock() hasta el que no puede volver a agarrar
 local active = false -- ¿se permiten agarres nuevos? (solo durante la fase de juego)
 local loopThread: thread? = nil -- hilo del bucle que busca agarres
+-- ¿Está la posición en un lugar seguro? (nil = no hay lugares seguros)
+local safeArea: ((position: Vector3) -> boolean)? = nil
 
 local GrabService = {}
 
@@ -225,6 +227,11 @@ function GrabService.tryStart(zombie: Player, human: Player): boolean
 	if (zombieParts.root.Position - humanParts.root.Position).Magnitude > Config.GRAB_DISTANCE then
 		return false
 	end
+	-- Estampida (GDD 11, regla 4): ningún agarre empieza en una zona segura,
+	-- ni con el zombie dentro ni con el humano dentro.
+	if safeArea and (safeArea(zombieParts.root.Position) or safeArea(humanParts.root.Position)) then
+		return false
+	end
 	-- Nada de agarrar a través de paredes: un rayo del zombie al humano que ignora a
 	-- los dos personajes; si choca con una pared sólida, hay un obstáculo en medio.
 	if
@@ -315,7 +322,9 @@ local function checkGrabs()
 	for _, player in Players:GetPlayers() do
 		if isCandidate(player) then
 			local parts = CharacterQuery.getAlive(player)
-			if parts then
+			-- Quien está en una zona segura no entra al reparto: si entrara, haría de
+			-- escudo (el zombie lo elegiría y no probaría con nadie más).
+			if parts and not (safeArea and safeArea(parts.root.Position)) then
 				local rol = InfectionService.getRol(player)
 				if rol == "Zombie" and (cooldownUntil[player] or 0) <= now then
 					table.insert(zombiePlayers, player)
@@ -342,6 +351,12 @@ local function checkGrabs()
 		-- tryStart vuelve a revisar todo; aquí solo se le pasan los jugadores.
 		GrabService.tryStart(zombiePlayers[pair.zombieId], humanPlayers[pair.humanId])
 	end
+end
+
+-- Define dónde no pueden empezar agarres (nil = en ningún lado hay protección).
+-- La pone y la quita StampedeService; endRound no la borra.
+function GrabService.setSafeArea(isSafe: ((position: Vector3) -> boolean)?)
+	safeArea = isSafe
 end
 
 -- Termina todos los agarres y apaga el bucle. Se puede llamar dos veces sin problema.
