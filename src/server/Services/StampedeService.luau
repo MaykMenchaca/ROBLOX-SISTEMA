@@ -177,6 +177,12 @@ local function resolveCross(targetName: StampedeRules.ZoneName, target: Stampede
 	for _, player in failed do
 		placeZombie(player, humanPositions)
 	end
+	-- Los humanos que sí llegaron cobran el cruce.
+	for _, player in InfectionService.getHumans() do
+		if arrived[player] then
+			RoundStatsService.recordCross(player)
+		end
+	end
 	home = targetName
 end
 
