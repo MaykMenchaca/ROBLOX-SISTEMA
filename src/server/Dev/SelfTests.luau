@@ -34,6 +34,8 @@ local ShopRules = require(ReplicatedStorage.Shared.ShopRules)
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
+local SkinLooks = require(script.Parent.Parent.SkinLooks)
+
 local SelfTests = {}
 
 function SelfTests.run(): (number, number)
@@ -1254,6 +1256,66 @@ function SelfTests.run(): (number, number)
 			and Config.SKILL_ORDER.Humano[1] == "Water"
 			and Config.SKILL_ORDER.Zombie[1] == "Leap"
 	)
+
+	-- Skins (4.7)
+	local regionCases: { { name: string, want: string? } } = {
+		{ name = "Head", want = "Head" },
+		{ name = "UpperTorso", want = "Torso" },
+		{ name = "Torso", want = "Torso" },
+		{ name = "LeftHand", want = "Hands" },
+		{ name = "RightLowerArm", want = "Arms" },
+		{ name = "Left Arm", want = "Arms" },
+		{ name = "LeftFoot", want = "Legs" },
+		{ name = "Right Leg", want = "Legs" },
+		{ name = "HumanoidRootPart", want = nil },
+	}
+	for _, case in regionCases do
+		check(`skins: regionOf {case.name}`, SkinLooks.regionOf(case.name) == case.want)
+	end
+
+	local looksMatch = true
+	local skinCount = 0
+	for id, info in Config.SHOP_ITEMS do
+		if info.kind == "Skin" then
+			skinCount += 1
+			if SkinLooks.LOOKS[id] == nil then
+				looksMatch = false
+			end
+		end
+	end
+	local looksCount = 0
+	for _ in SkinLooks.LOOKS do
+		looksCount += 1
+	end
+	check("skins: un aspecto por cada skin del catálogo", looksMatch and looksCount == skinCount)
+
+	local zombiesGreen = true
+	for id, info in Config.SHOP_ITEMS do
+		if info.kind == "Skin" and info.side == "Zombie" then
+			local skinLook = SkinLooks.LOOKS[id]
+			local hands = skinLook and skinLook.colors.Hands
+			local head = skinLook and skinLook.colors.Head
+			if hands ~= SkinLooks.ZOMBIE_GREEN and head ~= SkinLooks.ZOMBIE_GREEN then
+				zombiesGreen = false
+			end
+		end
+	end
+	check("skins: los zombies conservan algo verde", zombiesGreen)
+
+	local partsOk = true
+	for _, skinLookItem in SkinLooks.LOOKS do
+		for _, part in skinLookItem.parts do
+			local size = part.size
+			if size.X > 3 or size.Y > 3 or size.Z > 3 then
+				partsOk = false
+			end
+			local t = part.transparency
+			if t ~= nil and (t < 0 or t > 1) then
+				partsOk = false
+			end
+		end
+	end
+	check("skins: piezas pequeñas y transparencia válida", partsOk)
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
