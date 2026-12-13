@@ -77,6 +77,11 @@ function RoundStatsService.recordCross(player: Player)
 	end
 end
 
+-- El servidor teletransportó al jugador: se olvida su última posición.
+function RoundStatsService.forgetPosition(player: Player)
+	RewardService.forgetPosition(player)
+end
+
 -- Cierra la cuenta, calcula los premios, los envía a todos y los devuelve.
 function RoundStatsService.finishRound(
 	winner: Types.Winner,

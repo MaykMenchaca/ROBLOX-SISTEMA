@@ -66,6 +66,7 @@ end
 -- Lleva al zombie a la franja: un Spawn fuera de las zonas y lejos de los humanos.
 local function placeZombie(player: Player, humanPositions: { Vector3 })
 	MapService.teleportToMap(player, humanPositions, StampedeService.isInAnyZone)
+	RoundStatsService.forgetPosition(player) -- el teletransporte no es "moverse"
 end
 
 -- Saca de las zonas a los zombies, hacia la franja y sin cambiar su orientación.

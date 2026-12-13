@@ -28,6 +28,7 @@ local moved: { [Player]: number } = {} -- studs recorridos en toda la ronda
 local intervalMoved: { [Player]: number } = {} -- studs desde el último pago por sobrevivir
 local lastPosition: { [Player]: Vector3 } = {}
 local surviveClock = 0
+local roundTime = 0 -- segundos de fase Round, contados en sampleTick
 local sampleThread: thread? = nil
 
 -- Estado del jugador (dura mientras está en el servidor).
@@ -60,6 +61,9 @@ end
 local function sampleTick()
 	local inRound = ReplicatedStorage:GetAttribute(Attributes.PHASE) == "Round"
 	local payNow = false
+	if inRound then
+		roundTime += Config.REWARD_SAMPLE_INTERVAL
+	end
 	-- En Estampida no se paga por sobrevivir: ahí se paga cada cruce logrado.
 	if inRound and ReplicatedStorage:GetAttribute(Attributes.MODE) ~= "Stampede" then
 		surviveClock += Config.REWARD_SAMPLE_INTERVAL
@@ -131,6 +135,7 @@ function RewardService.reset()
 	intervalMoved = {}
 	lastPosition = {}
 	surviveClock = 0
+	roundTime = 0
 end
 
 function RewardService.startRound(list: { Player })
@@ -178,6 +183,11 @@ function RewardService.onCross(player: Player)
 	pay(player, Config.CROSS_COINS, "Cruce")
 end
 
+-- Tras un teletransporte del servidor: ese salto no debe contar como "se movió".
+function RewardService.forgetPosition(player: Player)
+	lastPosition[player] = nil
+end
+
 -- Pagos del final de la ronda. Hay que llamarlo mientras los jugadores aún tienen su rol.
 function RewardService.finishRound(winner: string, survivors: { Player })
 	if not active then
@@ -185,6 +195,8 @@ function RewardService.finishRound(winner: string, survivors: { Player })
 	end
 	-- Primero se corta el muestreo, para que no pague nada en medio del cierre.
 	stopSampling()
+	-- Una ronda muy corta (ganada por abandono) no paga ronda ni victoria, para que no se farmee.
+	local longEnough = roundTime >= Config.MIN_PAID_ROUND_TIME
 
 	for player in participants do
 		if player.Parent ~= Players then
@@ -200,10 +212,12 @@ function RewardService.finishRound(winner: string, survivors: { Player })
 			humanWinCoins = Config.HUMAN_WIN_COINS,
 			zombieWinCoins = Config.ZOMBIE_WIN_COINS,
 		})
-		pay(player, payout.round, "Ronda")
-		pay(player, payout.win, "Victoria")
-		if payout.win > 0 then
-			DataService.increment(player, "RoundsWon")
+		if longEnough then
+			pay(player, payout.round, "Ronda")
+			pay(player, payout.win, "Victoria")
+			if payout.win > 0 then
+				DataService.increment(player, "RoundsWon")
+			end
 		end
 		-- El bono se calcula sobre lo ganado en la ronda; la bienvenida va después y no cuenta.
 		pay(

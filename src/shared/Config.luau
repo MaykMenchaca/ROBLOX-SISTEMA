@@ -128,6 +128,7 @@ return table.freeze({
 	CROSS_BANNER_TIME = 2, -- tiempo que se ve el cartel del cruce (segundos, propuesta)
 
 	-- Monedas (4.5; GDD 10, propuesta hasta el playtest 4.9)
+	MIN_PAID_ROUND_TIME = 45, -- duración mínima de la ronda para pagar ronda y victoria (segundos, propuesta)
 	ROUND_COINS = 10, -- por jugar la ronda sin quedarse quieto (monedas)
 	SURVIVE_COINS = 2, -- por seguir vivo como humano en cada intervalo (monedas)
 	SURVIVE_INTERVAL = 10, -- cada cuánto se paga sobrevivir (segundos)
