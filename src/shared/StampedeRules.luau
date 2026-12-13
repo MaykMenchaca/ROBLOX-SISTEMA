@@ -30,6 +30,44 @@ function StampedeRules.targetZone(index: number): ZoneName
 	return "ZonaA"
 end
 
+-- Prórroga: ¿ya se puede cerrar el cruce cuyo tiempo acabó en `timeUpAt`?
+-- Con agarres abiertos se espera; al terminar el último se dan `grace` segundos más.
+-- Nunca se pasa de `maxExtension` segundos.
+function StampedeRules.shouldEndCross(
+	now: number,
+	timeUpAt: number,
+	openGrabs: number,
+	lastOpenAt: number?,
+	grace: number,
+	maxExtension: number
+): boolean
+	if now >= timeUpAt + maxExtension then
+		return true
+	end
+	if openGrabs > 0 then
+		return false
+	end
+	if lastOpenAt == nil then
+		return true
+	end
+	return now >= lastOpenAt + grace
+end
+
+-- Ganador de la Estampida, o nil si la ronda sigue. Un solo humano gana al instante.
+function StampedeRules.getWinner(
+	humans: number,
+	zombies: number,
+	allCrossesDone: boolean
+): ("Humanos" | "Zombies")?
+	if humans <= 0 then
+		return "Zombies"
+	end
+	if zombies <= 0 or humans == 1 or allCrossesDone then
+		return "Humanos"
+	end
+	return nil
+end
+
 -- ¿La posición está dentro de la zona? La altura (Y) no cuenta y el borde sí.
 function StampedeRules.isInside(zone: Zone, position: Vector3): boolean
 	local p = zone.cframe:PointToObjectSpace(position) -- al espacio de la pieza

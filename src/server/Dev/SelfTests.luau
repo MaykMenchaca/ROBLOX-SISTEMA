@@ -765,6 +765,33 @@ function SelfTests.run(): (number, number)
 	end)
 	check("randomPointIn máximo", samePoint(highest, Vector3.new(257, 4, 47)))
 
+	-- Prórroga: ahora, fin del tiempo, agarres abiertos, último con agarres; 4 s y tope 10 s.
+	local function checkEnd(now: number, open: number, lastOpen: number?, want: boolean)
+		check(
+			`shouldEndCross {now} {open} {lastOpen}`,
+			StampedeRules.shouldEndCross(now, 10, open, lastOpen, 4, 10) == want
+		)
+	end
+	checkEnd(10, 0, nil, true)
+	checkEnd(10, 1, 10, false)
+	checkEnd(13, 0, 12, false)
+	checkEnd(16, 0, 12, true)
+	checkEnd(20, 1, 20, true)
+	checkEnd(19.9, 1, 19.9, false)
+
+	local function checkWinner(humans: number, zombies: number, done: boolean, want: string?)
+		check(
+			`getWinner {humans} {zombies} {done}`,
+			StampedeRules.getWinner(humans, zombies, done) == want
+		)
+	end
+	checkWinner(0, 1, false, "Zombies")
+	checkWinner(2, 0, false, "Humanos")
+	checkWinner(1, 1, false, "Humanos")
+	checkWinner(2, 1, false, nil)
+	checkWinner(2, 1, true, "Humanos")
+	checkWinner(0, 1, true, "Zombies")
+
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
 	else

@@ -16,17 +16,24 @@ local CharacterQuery = require(script.Parent.Parent.CharacterQuery)
 local GrabService = require(script.Parent.GrabService)
 local InfectionService = require(script.Parent.InfectionService)
 local MapService = require(script.Parent.MapService)
+local PlayerStateService = require(script.Parent.PlayerStateService)
+local RoundStatsService = require(script.Parent.RoundStatsService)
 
 local rng = Random.new()
 
 local zones: StampedeRules.Zones? = nil -- zonas de la ronda actual (nil = no hay Estampida)
--- selene: allow(unused_variable) -- la lee el bucle de cruces (Task 3)
 local stripCenter = Vector3.zero -- punto medio entre las dos zonas (la franja)
 local home: StampedeRules.ZoneName = "ZonaA" -- zona donde reaparecen los humanos
 local arrived: { [Player]: true } = {} -- humanos que ya llegaron en el cruce actual
--- selene: allow(unused_variable) -- la lee el bucle de cruces (Task 3)
 local currentTarget: StampedeRules.ZoneName? = nil -- zona destino (nil = sin cruce)
 local guardThread: thread? = nil -- hilo del bucle del cruce
+
+-- Lo que RoundService le presta a los cruces: su cuenta atrás (devuelve false si
+-- `isOver` la cortó) y su chequeo de ganador.
+export type CrossHooks = {
+	countdown: (seconds: number, isOver: () -> boolean) -> boolean,
+	isOver: () -> boolean,
+}
 
 local StampedeService = {}
 
@@ -59,6 +66,95 @@ end
 -- Lleva al zombie a la franja: un Spawn fuera de las zonas y lejos de los humanos.
 local function placeZombie(player: Player, humanPositions: { Vector3 })
 	MapService.teleportToMap(player, humanPositions, StampedeService.isInAnyZone)
+end
+
+-- Saca de las zonas a los zombies, hacia la franja y sin cambiar su orientación.
+local function pushZombiesOut(current: StampedeRules.Zones)
+	for _, player in Players:GetPlayers() do
+		-- El zombie "Agarrando" está anclado: no se mueve.
+		if
+			InfectionService.getRol(player) ~= "Zombie"
+			or PlayerStateService.get(player) == "Agarrando"
+		then
+			continue
+		end
+		local parts = CharacterQuery.getAlive(player)
+		if not parts then
+			continue
+		end
+		local position = parts.root.Position
+		for _, zone in { current.ZonaA, current.ZonaB } do
+			local out = StampedeRules.pushOut(zone, position, stripCenter, Config.ZONE_PUSH_MARGIN)
+			if out then
+				MapService.teleportTo(player, parts.character:GetPivot() + (out - position))
+			end
+		end
+	end
+end
+
+-- Anota a los humanos vivos que están dentro de la zona destino (ya "llegaron").
+local function sampleArrivals(zone: StampedeRules.Zone)
+	for _, player in InfectionService.getHumans() do
+		local parts = CharacterQuery.getAlive(player)
+		if parts and StampedeRules.isInside(zone, parts.root.Position) then
+			arrived[player] = true
+		end
+	end
+end
+
+-- Una vuelta del bucle de guardia.
+local function guardStep()
+	local current = zones
+	if not current then
+		return
+	end
+	pushZombiesOut(current)
+	if currentTarget then
+		sampleArrivals(current[currentTarget])
+	end
+end
+
+local function runGuard()
+	while true do
+		local ok, err = pcall(guardStep)
+		if not ok then
+			warn("[StampedeService] el bucle de guardia falló:", err)
+		end
+		task.wait(Config.STAMPEDE_GUARD_INTERVAL)
+	end
+end
+
+-- Posiciones de los humanos vivos (para alejar de ellos a los zombies).
+local function getHumanPositions(): { Vector3 }
+	local positions: { Vector3 } = {}
+	for _, player in InfectionService.getHumans() do
+		local parts = CharacterQuery.getAlive(player)
+		if parts then
+			table.insert(positions, parts.root.Position)
+		end
+	end
+	return positions
+end
+
+-- Cierra el cruce: se cortan los agarres y todo humano que no llegó se convierte.
+local function resolveCross(targetName: StampedeRules.ZoneName, target: StampedeRules.Zone)
+	GrabService.endRound()
+	PlayerStateService.resetAll()
+	sampleArrivals(target) -- última muestra
+
+	-- Primero se convierte a todos; así la franja se elige lejos de los humanos que quedan.
+	local failed: { Player } = {}
+	for _, player in InfectionService.getHumans() do
+		if not arrived[player] and InfectionService.convert(player) then
+			RoundStatsService.recordConversion(nil, player)
+			table.insert(failed, player)
+		end
+	end
+	local humanPositions = getHumanPositions()
+	for _, player in failed do
+		placeZombie(player, humanPositions)
+	end
+	home = targetName
 end
 
 -- ¿El mapa permite jugar Estampida? (tiene las dos zonas)
@@ -106,6 +202,74 @@ function StampedeService.startRound(participants: { Player }): boolean
 			placeZombie(player, humanPositions)
 		end
 	end
+	guardThread = task.spawn(runGuard)
+	return true
+end
+
+-- Juega los cruces de la ronda. Cede (espera) hasta que terminan.
+-- Devuelve true si se jugaron todos; false si `isOver` cortó antes.
+function StampedeService.runCrosses(hooks: CrossHooks): boolean
+	local current = zones
+	if not current then
+		return false
+	end
+	for index = 1, Config.STAMPEDE_MAX_CROSSES do
+		local targetName = StampedeRules.targetZone(index)
+		local target = current[targetName]
+		arrived = {}
+		currentTarget = targetName
+		setCross(index, targetName, target.cframe.Position)
+		GrabService.enable()
+		local seconds = StampedeRules.crossTime(
+			index,
+			Config.CROSS_TIME,
+			Config.CROSS_TIME_STEP,
+			Config.CROSS_TIME_MIN
+		)
+		if not hooks.countdown(seconds, hooks.isOver) then
+			return false
+		end
+
+		-- Prórroga: el reloj queda en 0 mientras se resuelven los agarres abiertos.
+		local timeUpAt = os.clock()
+		local lastOpenAt: number? = nil
+		while true do
+			local open = #GrabService.listSessions()
+			if open > 0 then
+				lastOpenAt = os.clock()
+			end
+			if
+				StampedeRules.shouldEndCross(
+					os.clock(),
+					timeUpAt,
+					open,
+					lastOpenAt,
+					Config.CROSS_GRACE_TIME,
+					Config.CROSS_MAX_EXTENSION
+				)
+			then
+				break
+			end
+			if hooks.isOver() then
+				return false
+			end
+			task.wait(Config.STAMPEDE_GUARD_INTERVAL)
+		end
+
+		resolveCross(targetName, target)
+		currentTarget = nil
+		setCross(index, "", nil)
+		if hooks.isOver() then
+			return false
+		end
+		-- Descanso entre cruces (no después del último).
+		if
+			index < Config.STAMPEDE_MAX_CROSSES
+			and not hooks.countdown(Config.CROSS_REST_TIME, hooks.isOver)
+		then
+			return false
+		end
+	end
 	return true
 end
 
@@ -118,14 +282,7 @@ function StampedeService.respawn(player: Player)
 	if rol == "Humano" then
 		placeHuman(player, zones[home])
 	elseif rol == "Zombie" then
-		local humanPositions: { Vector3 } = {}
-		for _, other in Players:GetPlayers() do
-			local parts = CharacterQuery.getAlive(other)
-			if parts and InfectionService.getRol(other) == "Humano" then
-				table.insert(humanPositions, parts.root.Position)
-			end
-		end
-		placeZombie(player, humanPositions)
+		placeZombie(player, getHumanPositions())
 	end
 end
 
