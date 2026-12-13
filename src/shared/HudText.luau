@@ -23,6 +23,27 @@ function HudText.formatTime(seconds: number): string
 	return string.format("%d:%02d", total // 60, total % 60)
 end
 
+-- Monedas con punto cada tres cifras ("1.234"). Un valor raro (NaN, infinito o negativo) es "0".
+function HudText.formatCoins(amount: number): string
+	if amount ~= amount or amount == math.huge or amount < 0 then
+		return "0"
+	end
+	local digits = string.format("%.0f", math.floor(amount))
+	-- Se corta de tres en tres empezando por la derecha.
+	local text = string.sub(digits, -3)
+	local rest = string.sub(digits, 1, -4)
+	while rest ~= "" do
+		text = `{string.sub(rest, -3)}.{text}`
+		rest = string.sub(rest, 1, -4)
+	end
+	return text
+end
+
+-- Texto de una ganancia: "+15".
+function HudText.coinGain(delta: number): string
+	return "+" .. HudText.formatCoins(delta)
+end
+
 -- Nombre (por color) de la zona destino; "" si no hay destino.
 function HudText.zoneLabel(target: string): string
 	if target == "ZonaA" then

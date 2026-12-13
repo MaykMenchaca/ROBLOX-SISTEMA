@@ -10,10 +10,12 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
+local DataService = require(script.Parent.DataService)
 local GrabService = require(script.Parent.GrabService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local RescueService = require(script.Parent.RescueService)
+local RewardService = require(script.Parent.RewardService)
 local RoundService = require(script.Parent.RoundService)
 local RoundStatsService = require(script.Parent.RoundStatsService)
 local SkillService = require(script.Parent.SkillService)
@@ -42,6 +44,10 @@ local HELP = table.concat({
 	"zombie <jugador>  (siempre entre los zombies iniciales)",
 	"zombie off  (vuelve al sorteo normal)",
 	"mode stampede|infection|off  (fija el modo de la próxima ronda)",
+	"coins <jugador> <n>  (suma monedas; entero de 1 a 1000)",
+	"data <jugador>  (monedas, estadísticas y almacén)",
+	"datareload <jugador>  (cierra y vuelve a abrir sus datos: como salir y volver)",
+	"group <jugador> on|off|auto  (fuerza el bono de grupo para probar)",
 	`El id "{RESERVED_ID}" es de PlayerStateService: no se puede usar en mod, freeze ni unmod.`,
 }, "\n")
 
@@ -141,6 +147,30 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 	local player = findPlayer(a)
 	if not player then
 		return HELP
+	end
+
+	if command == "coins" then
+		local amount = toNumber(b)
+		if not amount then
+			return HELP
+		end
+		-- DataService valida el resto: entero y dentro del máximo por pago.
+		local ok = DataService.addCoins(player, amount, "Prueba")
+		return `{ok} monedas={DataService.getCoins(player)}`
+	elseif command == "data" then
+		return DataService.describe(player)
+	elseif command == "datareload" then
+		DataService.reload(player) -- espera hasta que se guarde y se vuelva a cargar
+		return DataService.describe(player)
+	elseif command == "group" then
+		if b ~= "on" and b ~= "off" and b ~= "auto" then
+			return HELP
+		end
+		local forced: boolean? = nil -- "auto": vuelve a lo real
+		if b ~= "auto" then
+			forced = b == "on"
+		end
+		return tostring(RewardService.setForcedGroupMember(player, forced))
 	end
 
 	if command == "zombie" then

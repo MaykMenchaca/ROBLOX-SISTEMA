@@ -1099,6 +1099,16 @@ function SelfTests.run(): (number, number)
 	checkBonus(100, true, 0, 0)
 	checkBonus(100, true, 10, 10)
 
+	check("formatCoins 0", HudText.formatCoins(0) == "0")
+	check("formatCoins 999", HudText.formatCoins(999) == "999")
+	check("formatCoins 1000", HudText.formatCoins(1000) == "1.000")
+	check("formatCoins millones", HudText.formatCoins(1234567) == "1.234.567")
+	check("formatCoins decimales", HudText.formatCoins(12.9) == "12")
+	check("formatCoins negativo", HudText.formatCoins(-5) == "0")
+	check("formatCoins NaN", HudText.formatCoins(0 / 0) == "0")
+	check("coinGain 15", HudText.coinGain(15) == "+15")
+	check("coinGain 1000", HudText.coinGain(1000) == "+1.000")
+
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
 	else
