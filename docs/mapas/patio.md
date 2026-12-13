@@ -60,8 +60,8 @@ Centro del mapa: (300, ·, 0), igual que el gris. Cara superior del suelo: Y = 1
 | Tiendita: 3 franjas de toldo (deco) | 4×0.4×3 | X 318, 322, 326; 8; -16.5 | rojo, blanco, rojo · Fabric |
 | Jardinera: base | 20×1×16 | 278, 1.5, 26 | 90,160,70 · Grass |
 | Jardinera: seto (corta la vista) | 14×10×3 | 278, 6, 26 | 50,120,55 · Grass |
-| 2 troncos (cilindros verticales) | 2.5 × 10 alto | (270, 6, 31), (286, 6, 21) | 120,80,45 · Wood |
-| 2 copas (esferas, deco) | diámetro 8 | (270, 13, 31), (286, 13, 21) | 70,150,60 · Grass |
+| 2 troncos (cilindros verticales) | 2.5 × 10 alto | (269, 6, 32), (287, 6, 20) | 120,80,45 · Wood |
+| 2 copas (esferas, deco) | diámetro 8 | (269, 13, 32), (287, 13, 20) | 70,150,60 · Grass |
 | Gradas: 3 escalones | 20×2×5, 20×4×5, 20×6×5 | (322, 2, 21.5), (322, 3, 26.5), (322, 4, 31.5) | 130,140,160 · Metal |
 | 4 bancas: asiento | 8×0.5×2 | X 278 y 322; 2.75; Z ∓48 | 150,100,55 · Wood |
 | 4 bancas: respaldo | 8×2×0.5 | X 278 y 322; 4; Z ∓49.5 | igual |

@@ -5,7 +5,7 @@
 
 	Cómo usarlo: en Studio, en modo EDICIÓN (sin darle a Play), guarda antes una versión
 	del lugar y ejecuta este archivo UNA vez (barra de comandos o execute_luau).
-	Si se vuelve a ejecutar, rehace el patio sin duplicar nada.
+	Si se vuelve a ejecutar, rehace el patio sin duplicar nada (y borra los retoques hechos a mano dentro de Mapa).
 ]]
 
 local RunService = game:GetService("RunService")
@@ -183,7 +183,7 @@ end
 -- Jardinera (el seto corta la vista) con dos árboles
 add("JardineraBase", Vector3.new(20, 1, 16), Vector3.new(278, 1.5, 26), PASTO)
 add("JardineraSeto", Vector3.new(14, 10, 3), Vector3.new(278, 6, 26), SETO)
-for _, spot in { Vector2.new(270, 31), Vector2.new(286, 21) } do
+for _, spot in { Vector2.new(269, 32), Vector2.new(287, 20) } do
 	addPole("JardineraTronco", 2.5, 10, Vector3.new(spot.X, 6, spot.Y), TRONCO)
 	addBall("JardineraCopa", 8, Vector3.new(spot.X, 13, spot.Y), COPA)
 end
@@ -220,7 +220,7 @@ for _, spot in
 		Vector2.new(364, 25),
 	}
 do
-	addPole("ArbolTronco", 3, 18, Vector3.new(spot.X, 10, spot.Y), TRONCO, "Deco")
+	addPole("ArbolTronco", 3, 19, Vector3.new(spot.X, 9.5, spot.Y), TRONCO, "Deco")
 	addBall("ArbolCopa", 12, Vector3.new(spot.X, 22, spot.Y), COPA)
 end
 
@@ -322,11 +322,13 @@ else
 	mapa.Name = "Mapa"
 end
 
--- 3) Guardar el mapa gris, solo si todavía no es el patio y no hay ya una copia.
-if mapa:GetAttribute("Version") == nil and not ServerStorage:FindFirstChild("Mapa_gris") then
+-- 3) Guardar el mapa anterior si todavía no es el patio. Nunca se pisa una copia que ya exista.
+if mapa:GetAttribute("Version") == nil then
 	if #mapa:GetChildren() > 0 then
 		local backup = mapa:Clone()
-		backup.Name = "Mapa_gris"
+		backup.Name = if ServerStorage:FindFirstChild("Mapa_gris")
+			then `Mapa_gris_{os.time()}`
+			else "Mapa_gris"
 		-- La copia no debe quedar enlazada al paquete original.
 		local link = backup:FindFirstChildOfClass("PackageLink")
 		if link then
