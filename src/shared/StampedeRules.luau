@@ -12,6 +12,26 @@ export type Zones = { ZonaA: Zone, ZonaB: Zone }
 
 local StampedeRules = {}
 
+-- Modo de la próxima ronda. Con pocos jugadores siempre es Infección; si no, manda el
+-- modo forzado; si no hay, se alterna (la primera ronda es Infección).
+function StampedeRules.pickMode(
+	previous: Mode?,
+	playerCount: number,
+	minPlayers: number,
+	forced: Mode?
+): Mode
+	if playerCount < minPlayers then
+		return "Infection"
+	end
+	if forced then
+		return forced
+	end
+	if previous == "Infection" then
+		return "Stampede"
+	end
+	return "Infection"
+end
+
 -- Segundos que dura el cruce número `index` (empieza en 1): cada vez menos, hasta `minimum`.
 function StampedeRules.crossTime(
 	index: number,

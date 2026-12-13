@@ -814,6 +814,27 @@ function SelfTests.run(): (number, number)
 	checkWinner(2, 1, true, "Humanos")
 	checkWinner(0, 1, true, "Zombies")
 
+	-- Elegir el modo: modo anterior, jugadores, mínimo y modo forzado.
+	local function checkMode(
+		previous: StampedeRules.Mode?,
+		players: number,
+		forced: StampedeRules.Mode?,
+		want: StampedeRules.Mode
+	)
+		check(
+			`pickMode {previous} {players} {forced}`,
+			StampedeRules.pickMode(previous, players, 3, forced) == want
+		)
+	end
+	checkMode(nil, 3, nil, "Infection")
+	checkMode("Infection", 3, nil, "Stampede")
+	checkMode("Stampede", 5, nil, "Infection")
+	checkMode("Infection", 2, nil, "Infection")
+	checkMode(nil, 5, "Stampede", "Stampede")
+	checkMode("Stampede", 5, "Stampede", "Stampede")
+	checkMode("Infection", 5, "Infection", "Infection")
+	checkMode(nil, 2, "Stampede", "Infection")
+
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
 	else
