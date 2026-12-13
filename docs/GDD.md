@@ -200,6 +200,12 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 
 **Controles:** un solo botón grande de habilidad (unos 90 px) abajo a la derecha, encima del de salto, sin tapar FORCEJEAR ni RESCATAR, con icono y recarga visible. Apunta hacia donde mira el personaje (sin mira). En PC, tecla **Q**; en mando, **R1**.
 
+**Notas de la subfase 4.8 (prototipo):**
+- `PUSH_TIME` = 0.25 s de duración del empuje *(propuesta)*.
+- El zombie queda quieto durante el aviso del rugido *(propuesta 4.8)*.
+- La recarga se reinicia al cambiar de bando.
+- El botón "cambiar" de habilidad es provisional hasta la subfase 4.6 (tienda).
+
 ## 11. Modo Estampida (entra al MVP: D-18; números *(propuesta)* hasta el playtest)
 **Mapa:** el mismo patio (un mapa menos que construir), con una zona segura en cada extremo (`ZonaA`, `ZonaB`) y la franja de juego en medio, sin callejones.
 

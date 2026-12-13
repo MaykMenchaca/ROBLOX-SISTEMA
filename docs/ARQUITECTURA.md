@@ -27,12 +27,14 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── AwardRules.luau        reglas puras de los premios de la ronda
 │   ├── Sounds.luau            IDs y volúmenes de los sonidos
 │   ├── RemoteNames.luau       nombres de todos los remotes (una sola lista)
+│   ├── SkillRules.luau        lógica pura de las habilidades (4.8)
 │   └── HudText.luau       lógica pura del texto del HUD
 ├── src/server/        ───────────────► ServerScriptService.Server    (el cliente NO lo ve)
 │   ├── init.server.luau   ARRANQUE ÚNICO del servidor
 │   ├── Services/          un ModuleScript por servicio
 │   ├── Net.luau           remotes del servidor: los crea desde RemoteNames y limita la frecuencia
 │   ├── GrabPhysics.luau   dueño de `Anchored` y de la soldadura del agarre
+│   ├── SkillPhysics.luau  dueño de la LinearVelocity "SkillPush" y de workspace.SkillFx (4.8)
 │   ├── CharacterQuery.luau  módulo de apoyo: `getAlive` y prueba de pared (lo usan GrabService y RescueService)
 │   └── Dev/               herramientas solo de desarrollo (SelfTests); nadie las carga al arrancar
 ├── src/client/        ───────────────► StarterPlayer.StarterPlayerScripts.Client
@@ -77,6 +79,9 @@ RescueService ──► GrabService
       └──► MovementService
 
 DevCommandsService ──► RescueService
+DevCommandsService ──► SkillService
+
+SkillService ──► GrabService, InfectionService, PlayerStateService, MovementService
 
 RoundService ──► RoundStatsService
 GrabService ──► RoundStatsService
@@ -97,19 +102,22 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `Net` (servidor) + `RemoteNames` (shared) | existe | 3.3 | Crear **todos** los remotes desde una sola lista y pasar cada mensaje por la validación común (frecuencia, tipo) |
 | `PlayerStateService` | existe | 3.2 | Atributo `State` (Libre, Agarrando, Atrapado, Aturdido, Inmune) y sus transiciones permitidas |
 | `MovementService` | existe | 3.2 | **Única** que escribe `WalkSpeed` y `JumpHeight`; los demás piden `add`/`remove` modificadores con id (y `setBase` para la base) |
-| `DevCommandsService` | existe (solo Studio) | 3.2 | Comandos de prueba (`state`, `mod`, `freeze`, `speed`, `selftest`, `grab`, `struggle`, `grabs`, `rescue`, `zombie`, `stats`) vía `ServerStorage.DevCommands`; no hace nada fuera de Studio |
+| `DevCommandsService` | existe (solo Studio) | 3.2 | Comandos de prueba (`state`, `mod`, `freeze`, `speed`, `selftest`, `grab`, `struggle`, `grabs`, `rescue`, `zombie`, `stats`, `skill`, `skillready`) vía `ServerStorage.DevCommands`; no hace nada fuera de Studio |
 | `GrabService` | existe | 3.3 / 3.4 | Detecta agarres solo (D-15: zombie Libre y humano Libre a `GRAB_DISTANCE`, sin pared sólida en medio), una sesión por víctima con Trove, forcejeo y un único fin (`finish`). Motivos: conversión, `ZombieGone`, `VictimGone`, `RoundEnd`, `Aborted` (si falla la apertura, ambos quedan Libres). Rescate: `tryRescue` → `finish("Rescued")` (3.4) |
 | `RescueService` | existe | 3.4 | Quién puede rescatar (Humano `Libre`, vivo), a quién (el atrapado más cercano, con la barra sin llenar y sin pared en medio) y el impulso de velocidad `"RescueBoost"` para rescatador y rescatado. El fin del agarre lo hace GrabService |
 | `RoundStatsService` | existe | 3.6 | Contadores de la ronda (rescates, conversiones, orden de conversión) y premios; envía `RoundAwards` |
 | `DataService` | previsto | 4.4 | Perfiles con ProfileStore: **el único que carga y guarda datos** (`_DEV` en pruebas) |
 | `RewardService` | previsto | 4.5 | Cuántas monedas da cada hito; las entrega pidiéndoselo a `DataService` |
 | `ShopService` | previsto | 4.6 | Comprar skins con monedas y equiparlas (valida saldo, catálogo de Config) |
-| `SkillService` | previsto | 4.8 | Habilidades y recargas (usa `MovementService` y `PlayerStateService`) |
+| `SkillService` | existe | 4.8 | Habilidades equipadas por bando, uso y recargas (atributo `SkillReadyAt`), empuje y salto con Trove por empuje; usa `GrabService`, `InfectionService`, `PlayerStateService` y `MovementService` |
+| `SkillPhysics` (módulo de apoyo) | existe | 4.8 | LinearVelocity "SkillPush" y efectos visuales (`workspace.SkillFx`); no decide nada de juego |
+| `SkillRules` (shared) | existe | 4.8 | Lógica pura: qué habilidad es válida, si se puede usar, recarga, cono y velocidad del empuje |
 | `GrabController` | existe | 3.3 / 3.5 | Barra y forcejeo: Espacio/mando por `ContextActionService`; barra con `ConversionBar` (sin trabajo por cuadro) y botón con `ActionButton` ("¡FORCEJEAR!" en pantallas táctiles) |
 | `RescueController` | existe | 3.4 / 3.5 | Botón ¡RESCATAR! cuando eres Humano `Libre` y hay un atrapado cerca; también E en PC y `ButtonX` en mando. Solo pide (`RequestRescue`) y muestra; botón con `ActionButton` + aro amarillo (único `Highlight` local) |
 | `GrabFxController` | existe | 3.5 | Barras sobre la cabeza de cada atrapado, efectos y sonidos; solo lee `State`, `Rol` y `GrabEndsAt` |
 | `AwardsController` | existe | 3.6 | Dibuja los premios con `AwardsPanel`; oculta el texto del HUD mientras se ve el panel |
-| `ShopController`, `SkillController` | previsto | 4.6 / 4.8 | Mostrar la tienda y los botones de habilidad |
+| `SkillController` | existe | 4.8 | Botón de habilidad con recarga visible y botón para cambiar la equipada; solo pide (`RequestSkill`, `RequestEquipSkill`) y muestra |
+| `ShopController` | previsto | 4.6 | Mostrar la tienda |
 
 Compras con Robux (Fase 5) irán en un único `MonetizationService` con `ProcessReceipt`; fuera del alcance de esta versión.
 
@@ -133,6 +141,9 @@ Compras con Robux (Fase 5) irán en un único `MonetizationService` con `Process
 | `Rol` | string o nil (`Types.Rol`) | InfectionService | RoundService (vía `getRol`), controladores, GrabFxController | existe |
 | `State` | string (`Types.PlayerState`) | PlayerStateService | GrabService, SkillService, controladores, GrabFxController | existe |
 | `GrabEndsAt` | number (hora del servidor) | GrabService | GrabController (dibuja la barra con `workspace:GetServerTimeNow()`, sin mandar datos cada frame), GrabFxController, RescueController | existe |
+| `HumanSkill` | string (id de habilidad) | SkillService | SkillController | existe (4.8) |
+| `ZombieSkill` | string (id de habilidad) | SkillService | SkillController | existe (4.8) |
+| `SkillReadyAt` | number (hora del servidor) | SkillService | SkillController (dibuja la recarga con `workspace:GetServerTimeNow()`) | existe (4.8) |
 | `Coins` | number | DataService | HUD de monedas, ShopController | *(previsto 4.4)* |
 | `EquippedSkin` | string | DataService (a pedido de ShopService) | controladores | *(previsto 4.6)* |
 
@@ -142,7 +153,7 @@ Reglas: los nombres de atributos van en `Attributes.luau`; cada atributo tiene *
 
 ## 6. Matriz de remotes
 
-**Hoy: `RequestStruggle`, `RequestRescue` y `RoundAwards`.** El resto del estado llega al cliente con atributos replicados.
+**Hoy: `RequestStruggle`, `RequestRescue`, `RoundAwards`, `RequestSkill` y `RequestEquipSkill`.** El resto del estado llega al cliente con atributos replicados.
 
 Todos los remotes del cliente al servidor son **de intención** ("quiero agarrar"), nunca de resultado ("agarré a X"). El servidor elige el objetivo: así el cliente no puede mentir sobre a quién toca. Los números van en `Config.luau` (los fija el GDD 3.1).
 
@@ -153,7 +164,8 @@ Todos los remotes del cliente al servidor son **de intención** ("quiero agarrar
 | `RoundAwards` (existe) | servidor → cliente | tabla de premios | Solo el servidor la envía, con `Net.fireAll` al pasar a Results; en el servidor hay un sumidero (`Net.on` vacío) que descarta lo que mande un cliente |
 | `RequestBuySkin` | cliente → servidor | `skinId: string` | Tipo string, largo ≤ 32, existe en el catálogo de Config, no la tiene ya, saldo suficiente (todo en DataService), máx. 1 por segundo |
 | `RequestEquipSkin` | cliente → servidor | `skinId: string` | Tipo string, largo ≤ 32, la tiene en el inventario, máx. 2 por segundo |
-| `RequestSkill` | cliente → servidor | `slot: number` | Tipo number, no NaN, entero 1–2, recarga del servidor, `State` lo permite, fase `Round` |
+| `RequestSkill` (existe 4.8) | cliente → servidor | ninguno (se ignora cualquier argumento) | `Net.on`: máx. por segundo por jugador; el servidor usa la habilidad equipada de su bando; `SkillRules.canUse` revisa fase `Round`, bando con habilidad y `State` (los humanos, si están Libres o Inmunes; los zombies, solo Libres); `SkillRules.isReady` revisa la recarga del servidor (`SkillReadyAt`) |
+| `RequestEquipSkill` (existe 4.8) | cliente → servidor | `skillId: string` | Tipo string, largo ≤ `SKILL_ID_MAX_LENGTH` (32), existe en el catálogo `Config.SKILLS` (`SkillRules.isSkillId`); `Net.on`: máx. por segundo por jugador; no cambia la recarga |
 
 Validación común (en `Net`): si el tipo no es el esperado o pasa el límite de frecuencia, se ignora el mensaje y se anota un `warn` limitado. Nunca se usa `RemoteFunction` del servidor al cliente (el cliente podría no responder nunca). Los remotes se conectan en `Start()`, no en `Init()`.
 
@@ -168,7 +180,8 @@ Todo lo temporal se guarda en un Trove para poder borrarlo de un golpe:
 - **RescueService no guarda nada por jugador**; el impulso es un modificador con duración de MovementService, que se borra solo.
 - **RoundStatsService (3.6)**: sus contadores son tablas simples; se borran en `reset()` y los del jugador que se va, en `OnPlayerRemoving`.
 - **Trove por panel en `AwardsController` (3.6)**: panel, animación, conexiones y temporizador de cierre; se destruye al cerrar.
-- **Trove por habilidad** *(previsto 4.8)*: modificadores de velocidad y efectos.
+- **Trove por jugador en SkillService (4.8):** guarda lo temporal de las habilidades del jugador; se borra en `OnPlayerRemoving`.
+- **Trove por empuje (4.8):** cada empuje o salto tiene su propio Trove, que guarda la LinearVelocity "SkillPush" y el temporizador. Se destruye al terminar el empuje y al salir del juego; el empuje no cambia de dueño de red (decisión 1 de la subfase 4.8: se usa `LinearVelocity` en el `HumanoidRootPart`, no se escribe la posición ni la velocidad a mano).
 
 Regla: si un servicio guarda algo por jugador, tiene `OnPlayerRemoving` y lo borra ahí. Los bucles largos van en `task.spawn` y dentro de `pcall`, para que un error no mate el hilo (como hace hoy RoundService).
 
@@ -185,6 +198,7 @@ Regla: si un servicio guarda algo por jugador, tiene `OnPlayerRemoving` y lo bor
 | Estado del jugador (`State`) | PlayerStateService | piden la transición; si no es válida, se rechaza |
 | `WalkSpeed` / `JumpHeight` | MovementService | agregan o quitan modificadores con nombre (`add`/`remove`) |
 | Posición al aparecer / teletransporte | MapService | llaman `teleportToMap` / `sendToLobby` |
+| Habilidades, recargas (`SkillReadyAt`) y empuje o salto | SkillService (la física visual, SkillPhysics) | `SkillController` solo pide con `RequestSkill` / `RequestEquipSkill` y muestra |
 | Remotes | `Net` | registran su manejador con `Net.on` |
 | `Humanoid.CameraOffset` | `GrabEffects.shakeCamera` (cliente) | no lo tocan |
 | Qué efecto toca | `GrabFxController` con `GrabFxRules` | cómo se dibuja → `ConversionBar` / `GrabEffects` |
