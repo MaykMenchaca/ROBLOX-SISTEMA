@@ -24,6 +24,7 @@ Cualquier idea es bienvenida: **anótala aquí sin miedo**. En la llamada semana
 | 17 | Contador guardado de "veces Héroe" | Claude | Modo de juego | Por revisar | Del diseño 3.6; necesita guardado de datos |
 | 18 | Foto del avatar y baile de victoria en la pantalla de premios | Claude | UI | Por revisar | Del diseño 3.6 |
 | 19 | Riesgo: dos amigos repiten agarre y rescate para inflar sus números | Claude | Modo de juego | Por revisar | Del diseño 3.6; revisar antes de dar monedas |
+| 20 | Bots de prueba en Studio: muñecos que hagan de jugadores para probar agarre, rescate y premios sin abrir varias ventanas | Mayk | Otro | Por revisar | Pedido de Mayk; solo para pruebas (no sale en el juego publicado). Hoy el juego solo cuenta jugadores reales |
 |   |  |  |  |  |  |
 
 **Áreas:** modo de juego · habilidad · skin · mapa · evento · UI · sonido · monetización · marketing · otro
