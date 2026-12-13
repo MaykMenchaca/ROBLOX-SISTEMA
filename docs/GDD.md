@@ -18,7 +18,7 @@ Todo lo decide el servidor. Los números salen de `src/shared/Config.luau`.
 | 2. Intermedio | Cuenta regresiva. | 15 s |
 | 3. Ventaja | Los humanos van al mapa. El Paciente Cero se queda en el lobby con brillo verde. | 10 s |
 | 4. Ronda | El zombie entra al mapa y persigue. Tocar = convertir al instante. | 120 s |
-| 5. Resultados | HUD muestra quién ganó y el último sobreviviente; luego todos vuelven al lobby. | 5 s |
+| 5. Resultados | Se ve quién ganó y los premios de la ronda; luego todos vuelven al lobby. | 8 s |
 
 Duración total de un ciclo: unos 2.5 minutos (más rápido que los 3 min de CONCEPTO; se ajusta en el playtest 2.6).
 
@@ -32,7 +32,7 @@ Duración total de un ciclo: unos 2.5 minutos (más rápido que los 3 min de CON
 ## 4. Condiciones de victoria
 - **Ganan los humanos** si al terminar el tiempo queda al menos 1 humano, o si todos los zombies se van de la partida.
 - **Ganan los zombies** si no queda ningún humano (convertidos o desconectados).
-- Pantalla de resultados con premios (Héroe, Mejor zombie): no existe aún; llega con rescates y monedas *(propuesta)*.
+- Pantalla de resultados con premios: existe (3.6): Héroe, Mejor zombie, Último sobreviviente/Sobrevivientes; sin monedas.
 
 ## 5. Mapa gris "Anillo con atajos"
 Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
@@ -50,7 +50,9 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 | `HEAD_START_TIME` | 10 | s | Ventaja de los humanos |
 | `INITIAL_ZOMBIE_STEPS` | 1 / 2 desde 15 / 3 desde 21 | zombies | Zombies al inicio según jugadores (D-09) |
 | `ROUND_TIME` | 120 | s | Duración de la ronda |
-| `RESULTS_TIME` | 5 | s | Tiempo del resultado |
+| `RESULTS_TIME` | 8 | s | Tiempo del resultado y los premios |
+| `AWARDS_MIN_SCORE` | 1 | rescates o conversiones | Mínimo para ganar Héroe o Mejor zombie |
+| `AWARDS_MAX_NAMES` | 2 | nombres | Nombres visibles en una tarjeta antes del "+N" |
 | `GRAB_CHECK_INTERVAL` | 0.1 | s | Cada cuánto se buscan agarres |
 | `GRAB_FACE_DISTANCE` | 3 | studs | Separación cara a cara al agarrar |
 | `NET_MAX_PER_SECOND` | 15 | mensajes/s | Tope por jugador y remote (anti-inundación) |

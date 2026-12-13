@@ -10,7 +10,7 @@ Cualquier idea es bienvenida: **anótala aquí sin miedo**. En la llamada semana
 | 3 | Mapa del panteón en Día de Muertos | Mayk | Mapa | ⏳ Post-MVP | Sin miedo excesivo |
 | 4 | Mapa gris "Ocho con plaza central" (opción B de docs/mapas/gris.md) | Claude | Mapa | Por revisar (tras 2.6) | Si el anillo resulta aburrido |
 | 5 | Aviso en pantalla de quién es el Paciente Cero al soltarlo | Claude | UI | Por revisar | Del GDD v1 |
-| 6 | Contador de conversiones por jugador (base de premios) | Claude | Modo de juego | Por revisar | Del GDD v1 |
+| 6 | Contador de conversiones por jugador (base de premios) | Claude | Modo de juego | ✅ Hecho en 3.6 | Del GDD v1 |
 | 7 | Mapa como `.rbxm` en Git montado por Rojo (cuando haya CI que construya lugares) | Claude | Otro | ⏳ Post-MVP | Opción C de N2 |
 | 8 | Marcador "salvavidas" sobre el jugador inmune | Claude | UI | Por revisar | Del diseño 3.1 |
 | 9 | Combo de rescates: 2 seguidos dan monedas extra | Claude | Modo de juego | Por revisar | Del diseño 3.1 |
@@ -20,6 +20,10 @@ Cualquier idea es bienvenida: **anótala aquí sin miedo**. En la llamada semana
 | 13 | Vibración del teléfono o mando al agarrar y forcejear (`HapticService`) | Claude | UI | Por revisar | Del diseño 3.5 |
 | 14 | Remote servidor → cliente `GrabFx` para distinguir "¡RESCATADO!" de "¡LIBRE!" | Claude | UI | Por revisar | Opción (b) descartada en 3.5; hoy "¡LIBRE!" también sale cuando el zombie se va |
 | 15 | Bots de relleno cuando hay 1 solo jugador (versión simple: 1 bot zombie que persigue) | Mayk | Modo de juego | ⏳ Post-MVP | Pedido de Mayk; evaluar junto a 5.5 (zona de práctica) o antes de la beta |
+| 16 | Monedas por premio de la ronda | Claude | Modo de juego | Por revisar (fase de economía) | Del diseño 3.6 |
+| 17 | Contador guardado de "veces Héroe" | Claude | Modo de juego | Por revisar | Del diseño 3.6; necesita guardado de datos |
+| 18 | Foto del avatar y baile de victoria en la pantalla de premios | Claude | UI | Por revisar | Del diseño 3.6 |
+| 19 | Riesgo: dos amigos repiten agarre y rescate para inflar sus números | Claude | Modo de juego | Por revisar | Del diseño 3.6; revisar antes de dar monedas |
 |   |  |  |  |  |  |
 
 **Áreas:** modo de juego · habilidad · skin · mapa · evento · UI · sonido · monetización · marketing · otro
