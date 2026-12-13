@@ -206,7 +206,6 @@ return table.freeze({
 	ROAR_SLOW_TIME = 2, -- duración del freno del rugido (segundos)
 	ROAR_COOLDOWN = ROAR_COOLDOWN, -- recarga del rugido (segundos)
 	SKILL_MAX_PER_SECOND = 4, -- tope de peticiones de usar habilidad (mensajes/segundo)
-	SKILL_EQUIP_MAX_PER_SECOND = 2, -- tope de peticiones de cambiar habilidad (mensajes/segundo)
 	SKILL_ID_MAX_LENGTH = 32, -- largo máximo del nombre de habilidad que manda el cliente (caracteres)
 	SKILLS = SKILLS,
 	-- Habilidades de cada bando; la primera es la equipada por defecto.

@@ -18,6 +18,7 @@ local RescueService = require(script.Parent.RescueService)
 local RewardService = require(script.Parent.RewardService)
 local RoundService = require(script.Parent.RoundService)
 local RoundStatsService = require(script.Parent.RoundStatsService)
+local ShopService = require(script.Parent.ShopService)
 local SkillService = require(script.Parent.SkillService)
 
 local FUNCTION_NAME = "DevCommands"
@@ -38,7 +39,9 @@ local HELP = table.concat({
 	"struggle <jugador>",
 	"rescue <rescatador>",
 	"grabs",
-	"skill <jugador> [skillId]  (usa la del bando actual; skillId la equipa antes; del otro bando solo se equipa)",
+	"skill <jugador> [skillId]  (usa la del bando actual; skillId la equipa sin revisar compra: solo pruebas; del otro bando solo se equipa)",
+	"buy <jugador> <itemId>  (compra como el cliente; responde Ok, Closed, Unknown, NoData, Owned o NotEnough)",
+	"equip <jugador> <itemId>  (equipa; la skin puesta se quita)",
 	"skillready <jugador>  (borra la recarga)",
 	"stats  (rescates y conversiones de la ronda)",
 	"zombie <jugador>  (siempre entre los zombies iniciales)",
@@ -191,6 +194,10 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 			return HELP
 		end
 		return SkillService.tryUse(player)
+	elseif command == "buy" then
+		return ShopService.tryBuy(player, b)
+	elseif command == "equip" then
+		return ShopService.tryEquip(player, b)
 	elseif command == "skillready" then
 		SkillService.resetCooldown(player)
 		return "ok"

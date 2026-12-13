@@ -1,7 +1,8 @@
 --!strict
 -- SkillService: dueño de qué habilidad tiene equipada cada jugador y de su recarga (4.8).
--- El cliente solo pide "usar" (sin argumentos) o "equipar esta"; el servidor decide si
--- se puede, con su propia fase, bando, estado y reloj.
+-- El cliente solo pide "usar" (sin argumentos); el servidor decide si se puede, con su
+-- propia fase, bando, estado y reloj. `equip` solo lo llaman ShopService y DevCommands
+-- (confía en que el dueño ya revisó la compra).
 -- Los atributos HumanSkill, ZombieSkill y SkillReadyAt solo se escriben aquí.
 
 local Players = game:GetService("Players")
@@ -328,8 +329,8 @@ local function clearRound()
 	table.clear(protectedUntil)
 end
 
--- Equipa una habilidad en el bando al que pertenece. `skillId` puede venir del cliente,
--- así que se valida. Vale en cualquier fase y no reinicia la recarga.
+-- Equipa una habilidad en el bando al que pertenece. Solo la llaman ShopService y DevCommands;
+-- no revisa la compra. `skillId` se valida igual. Vale en cualquier fase y no reinicia la recarga.
 function SkillService.equip(player: Player, skillId: unknown): boolean
 	if player.Parent ~= Players then
 		return false
@@ -411,13 +412,6 @@ function SkillService.Start()
 	Net.on(RemoteNames.REQUEST_SKILL, Config.SKILL_MAX_PER_SECOND, function(player: Player)
 		SkillService.tryUse(player)
 	end)
-	Net.on(
-		RemoteNames.REQUEST_EQUIP_SKILL,
-		Config.SKILL_EQUIP_MAX_PER_SECOND,
-		function(player: Player, skillId: unknown)
-			SkillService.equip(player, skillId)
-		end
-	)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(function()
 		if ReplicatedStorage:GetAttribute(Attributes.PHASE) ~= "Round" then
 			clearRound()
@@ -426,9 +420,13 @@ function SkillService.Start()
 end
 
 function SkillService.OnPlayerAdded(player: Player)
-	-- Habilidades por defecto: la primera de cada bando.
-	setEquipped(player, "Humano", Config.SKILL_ORDER.Humano[1] :: SkillRules.SkillId)
-	setEquipped(player, "Zombie", Config.SKILL_ORDER.Zombie[1] :: SkillRules.SkillId)
+	-- Habilidades por defecto (la primera de cada bando), solo si ShopService aún no puso una.
+	if SkillService.getEquipped(player, "Humano") == nil then
+		setEquipped(player, "Humano", Config.SKILL_ORDER.Humano[1] :: SkillRules.SkillId)
+	end
+	if SkillService.getEquipped(player, "Zombie") == nil then
+		setEquipped(player, "Zombie", Config.SKILL_ORDER.Zombie[1] :: SkillRules.SkillId)
+	end
 
 	local trove = Trove.new()
 	playerTroves[player] = trove
