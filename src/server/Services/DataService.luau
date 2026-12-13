@@ -27,6 +27,8 @@ local STORE_BASE = "PlayerData"
 local PRODUCTION_GAME_ID = 0
 local MAX_GRANT = 1000 -- monedas por pago, para atrapar errores
 local RELOAD_TIMEOUT = 10 -- segundos
+-- Al pasar "Cancel", ProfileStore quita su propio límite de espera: se pone uno aquí.
+local LOAD_TIMEOUT = 120 -- segundos
 local LOAD_FAIL_MESSAGE = "No pudimos cargar tus datos. Vuelve a entrar en un momento."
 local SESSION_END_MESSAGE = "Tus datos se abrieron en otro servidor. Vuelve a entrar."
 
@@ -82,10 +84,11 @@ local function loadProfile(player: Player)
 	end
 
 	loading[player] = true
+	local deadline = os.clock() + LOAD_TIMEOUT
 	local ok, result = pcall(function(): Profile?
 		return currentStore:StartSessionAsync(tostring(player.UserId), {
 			Cancel = function()
-				return player.Parent ~= Players
+				return player.Parent ~= Players or os.clock() > deadline
 			end,
 		})
 	end)
@@ -119,7 +122,9 @@ local function loadProfile(player: Player)
 			return
 		end
 		profiles[player] = nil
-		if not reloading[player] and player.Parent == Players then
+		-- Al apagarse el servidor ProfileStore cierra todas las sesiones: ahí no se expulsa
+		-- con el aviso de "otro servidor", porque no es lo que pasó.
+		if not ProfileStore.IsClosing and not reloading[player] and player.Parent == Players then
 			player:Kick(SESSION_END_MESSAGE)
 		end
 	end)
