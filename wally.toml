@@ -9,4 +9,5 @@ realm = "shared"
 Trove = "sleitnick/trove@1.8.0"
 
 [server-dependencies]
-# ProfileStore = "lm-loleris/profilestore@1.0.3"  # se agrega cuando guardemos datos
+# Guardado de datos del jugador (4.4). Ver docs/ENTORNO.md, sección 4.
+ProfileStore = "lm-loleris/profilestore@1.0.3"

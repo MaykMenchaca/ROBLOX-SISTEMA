@@ -4,6 +4,7 @@
 		"$className": "Folder",
 		"Shared": { "$path": "../../src/shared" },
 		"Packages": { "$path": "../../Packages" },
+		"ServerPackages": { "$path": "../../ServerPackages" },
 		"Server": { "$path": "../../src/server" },
 		"Client": { "$path": "../../src/client" }
 	}
