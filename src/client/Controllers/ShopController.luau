@@ -21,11 +21,7 @@ local RED = Color3.fromRGB(255, 90, 90)
 local GREEN = Color3.fromRGB(110, 230, 130)
 local GOLD = Color3.fromRGB(255, 205, 60)
 local STATUS_SECONDS = 3 -- cuánto se ve el aviso de abajo (segundos)
-local PANEL_OPEN_SIZE = UDim2.fromScale(0.92, 0.86)
-local PANEL_START_SIZE = UDim2.fromScale(0.7, 0.6)
-local CONFIRM_OPEN_SIZE = UDim2.fromScale(0.7, 0.5)
-local CONFIRM_START_SIZE = UDim2.fromScale(0.5, 0.3)
-local POP_TWEEN = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local POP_TWEEN = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local ShopController = {}
 
@@ -69,6 +65,7 @@ local function closeConfirm(r: ShopPanel.Refs)
 		confirmTween = nil
 	end
 	r.confirm.Visible = false
+	r.blocker.Visible = false
 end
 
 local function closePanel(r: ShopPanel.Refs)
@@ -138,7 +135,9 @@ local function refresh()
 	local open = ShopRules.isShopOpen(phase) and coins ~= nil
 	r.openButton.Visible = open
 	if not open then
-		closePanel(r)
+		if r.panel.Visible then
+			closePanel(r)
+		end
 		return
 	end
 	if not r.panel.Visible then
@@ -162,7 +161,7 @@ local function refresh()
 end
 
 local function openPanel(r: ShopPanel.Refs)
-	panelTween = popOpen(r.panel, PANEL_START_SIZE, PANEL_OPEN_SIZE, panelTween)
+	panelTween = popOpen(r.panel, ShopPanel.PANEL_START_SIZE, ShopPanel.PANEL_OPEN_SIZE, panelTween)
 	setStatus(r, "")
 	refresh()
 end
@@ -184,7 +183,13 @@ local function onCardTapped(r: ShopPanel.Refs, id: string)
 	if state == "Buy" then
 		pendingId = id
 		r.confirmText.Text = `¿Comprar {item.label} por {HudText.formatCoins(item.price)} monedas?`
-		confirmTween = popOpen(r.confirm, CONFIRM_START_SIZE, CONFIRM_OPEN_SIZE, confirmTween)
+		r.blocker.Visible = true
+		confirmTween = popOpen(
+			r.confirm,
+			ShopPanel.CONFIRM_START_SIZE,
+			ShopPanel.CONFIRM_OPEN_SIZE,
+			confirmTween
+		)
 	elseif state == "CantAfford" then
 		local missing = item.price - (coins or 0)
 		setStatus(r, `Te faltan {HudText.formatCoins(missing)} monedas`)
@@ -211,6 +216,9 @@ function ShopController.Init()
 	end)
 	r.close.Activated:Connect(function()
 		closePanel(r)
+	end)
+	r.blocker.Activated:Connect(function()
+		closeConfirm(r)
 	end)
 	r.confirmCancel.Activated:Connect(function()
 		closeConfirm(r)

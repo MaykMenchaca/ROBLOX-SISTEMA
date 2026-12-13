@@ -17,6 +17,7 @@ export type Refs = {
 	close: TextButton,
 	cards: { [string]: Card },
 	confirm: Frame,
+	blocker: TextButton,
 	confirmText: TextLabel,
 	confirmBuy: TextButton,
 	confirmCancel: TextButton,
@@ -39,6 +40,12 @@ local TEXT_MAX = 28
 local CONFIRM_Z = 20
 
 local ShopPanel = {}
+
+-- Tamaños de las ventanas (los usa el controlador para animarlas).
+ShopPanel.PANEL_OPEN_SIZE = UDim2.fromScale(0.92, 0.86)
+ShopPanel.PANEL_START_SIZE = UDim2.fromScale(0.7, 0.6)
+ShopPanel.CONFIRM_OPEN_SIZE = UDim2.fromScale(0.7, 0.5)
+ShopPanel.CONFIRM_START_SIZE = UDim2.fromScale(0.5, 0.3)
 
 local function corner(parent: GuiObject, radius: number)
 	local c = Instance.new("UICorner")
@@ -175,6 +182,7 @@ function ShopPanel.create(
 	local openStroke = Instance.new("UIStroke")
 	openStroke.Color = Color3.fromRGB(150, 100, 20)
 	openStroke.Thickness = 3
+	openStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	openStroke.Parent = openButton
 	openButton.Parent = gui
 
@@ -184,7 +192,7 @@ function ShopPanel.create(
 	panel.Visible = false
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromScale(0.92, 0.86)
+	panel.Size = ShopPanel.PANEL_OPEN_SIZE
 	panel.BackgroundColor3 = PANEL_COLOR
 	panel.BorderSizePixel = 0
 	sizeLimit(panel, nil, Vector2.new(900, 560))
@@ -247,13 +255,26 @@ function ShopPanel.create(
 	status.Size = UDim2.fromScale(0.94, 0.11)
 	status.Parent = panel
 
+	-- Capa transparente detrás de la confirmación: frena los toques a las tarjetas.
+	local blocker = Instance.new("TextButton")
+	blocker.Name = "Blocker"
+	blocker.Visible = false
+	blocker.Active = true
+	blocker.AutoButtonColor = false
+	blocker.Text = ""
+	blocker.BackgroundTransparency = 1
+	blocker.BorderSizePixel = 0
+	blocker.Size = UDim2.fromScale(1, 1)
+	blocker.ZIndex = CONFIRM_Z - 1
+	blocker.Parent = gui
+
 	-- Confirmación de compra, encima de todo.
 	local confirm = Instance.new("Frame")
 	confirm.Name = "Confirm"
 	confirm.Visible = false
 	confirm.AnchorPoint = Vector2.new(0.5, 0.5)
 	confirm.Position = UDim2.fromScale(0.5, 0.5)
-	confirm.Size = UDim2.fromScale(0.7, 0.5)
+	confirm.Size = ShopPanel.CONFIRM_OPEN_SIZE
 	confirm.BackgroundColor3 = PANEL_COLOR
 	confirm.BorderSizePixel = 0
 	confirm.ZIndex = CONFIRM_Z
@@ -293,6 +314,7 @@ function ShopPanel.create(
 		close = close,
 		cards = cards,
 		confirm = confirm,
+		blocker = blocker,
 		confirmText = confirmText,
 		confirmBuy = confirmBuy,
 		confirmCancel = confirmCancel,
