@@ -20,6 +20,8 @@ local Sounds = require(ReplicatedStorage.Shared.Sounds)
 
 local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
 
+local SkillRules = require(ReplicatedStorage.Shared.SkillRules)
+
 local SelfTests = {}
 
 function SelfTests.run(): (number, number)
@@ -582,6 +584,112 @@ function SelfTests.run(): (number, number)
 			and AwardRules.title("BestZombie") == "MEJOR ZOMBIE"
 			and AwardRules.title("LastSurvivor") == "ÚLTIMO SOBREVIVIENTE"
 			and AwardRules.title("Survivors") == "SOBREVIVIENTES"
+	)
+
+	-- Habilidades (4.8)
+	local catalog: { [string]: SkillRules.SkillInfo } = {
+		Water = { side = "Humano", label = "AGUA", cooldown = 8 },
+	}
+	check("isSkillId Water", SkillRules.isSkillId("Water", catalog, 32))
+	local badIds: { [string]: unknown } = {
+		desconocida = "Fly",
+		numero = 5,
+		tabla = {},
+		metametodo = "__index",
+		larga = string.rep("a", 40),
+	}
+	for name, value in badIds do
+		check(`isSkillId {name}`, not SkillRules.isSkillId(value, catalog, 32))
+	end
+	check("isSkillId nil", not SkillRules.isSkillId(nil, catalog, 32))
+
+	local function checkUse(
+		phase: string?,
+		rol: string?,
+		state: string?,
+		want: SkillRules.SkillResult
+	)
+		check(`canUse {phase} {rol} {state}`, SkillRules.canUse(phase, rol, state) == want)
+	end
+	checkUse("Round", "Humano", "Libre", "Ok")
+	checkUse("Round", "Humano", "Inmune", "Ok")
+	checkUse("Round", "Zombie", "Libre", "Ok")
+	checkUse("HeadStart", "Humano", "Libre", "NotRound")
+	checkUse("Round", nil, "Libre", "NoRol")
+	checkUse("Round", "Zombie", "Inmune", "BadState")
+	checkUse("Round", "Zombie", "Agarrando", "BadState")
+	checkUse("Round", "Zombie", "Aturdido", "BadState")
+	checkUse("Round", "Humano", "Atrapado", "BadState")
+
+	check("isReady sin recarga", SkillRules.isReady(nil, 5))
+	check("isReady antes", not SkillRules.isReady(10, 9.9))
+	check("isReady justo", SkillRules.isReady(10, 10))
+
+	local order = { "Water", "Pusher" }
+	check("nextSkill siguiente", SkillRules.nextSkill(order, "Water") == "Pusher")
+	check("nextSkill da la vuelta", SkillRules.nextSkill(order, "Pusher") == "Water")
+	check("nextSkill sin actual", SkillRules.nextSkill(order, nil) == "Water")
+
+	local look = Vector3.new(0, 0, -1)
+	local function sameVector(a: Vector3, b: Vector3): boolean
+		return (a - b).Magnitude < 1e-6
+	end
+	check(
+		"flatDirection ignora la altura",
+		sameVector(
+			SkillRules.flatDirection(Vector3.zero, Vector3.new(10, 5, 0), look),
+			Vector3.new(1, 0, 0)
+		)
+	)
+	check(
+		"flatDirection usa el respaldo",
+		sameVector(
+			SkillRules.flatDirection(Vector3.zero, Vector3.zero, Vector3.new(0, 0, -2)),
+			Vector3.new(0, 0, -1)
+		)
+	)
+	check(
+		"flatDirection sin respaldo válido",
+		sameVector(
+			SkillRules.flatDirection(Vector3.zero, Vector3.new(0, 9, 0), Vector3.zero),
+			Vector3.new(0, 0, -1)
+		)
+	)
+
+	local function checkCone(tx: number, tz: number, range: number, degrees: number, want: boolean)
+		local target = Vector3.new(tx, 0, tz)
+		check(
+			`inCone ({tx}, {tz}) {range} {degrees}`,
+			SkillRules.inCone(Vector3.zero, look, target, range, degrees) == want
+		)
+	end
+	checkCone(0, -10, 30, 60, true)
+	checkCone(0, 10, 30, 60, false)
+	checkCone(10, -10, 30, 60, false)
+	checkCone(0, -30, 30, 60, true)
+	checkCone(0, -31, 30, 60, false)
+	checkCone(10, -10, 30, 120, true)
+	checkCone(0, 10, 20, 360, true)
+
+	local function c(id: number, tx: number, tz: number): SkillRules.Candidate
+		return { id = id, position = Vector3.new(tx, 0, tz) }
+	end
+	local picked =
+		SkillRules.pickInCone(Vector3.zero, look, { c(1, 0, -20), c(2, 0, -5), c(3, 0, 5) }, 30, 60)
+	check(
+		"pickInCone del más cercano al más lejano",
+		#picked == 2 and picked[1] == 2 and picked[2] == 1
+	)
+	local tied = SkillRules.pickInCone(Vector3.zero, look, { c(2, 0, -5), c(1, 0, -5) }, 30, 60)
+	check("pickInCone empate menor id", #tied == 2 and tied[1] == 1 and tied[2] == 2)
+
+	check(
+		"pushVelocity distancia / tiempo",
+		sameVector(SkillRules.pushVelocity(8, 0.25, Vector3.new(1, 0, 0)), Vector3.new(32, 0, 0))
+	)
+	check(
+		"pushVelocity sin duración",
+		SkillRules.pushVelocity(8, 0, Vector3.new(1, 0, 0)) == Vector3.zero
 	)
 
 	if passed == total then
