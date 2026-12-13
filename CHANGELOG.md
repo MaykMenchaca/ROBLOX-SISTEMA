@@ -33,8 +33,11 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Modo Estampida: se alterna con Infección (desde 3 jugadores). Los humanos cruzan de una zona segura a la otra al sonar el silbato; quien no llega se vuelve zombie y gana el último en pie. Las monedas por cruce llegan con las recompensas.
 - Monedas: se ganan sobreviviendo, rescatando, convirtiendo, cruzando en Estampida y ganando la ronda, más 50 de bienvenida en la primera ronda. Un contador arriba a la derecha muestra cuántas tienes.
 - Tu progreso (monedas y estadísticas) se guarda entre partidas.
+- Tienda: botón TIENDA en el lobby para comprar con monedas 8 skins (4 de humano y 4 de zombie) y el empujador inflable y el rugido. Comprar pide confirmación y lo equipado se guarda.
+- Skins hechas con colores y piezas simples; los zombies conservan las manos verdes y el resplandor.
 
 ### Cambiado
+- El botón "cambiar" de habilidad desaparece: la habilidad se elige en la tienda (no se cambia durante la ronda).
 - En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.
 - Plan por fases v2 ajustado con la investigación: metas en números, herramientas y reglas de la Fase 1, tiempos de ronda, diseño técnico del agarre, monetización inicial y reglas de Roblox.
 - Plan v3: resumen por fase con los IDs de subfase y el trabajo con el orquestador.
