@@ -6,6 +6,8 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AwardRules = require(ReplicatedStorage.Shared.AwardRules)
+
 local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
 
 local MovementRules = require(ReplicatedStorage.Shared.MovementRules)
@@ -310,6 +312,277 @@ function SelfTests.run(): (number, number)
 	check("forceZombie no cambia la original", original[1] == "A" and #original == 2)
 	local fromEmpty = RoundRules.forceZombie({}, "C")
 	check("forceZombie lista vacía", #fromEmpty == 1 and fromEmpty[1] == "C")
+
+	-- Premios (3.6)
+	local function stat(
+		id: number,
+		name: string,
+		r: number,
+		c: number,
+		present: boolean?
+	): AwardRules.PlayerStats
+		return { userId = id, name = name, rescues = r, conversions = c, present = present ~= false }
+	end
+	local function awards(
+		winner: AwardRules.Winner,
+		stats: { AwardRules.PlayerStats },
+		order: { number },
+		survivors: { number }
+	): AwardRules.RoundAwards
+		return AwardRules.compute(
+			{ winner = winner, stats = stats, convertedOrder = order, survivors = survivors },
+			1,
+			2
+		)
+	end
+	local function cardOf(
+		a: AwardRules.RoundAwards,
+		kind: AwardRules.AwardKind
+	): AwardRules.AwardCard?
+		for _, c in a.cards do
+			if c.kind == kind then
+				return c
+			end
+		end
+		return nil
+	end
+	-- ¿La tarjeta muestra exactamente estos nombres, este "+N", este puntaje y cuántos ganadores?
+	local function is(
+		c: AwardRules.AwardCard?,
+		names: { string },
+		extra: number,
+		score: number,
+		winners: number
+	): boolean
+		if
+			not c
+			or #c.names ~= #names
+			or c.extra ~= extra
+			or c.score ~= score
+			or #c.winnerIds ~= winners
+		then
+			return false
+		end
+		for i, n in names do
+			if c.names[i] ~= n then
+				return false
+			end
+		end
+		return true
+	end
+	local ana, beto, carla, dani =
+		stat(1, "Ana", 0, 0), stat(2, "Beto", 0, 0), stat(3, "Carla", 0, 0), stat(4, "Dani", 0, 0)
+	local z = awards("Zombies", {}, {}, {})
+	check(
+		"awards 1 orden con zombies",
+		#z.cards == 3
+			and z.cards[1].kind == "Hero"
+			and z.cards[2].kind == "BestZombie"
+			and z.cards[3].kind == "LastSurvivor"
+	)
+	check(
+		"awards 2 nadie",
+		is(cardOf(z, "Hero"), {}, 0, 0, 0)
+			and is(cardOf(z, "BestZombie"), {}, 0, 0, 0)
+			and is(cardOf(z, "LastSurvivor"), {}, 0, 0, 0)
+	)
+	check(
+		"awards 3 humanos -> Survivors",
+		awards("Humanos", {}, {}, {}).cards[3].kind == "Survivors"
+	)
+	local one = awards("Humanos", { stat(2, "Beto", 1, 0), stat(1, "Ana", 2, 0) }, {}, {})
+	check(
+		"awards 4 héroe único",
+		is(cardOf(one, "Hero"), { "Ana" }, 0, 2, 1)
+			and (cardOf(one, "Hero") :: any).winnerIds[1] == 1
+	)
+	check(
+		"awards 5 empate comparte",
+		is(
+			cardOf(
+				awards("Humanos", { stat(2, "Beto", 2, 0), stat(1, "Ana", 2, 0) }, {}, {}),
+				"Hero"
+			),
+			{ "Ana", "Beto" },
+			0,
+			2,
+			2
+		)
+	)
+	check(
+		"awards 6 mínimo 1",
+		is(cardOf(awards("Humanos", { ana, beto }, {}, {}), "Hero"), {}, 0, 0, 0)
+	)
+	check(
+		"awards 7 +N",
+		is(
+			cardOf(
+				awards("Humanos", {
+					stat(4, "Dani", 1, 0),
+					stat(3, "Carla", 1, 0),
+					stat(2, "beto", 1, 0),
+					stat(1, "Ana", 1, 0),
+				}, {}, {}),
+				"Hero"
+			),
+			{ "Ana", "beto" },
+			2,
+			1,
+			4
+		)
+	)
+	check(
+		"awards 8 quien se fue no gana",
+		is(
+			cardOf(
+				awards("Humanos", { stat(1, "Ana", 3, 0, false), stat(2, "Beto", 1, 0) }, {}, {}),
+				"Hero"
+			),
+			{ "Beto" },
+			0,
+			1,
+			1
+		)
+	)
+	check(
+		"awards 9 mejor zombie",
+		is(
+			cardOf(
+				awards("Zombies", { stat(3, "Carla", 0, 4), stat(2, "Beto", 0, 1) }, {}, {}),
+				"BestZombie"
+			),
+			{ "Carla" },
+			0,
+			4,
+			1
+		)
+	)
+	local both = awards("Zombies", { stat(1, "Ana", 1, 2), beto }, {}, {})
+	check(
+		"awards 10 cambia de bando y conserva",
+		is(cardOf(both, "Hero"), { "Ana" }, 0, 1, 1)
+			and is(cardOf(both, "BestZombie"), { "Ana" }, 0, 2, 1)
+	)
+	check(
+		"awards 11 último sobreviviente",
+		is(
+			cardOf(awards("Zombies", { ana, beto, carla }, { 1, 2, 3 }, {}), "LastSurvivor"),
+			{ "Carla" },
+			0,
+			0,
+			1
+		)
+	)
+	check(
+		"awards 12 último se fue -> anterior",
+		is(
+			cardOf(
+				awards("Zombies", { ana, beto, stat(3, "Carla", 0, 0, false) }, { 1, 2, 3 }, {}),
+				"LastSurvivor"
+			),
+			{ "Beto" },
+			0,
+			0,
+			1
+		)
+	)
+	check(
+		"awards 13 último sin conversiones",
+		is(cardOf(awards("Zombies", { ana }, {}, {}), "LastSurvivor"), {}, 0, 0, 0)
+	)
+	check(
+		"awards 14 ignora a quien no empezó",
+		is(cardOf(awards("Zombies", { ana }, { 1, 99 }, {}), "LastSurvivor"), { "Ana" }, 0, 0, 1)
+	)
+	check(
+		"awards 15 sobrevivientes nombrados",
+		is(
+			cardOf(awards("Humanos", { ana, beto, carla, dani }, {}, { 3, 1, 2 }), "Survivors"),
+			{ "Ana", "Beto" },
+			1,
+			0,
+			3
+		)
+	)
+	check(
+		"awards 16 sobreviviente que se fue",
+		is(
+			cardOf(
+				awards("Humanos", { ana, stat(2, "Beto", 0, 0, false) }, {}, { 1, 2 }),
+				"Survivors"
+			),
+			{ "Ana" },
+			0,
+			0,
+			1
+		)
+	)
+	check(
+		"awards 17 sin sobrevivientes",
+		is(cardOf(awards("Humanos", { ana }, {}, {}), "Survivors"), {}, 0, 0, 0)
+	)
+	local input = { stat(2, "Beto", 1, 0), stat(1, "Ana", 1, 0) }
+	awards("Humanos", input, {}, {})
+	check(
+		"awards 18 no cambia la entrada",
+		#input == 2 and input[1].name == "Beto" and input[2].name == "Ana"
+	)
+	local twins =
+		cardOf(awards("Humanos", { stat(7, "Ana", 1, 0), stat(5, "Ana", 1, 0) }, {}, {}), "Hero")
+	check(
+		"awards 19 desempate por userId",
+		is(twins, { "Ana", "Ana" }, 0, 1, 2) and (twins :: any).winnerIds[1] == 5
+	)
+	check(
+		"awards 20 sobreviviente repetido",
+		is(cardOf(awards("Humanos", { ana }, {}, { 1, 1 }), "Survivors"), { "Ana" }, 0, 0, 1)
+	)
+
+	-- Textos de los premios (3.6)
+	local function textCard(
+		kind: AwardRules.AwardKind,
+		names: { string },
+		extra: number
+	): AwardRules.AwardCard
+		return { kind = kind, names = names, extra = extra, score = 0, winnerIds = {} }
+	end
+	check("scoreText 1 rescate", AwardRules.scoreText("Hero", 1) == "1 rescate")
+	check("scoreText 2 rescates", AwardRules.scoreText("Hero", 2) == "2 rescates")
+	check("scoreText 1 conversión", AwardRules.scoreText("BestZombie", 1) == "1 conversión")
+	check("scoreText 4 conversiones", AwardRules.scoreText("BestZombie", 4) == "4 conversiones")
+	check("scoreText último vacío", AwardRules.scoreText("LastSurvivor", 0) == "")
+	check("scoreText héroe sin puntaje", AwardRules.scoreText("Hero", 0) == "")
+	check(
+		"namesText +N",
+		AwardRules.namesText(textCard("Survivors", { "Ana", "Beto" }, 3)) == "Ana, Beto +3"
+	)
+	check("namesText uno", AwardRules.namesText(textCard("Hero", { "Ana" }, 0)) == "Ana")
+	check(
+		"namesText héroe vacío",
+		AwardRules.namesText(textCard("Hero", {}, 0)) == "Nadie esta vez. ¡Rescata en la próxima!"
+	)
+	check(
+		"namesText zombie vacío",
+		AwardRules.namesText(textCard("BestZombie", {}, 0))
+			== "Nadie esta vez. ¡Atrapa en la próxima!"
+	)
+	check(
+		"namesText último vacío",
+		AwardRules.namesText(textCard("LastSurvivor", {}, 0)) == "Nadie esta vez"
+	)
+	check(
+		"namesText sobrevivientes vacío",
+		AwardRules.namesText(textCard("Survivors", {}, 0)) == "Nadie esta vez"
+	)
+	check("winnerTitle zombies", AwardRules.winnerTitle("Zombies") == "¡GANAN LOS ZOMBIES!")
+	check("winnerTitle humanos", AwardRules.winnerTitle("Humanos") == "¡GANAN LOS HUMANOS!")
+	check(
+		"title 4 premios",
+		AwardRules.title("Hero") == "HÉROE"
+			and AwardRules.title("BestZombie") == "MEJOR ZOMBIE"
+			and AwardRules.title("LastSurvivor") == "ÚLTIMO SOBREVIVIENTE"
+			and AwardRules.title("Survivors") == "SOBREVIVIENTES"
+	)
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)

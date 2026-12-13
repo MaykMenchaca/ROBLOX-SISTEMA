@@ -107,6 +107,16 @@ function Net.on(
 	end)
 end
 
+-- Envía un mensaje del servidor a todos los clientes. Si el nombre no está en
+-- RemoteNames.ALL es un error del programador y se lanza un error.
+function Net.fireAll(name: string, ...: any)
+	local remote = remotes[name]
+	if not remote then
+		error(`[Net] el remote "{name}" no está en RemoteNames.ALL`)
+	end
+	remote:FireAllClients(...)
+end
+
 -- Borra los contadores y avisos de un jugador (llamar al salir del juego).
 function Net.forget(player: Player)
 	counters[player] = nil

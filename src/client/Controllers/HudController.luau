@@ -12,6 +12,7 @@ local HudText = require(Shared:WaitForChild("HudText"))
 local HudController = {}
 
 local label: TextLabel? = nil
+local resultsHidden = false -- true mientras se ve el panel de premios
 
 local function readNumber(name: string): number
 	local value = ReplicatedStorage:GetAttribute(name)
@@ -46,6 +47,15 @@ local function render()
 	current.Text = HudText.build(state)
 end
 
+-- Esconde o muestra el texto del HUD (lo usa la pantalla de premios).
+function HudController.setResultsHidden(hidden: boolean)
+	resultsHidden = hidden
+	local current = label
+	if current then
+		current.Visible = not hidden
+	end
+end
+
 function HudController.Init()
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
@@ -65,6 +75,7 @@ function HudController.Init()
 	text.TextColor3 = Color3.new(1, 1, 1)
 	text.TextStrokeTransparency = 0.3
 	text.Text = ""
+	text.Visible = not resultsHidden
 	text.Parent = screenGui
 
 	-- Limita el tamaño del texto para que se lea en teléfonos y no sea gigante en PC.

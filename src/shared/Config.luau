@@ -16,7 +16,7 @@ return table.freeze({
 		table.freeze({ minPlayers = 21, zombies = 3 }),
 	}),
 	ROUND_TIME = 120, -- duración de la ronda (segundos)
-	RESULTS_TIME = 5, -- tiempo mostrando el resultado (segundos)
+	RESULTS_TIME = 8, -- tiempo mostrando el resultado y los premios (segundos; se ajusta en el playtest 3.8)
 	MAP_FALLBACK_RADIUS = 60, -- radio de los puntos de respaldo si no hay mapa (studs)
 	MAP_FALLBACK_MIN_RADIUS = 25, -- radio mínimo del anillo: no caer sobre el lobby (studs)
 	SPAWN_HEIGHT_OFFSET = 3, -- altura extra al aparecer para no quedar enterrado (studs)
@@ -55,4 +55,8 @@ return table.freeze({
 	FX_SOUND_MAX_DISTANCE = 80, -- a partir de esta distancia no se oye (studs)
 	CAMERA_SHAKE_TIME = 0.25, -- duración del temblor de cámara (segundos)
 	CAMERA_SHAKE_STRENGTH = 0.3, -- desplazamiento máximo de la cámara (studs)
+
+	-- Premios (3.6)
+	AWARDS_MIN_SCORE = 1, -- mínimo para ganar Héroe o Mejor zombie (rescates o conversiones)
+	AWARDS_MAX_NAMES = 2, -- nombres visibles en una tarjeta antes del "+N" (nombres)
 })

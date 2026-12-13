@@ -25,6 +25,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Agarre y forcejeo: el zombie atrapa al humano 3 s cara a cara; el atrapado toca ¡FORCEJEAR! (Espacio en PC) para ganar tiempo; si el zombie sale o muere, el humano queda libre e inmune 2 s, y nadie queda congelado.
 - Rescate: un humano cerca de un atrapado toca ¡RESCATAR! (E en PC) para liberarlo; el zombie queda mareado 2 s (lento, sin saltar y sin poder agarrar), el rescatado queda inmune 2 s y los dos humanos corren más rápido 2.5 s.
 - Barra, efectos y sonidos del agarre: cada atrapado tiene su barra roja sobre la cabeza (se ve a través de paredes), la barra retrocede y destella al forcejear, chispas al agarrar, "¡ZOMBIE!" al convertir, estrellitas y "¡Mareado!" en el zombie rescatado, "¡LIBRE!" y burbuja azul en el liberado, un aro amarillo marca a quién vas a rescatar, y suenan el agarre, el forcejeo, la conversión y el rescate.
+- Pantalla de premios al final de cada ronda: Héroe (más rescates), Mejor zombie (más conversiones) y Último sobreviviente o Sobrevivientes; los empates se comparten, quien gana ve su tarjeta con borde dorado y, con la pantalla en vertical, las tarjetas se ponen una debajo de otra.
 
 ### Cambiado
 - En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.
@@ -37,3 +38,4 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - `docs/DECISIONES.md`: decisiones pendientes con las recomendaciones de la investigación.
 - El zombie ya no convierte con solo tocar: ahora agarra, y reiniciar el personaje estando atrapado cuenta como conversión.
 - Los botones ¡FORCEJEAR! y ¡RESCATAR! rebotan al tocarlos y su texto ya cabe en teléfonos pequeños.
+- Los resultados de la ronda duran 8 s (antes 5) para poder leer los premios.
