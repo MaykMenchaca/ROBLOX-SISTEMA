@@ -35,6 +35,58 @@ export type RoundAwards = {
 
 local AwardRules = {}
 
+-- Título de cada tarjeta.
+local TITLES: { [AwardKind]: string } = table.freeze({
+	Hero = "HÉROE",
+	BestZombie = "MEJOR ZOMBIE",
+	LastSurvivor = "ÚLTIMO SOBREVIVIENTE",
+	Survivors = "SOBREVIVIENTES",
+})
+
+-- Lo que se lee cuando nadie ganó esa tarjeta.
+local EMPTY_TEXT: { [AwardKind]: string } = table.freeze({
+	Hero = "Nadie esta vez. ¡Rescata en la próxima!",
+	BestZombie = "Nadie esta vez. ¡Atrapa en la próxima!",
+	LastSurvivor = "Nadie esta vez",
+	Survivors = "Nadie esta vez",
+})
+
+function AwardRules.title(kind: AwardKind): string
+	return TITLES[kind]
+end
+
+function AwardRules.winnerTitle(winner: Winner): string
+	if winner == "Zombies" then
+		return "¡GANAN LOS ZOMBIES!"
+	end
+	return "¡GANAN LOS HUMANOS!"
+end
+
+-- Puntaje en palabras. Solo Héroe y Mejor zombie tienen puntaje; los demás van vacíos.
+function AwardRules.scoreText(kind: AwardKind, score: number): string
+	if score <= 0 then
+		return ""
+	end
+	if kind == "Hero" then
+		return if score == 1 then "1 rescate" else `{score} rescates`
+	elseif kind == "BestZombie" then
+		return if score == 1 then "1 conversión" else `{score} conversiones`
+	end
+	return ""
+end
+
+-- Nombres de la tarjeta ("Ana, Beto +3") o el mensaje de que nadie ganó.
+function AwardRules.namesText(card: AwardCard): string
+	if #card.names == 0 then
+		return EMPTY_TEXT[card.kind]
+	end
+	local text = table.concat(card.names, ", ")
+	if card.extra > 0 then
+		text ..= ` +{card.extra}`
+	end
+	return text
+end
+
 -- Devuelve una copia ordenada por nombre (sin mayúsculas) y, si empatan, por userId.
 local function sortWinners(list: { PlayerStats }): { PlayerStats }
 	local sorted = table.clone(list)

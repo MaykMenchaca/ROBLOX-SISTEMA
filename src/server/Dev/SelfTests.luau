@@ -528,6 +528,51 @@ function SelfTests.run(): (number, number)
 		#input == 2 and input[1].name == "Beto" and input[2].name == "Ana"
 	)
 
+	-- Textos de los premios (3.6)
+	local function textCard(
+		kind: AwardRules.AwardKind,
+		names: { string },
+		extra: number
+	): AwardRules.AwardCard
+		return { kind = kind, names = names, extra = extra, score = 0, winnerIds = {} }
+	end
+	check("scoreText 1 rescate", AwardRules.scoreText("Hero", 1) == "1 rescate")
+	check("scoreText 2 rescates", AwardRules.scoreText("Hero", 2) == "2 rescates")
+	check("scoreText 1 conversión", AwardRules.scoreText("BestZombie", 1) == "1 conversión")
+	check("scoreText 4 conversiones", AwardRules.scoreText("BestZombie", 4) == "4 conversiones")
+	check("scoreText último vacío", AwardRules.scoreText("LastSurvivor", 0) == "")
+	check(
+		"namesText +N",
+		AwardRules.namesText(textCard("Survivors", { "Ana", "Beto" }, 3)) == "Ana, Beto +3"
+	)
+	check("namesText uno", AwardRules.namesText(textCard("Hero", { "Ana" }, 0)) == "Ana")
+	check(
+		"namesText héroe vacío",
+		AwardRules.namesText(textCard("Hero", {}, 0)) == "Nadie esta vez. ¡Rescata en la próxima!"
+	)
+	check(
+		"namesText zombie vacío",
+		AwardRules.namesText(textCard("BestZombie", {}, 0))
+			== "Nadie esta vez. ¡Atrapa en la próxima!"
+	)
+	check(
+		"namesText último vacío",
+		AwardRules.namesText(textCard("LastSurvivor", {}, 0)) == "Nadie esta vez"
+	)
+	check(
+		"namesText sobrevivientes vacío",
+		AwardRules.namesText(textCard("Survivors", {}, 0)) == "Nadie esta vez"
+	)
+	check("winnerTitle zombies", AwardRules.winnerTitle("Zombies") == "¡GANAN LOS ZOMBIES!")
+	check("winnerTitle humanos", AwardRules.winnerTitle("Humanos") == "¡GANAN LOS HUMANOS!")
+	check(
+		"title 4 premios",
+		AwardRules.title("Hero") == "HÉROE"
+			and AwardRules.title("BestZombie") == "MEJOR ZOMBIE"
+			and AwardRules.title("LastSurvivor") == "ÚLTIMO SOBREVIVIENTE"
+			and AwardRules.title("Survivors") == "SOBREVIVIENTES"
+	)
+
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
 	else
