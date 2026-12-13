@@ -19,4 +19,6 @@ return table.freeze({
 	CROSS_NUMBER = "CrossNumber",
 	CROSS_TARGET = "CrossTarget",
 	CROSS_TARGET_POSITION = "CrossTargetPosition",
+	-- Monedas del jugador (atributo del Player). Solo lo escribe DataService.
+	COINS = "Coins",
 })
