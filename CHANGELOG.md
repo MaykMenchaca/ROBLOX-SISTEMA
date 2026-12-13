@@ -31,6 +31,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 - Habilidades de juguete: pistola de agua y empujador inflable (humanos), salto y rugido (zombies), con recarga y un botón para cambiar la equipada (provisional hasta la tienda).
 - Modo Estampida: se alterna con Infección (desde 3 jugadores). Los humanos cruzan de una zona segura a la otra al sonar el silbato; quien no llega se vuelve zombie y gana el último en pie. Las monedas por cruce llegan con las recompensas.
+- Monedas: se ganan sobreviviendo, rescatando, convirtiendo, cruzando en Estampida y ganando la ronda, más 50 de bienvenida en la primera ronda. Un contador arriba a la derecha muestra cuántas tienes.
+- Tu progreso (monedas y estadísticas) se guarda entre partidas.
 
 ### Cambiado
 - En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.
@@ -44,3 +46,4 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - El zombie ya no convierte con solo tocar: ahora agarra, y reiniciar el personaje estando atrapado cuenta como conversión.
 - Los botones ¡FORCEJEAR! y ¡RESCATAR! rebotan al tocarlos y su texto ya cabe en teléfonos pequeños.
 - Los resultados de la ronda duran 8 s (antes 5) para poder leer los premios.
+- Después de traer estos cambios hay que correr `wally install` (llega ProfileStore).
