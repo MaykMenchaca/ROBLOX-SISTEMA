@@ -58,6 +58,17 @@ local function findAttachPart(character: Model, attach: "Head" | "Torso"): BaseP
 end
 
 local function apply(character: Model, look: Look, trove: TroveObject)
+	-- Lo que llegue después (ropa que carga tarde) también se esconde. Va primero: al limpiar se
+	-- desconecta antes de devolver la ropa, y `active` evita esconderla de nuevo mientras se restaura.
+	local active = true
+	trove:Add(function()
+		active = false
+	end)
+	trove:Connect(character.ChildAdded, function(child: Instance)
+		if active and isClothing(child) then
+			hide(character, child, trove)
+		end
+	end)
 	for _, child in character:GetChildren() do
 		if child:IsA("BasePart") then
 			local region = SkinLooks.regionOf(child.Name)
@@ -78,13 +89,6 @@ local function apply(character: Model, look: Look, trove: TroveObject)
 			hide(character, child, trove)
 		end
 	end
-	-- Lo que llegue después (ropa que carga tarde) también se esconde.
-	trove:Connect(character.ChildAdded, function(child: Instance)
-		if isClothing(child) then
-			hide(character, child, trove)
-		end
-	end)
-
 	for _, info in look.parts do
 		local attachPart = findAttachPart(character, info.attach)
 		if attachPart ~= nil then
@@ -123,6 +127,9 @@ local function doRefresh(player: Player)
 	local character = player.Character
 	if character == nil then
 		return
+	end
+	if not player:HasAppearanceLoaded() then
+		return -- CharacterAppearanceLoaded vuelve a llamar
 	end
 	local side = if InfectionService.getRol(player) == "Zombie" then "Zombie" else "Humano"
 	local id = DataService.getEquipped(player, "Skin", side) or ""
