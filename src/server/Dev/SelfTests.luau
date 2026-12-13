@@ -747,6 +747,14 @@ function SelfTests.run(): (number, number)
 		"pushOut fuera es nil",
 		StampedeRules.pushOut(zoneA, Vector3.new(270, 4, 0), towards, 2) == nil
 	)
+	-- Si `towards` es el centro de la zona no hay lado preferido: igual debe salir.
+	check(
+		"pushOut hacia el centro",
+		samePoint(
+			StampedeRules.pushOut(zoneA, Vector3.new(255, 4, 10), Vector3.new(252, 4, 0), 2),
+			Vector3.new(262, 4, 10)
+		)
+	)
 
 	local lowest = StampedeRules.randomPointIn(zoneA, 3, 3, function(a: number, _: number): number
 		return a

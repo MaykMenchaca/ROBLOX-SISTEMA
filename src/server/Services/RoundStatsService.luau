@@ -48,11 +48,13 @@ function RoundStatsService.recordRescue(rescuer: Player)
 	end
 end
 
-function RoundStatsService.recordConversion(zombie: Player, victim: Player)
+-- `zombie` es nil cuando nadie lo convirtió (Estampida: no llegó a la zona):
+-- no suma a nadie, pero la víctima sí cuenta como convertida.
+function RoundStatsService.recordConversion(zombie: Player?, victim: Player)
 	if not active then
 		return
 	end
-	local counter = counters[zombie]
+	local counter = if zombie then counters[zombie] else nil
 	if counter then
 		counter.conversions += 1
 	end

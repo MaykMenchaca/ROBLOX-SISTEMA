@@ -50,11 +50,14 @@ function StampedeRules.pushOut(
 	local p = zone.cframe:PointToObjectSpace(position)
 	local t = zone.cframe:PointToObjectSpace(towards)
 	-- Solo se cambia un eje (X o Z) del espacio de la pieza: el que apunta más hacia `towards`.
+	-- No se usa math.sign: con 0 daría 0 y el punto se quedaría dentro de la zona.
 	local out: Vector3
 	if math.abs(t.X) >= math.abs(t.Z) then
-		out = Vector3.new(math.sign(t.X) * (zone.size.X / 2 + margin), p.Y, p.Z)
+		local side = if t.X >= 0 then 1 else -1
+		out = Vector3.new(side * (zone.size.X / 2 + margin), p.Y, p.Z)
 	else
-		out = Vector3.new(p.X, p.Y, math.sign(t.Z) * (zone.size.Z / 2 + margin))
+		local side = if t.Z >= 0 then 1 else -1
+		out = Vector3.new(p.X, p.Y, side * (zone.size.Z / 2 + margin))
 	end
 	return zone.cframe:PointToWorldSpace(out) -- de vuelta al mundo
 end
