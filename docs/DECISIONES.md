@@ -67,6 +67,14 @@ El servidor empieza el agarre cuando un zombie Libre está a menos de `GRAB_DIST
 El humano Libre que está cerca de un atrapado ve el botón ¡RESCATAR! (E en PC), que manda `RequestRescue` sin datos; el servidor elige al atrapado más cercano y lo valida todo. Al rescatar: el zombie queda Aturdido `STUN_TIME`, el rescatado Inmune `IMMUNITY_TIME` y **los dos** (rescatador y rescatado) corren ×1.3 durante 2.5 s. Un humano Inmune no puede rescatar.
 **Por qué:** rescatar es una decisión del jugador (el momento del clip); el impulso deja escapar juntos; prohibirlo al inmune evita rescates en cadena sin riesgo. Decidió: MaykMenchaca (compuerta 1 de la 3.4).
 
+### D-17 · 2026-12-13 · Pistola de agua y empujador inflable, los dos (P4)
+Humanos: pistola de agua (inicial, gratis) y empujador inflable (con monedas). Zombies: salto (inicial, gratis) y rugido (con monedas). Se lleva 1 habilidad equipada por bando y ninguna se vende por dinero real. Sin cajas ni azar. Las demás habilidades de CONCEPTO.md quedan para después del MVP. Números en [GDD.md](GDD.md), sección 10.
+**Por qué:** dan una opción de lejos y otra de cerca, y desbloquear con monedas da un motivo para volver. Decidió: el equipo.
+
+### D-18 · 2026-12-13 · El modo Estampida entra al MVP desde el inicio (P5)
+Reemplaza el "Estampida solo si da tiempo" de D-05. Se juega en el mismo patio con una zona segura en cada extremo y se alterna con Infección. Reglas en [GDD.md](GDD.md), sección 11.
+**Por qué:** es lo que más nos diferencia junto con el rescate; un solo mapa y la alternancia fija son la forma más simple de incluirlo. Decidió: el equipo (la forma simple la propuso el diseñador).
+
 ---
 
 ## Pendientes de decidir
@@ -76,8 +84,8 @@ El código entre corchetes es el que usan las subfases en [plan/SUBFASES.md](pla
 - [ ] **[P1]** Nombre definitivo del juego (ideas: *El Zombie*, *Recreo Zombie / Zombie Recess*). → se decide en 0.7
 - [x] **[P2]** *(decidido en D-11)* Duración del agarre y cuánto ayuda forcejear. *Investigación: 3 s, con un toque válido cada 0.2–0.25 s.* → 0.7 o 3.1
 - [x] **[P3]** *(decidido en D-12)* ¿Los zombies convertidos son más lentos que el Paciente Cero? → 3.1
-- [ ] **[P4]** ¿Pistola de agua, empujador inflable o ambos? → 4.1
-- [ ] **[P5]** ¿Estampida entra al MVP? *Investigación: el cuaderno recomienda lanzar con 1 mapa clásico + 1 mapa de Estampida.* → 0.7 o 4.1
+- [x] **[P4]** *(decidido en D-17)* ¿Pistola de agua, empujador inflable o ambos? → 4.1
+- [x] **[P5]** *(decidido en D-18)* ¿Estampida entra al MVP? *Investigación: el cuaderno recomienda lanzar con 1 mapa clásico + 1 mapa de Estampida.* → 0.7 o 4.1
 - [ ] **[P6]** ¿Cajas con rareza o solo compra directa? *Investigación: sin cajas pagadas en el MVP; si algún día las hay, probabilidades exactas visibles y PolicyService.* → 5.1
 - [ ] **[P7]** ¿Vender monedas por Robux? *Ojo: si se venden, ninguna caja puede usar esas monedas sin cumplir las reglas de artículos aleatorios pagados. Elegir una vía.* → 5.1
 - [x] **[P8]** *(decidido en D-13)* Inmunidad después del rescate: ¿1.5 s o 2 s? → 3.1
