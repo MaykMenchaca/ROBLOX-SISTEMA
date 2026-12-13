@@ -28,6 +28,8 @@ local StampedeRules = require(ReplicatedStorage.Shared.StampedeRules)
 
 local DataRules = require(ReplicatedStorage.Shared.DataRules)
 
+local RewardRules = require(ReplicatedStorage.Shared.RewardRules)
+
 local SelfTests = {}
 
 function SelfTests.run(): (number, number)
@@ -1008,6 +1010,94 @@ function SelfTests.run(): (number, number)
 		"sanitize inventario",
 		inventory.Inventory.Skins.Uniforme == true and inventory.Inventory.Skins.Otra == nil
 	)
+
+	-- Monedas (4.5)
+	local function checkStep(from: Vector3, to: Vector3, want: number)
+		check(`horizontalStep {from} -> {to}`, RewardRules.horizontalStep(from, to, 60) == want)
+	end
+	checkStep(Vector3.new(0, 0, 0), Vector3.new(3, 10, 4), 5) -- la altura no cuenta
+	checkStep(Vector3.new(0, 0, 0), Vector3.new(60, 0, 0), 60) -- el borde cuenta
+	checkStep(Vector3.new(0, 0, 0), Vector3.new(100, 0, 0), 0) -- teletransporte
+	checkStep(Vector3.new(7, 2, 7), Vector3.new(7, 2, 7), 0)
+
+	local function checkCapped(paidCount: number, want: number)
+		check(`cappedAmount {paidCount}`, RewardRules.cappedAmount(paidCount, 4, 15) == want)
+	end
+	checkCapped(0, 15)
+	checkCapped(3, 15)
+	checkCapped(4, 0)
+	checkCapped(10, 0)
+
+	local function checkSurvive(isHuman: boolean, isAlive: boolean, moved: number, want: boolean)
+		check(
+			`shouldPaySurvive {isHuman} {isAlive} {moved}`,
+			RewardRules.shouldPaySurvive(isHuman, isAlive, moved, 8) == want
+		)
+	end
+	checkSurvive(true, true, 8, true)
+	checkSurvive(true, true, 7.9, false)
+	checkSurvive(false, true, 50, false)
+	checkSurvive(true, false, 50, false)
+
+	local endValues = { roundCoins = 10, humanWinCoins = 20, zombieWinCoins = 10 }
+	local function checkPayout(
+		name: string,
+		endInput: RewardRules.EndInput,
+		wantRound: number,
+		wantWin: number
+	)
+		local payout = RewardRules.endOfRound(endInput, endValues)
+		check(`endOfRound {name}`, payout.round == wantRound and payout.win == wantWin)
+	end
+	checkPayout(
+		"sobreviviente, Humanos",
+		{ moved = true, isSurvivor = true, isZombie = false, winner = "Humanos" },
+		10,
+		20
+	)
+	checkPayout(
+		"sobreviviente quieto, Humanos",
+		{ moved = false, isSurvivor = true, isZombie = false, winner = "Humanos" },
+		0,
+		20
+	)
+	checkPayout(
+		"zombie, Humanos",
+		{ moved = true, isSurvivor = false, isZombie = true, winner = "Humanos" },
+		10,
+		0
+	)
+	checkPayout(
+		"zombie, Zombies",
+		{ moved = true, isSurvivor = false, isZombie = true, winner = "Zombies" },
+		10,
+		10
+	)
+	checkPayout(
+		"zombie quieto, Zombies",
+		{ moved = false, isSurvivor = false, isZombie = true, winner = "Zombies" },
+		0,
+		10
+	)
+	checkPayout(
+		"ni sobreviviente ni zombie, Humanos",
+		{ moved = true, isSurvivor = false, isZombie = false, winner = "Humanos" },
+		10,
+		0
+	)
+
+	local function checkBonus(earned: number, isMember: boolean, percent: number, want: number)
+		check(
+			`groupBonus {earned} {isMember} {percent}`,
+			RewardRules.groupBonus(earned, isMember, percent) == want
+		)
+	end
+	checkBonus(45, true, 10, 4)
+	checkBonus(45, false, 10, 0)
+	checkBonus(9, true, 10, 0)
+	checkBonus(0, true, 10, 0)
+	checkBonus(100, true, 0, 0)
+	checkBonus(100, true, 10, 10)
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
