@@ -36,7 +36,7 @@ local HELP = table.concat({
 	"struggle <jugador>",
 	"rescue <rescatador>",
 	"grabs",
-	"skill <jugador> [skillId]  (equipa, si se indica, y usa la habilidad)",
+	"skill <jugador> [skillId]  (usa la del bando actual; skillId la equipa antes; del otro bando solo se equipa)",
 	"skillready <jugador>  (borra la recarga)",
 	"stats  (rescates y conversiones de la ronda)",
 	"zombie <jugador>  (siempre entre los zombies iniciales)",

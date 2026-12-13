@@ -223,10 +223,11 @@ local function useLeap(player: Player, parts: CharacterQuery.AliveParts)
 end
 
 -- Termina el aviso del rugido: frena a los humanos cercanos (ignora paredes: es un sonido).
-local function releaseRoar(player: Player)
+local function releaseRoar(player: Player, character: Model, origin: Vector3)
 	-- Durante el aviso pudo cambiar todo: se vuelve a revisar.
 	if
-		ReplicatedStorage:GetAttribute(Attributes.PHASE) ~= "Round"
+		player.Character ~= character
+		or ReplicatedStorage:GetAttribute(Attributes.PHASE) ~= "Round"
 		or InfectionService.getRol(player) ~= "Zombie"
 		or PlayerStateService.get(player) ~= "Libre"
 	then
@@ -236,7 +237,6 @@ local function releaseRoar(player: Player)
 	if not parts then
 		return
 	end
-	local origin = parts.root.Position
 
 	local humans: { Player } = {}
 	local candidates: { SkillRules.Candidate } = {}
@@ -276,23 +276,20 @@ end
 -- Rugido: el zombie se queda quieto y se ve el área (el aviso); después frena.
 local function useRoar(player: Player, parts: CharacterQuery.AliveParts)
 	cancelWindup(player)
+	-- Se guardan ahora: el rugido sale de donde se dibujó el aviso y del mismo personaje.
+	local character = parts.character
+	local origin = parts.root.Position
 	MovementService.add(
 		player,
 		ROAR_WINDUP_ID,
 		{ walkOverride = 0, jumpOverride = 0 },
 		Config.ROAR_WINDUP
 	)
-	SkillPhysics.sphere(
-		parts.root.Position,
-		Config.ROAR_RADIUS,
-		ROAR_COLOR,
-		0.85,
-		Config.ROAR_WINDUP
-	)
+	SkillPhysics.sphere(origin, Config.ROAR_RADIUS, ROAR_COLOR, 0.85, Config.ROAR_WINDUP)
 	windups[player] = task.delay(Config.ROAR_WINDUP, function()
 		-- Primero se olvida el hilo: así nadie intenta cancelarlo mientras corre.
 		windups[player] = nil
-		releaseRoar(player)
+		releaseRoar(player, character, origin)
 	end)
 end
 
