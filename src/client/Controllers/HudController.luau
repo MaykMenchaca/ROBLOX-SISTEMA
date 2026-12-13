@@ -43,6 +43,10 @@ local function render()
 		humansLeft = readNumber(Attributes.HUMANS_LEFT),
 		winner = readString(Attributes.WINNER),
 		lastSurvivor = readString(Attributes.LAST_SURVIVOR),
+		mode = readString(Attributes.MODE),
+		crossNumber = readNumber(Attributes.CROSS_NUMBER),
+		maxCrosses = Config.STAMPEDE_MAX_CROSSES,
+		crossTarget = readString(Attributes.CROSS_TARGET),
 	}
 	current.Text = HudText.build(state)
 end

@@ -9,6 +9,10 @@ export type HudState = {
 	humansLeft: number,
 	winner: string,
 	lastSurvivor: string,
+	mode: string, -- "Infection", "Stampede" o "" si aún no se sabe
+	crossNumber: number,
+	maxCrosses: number,
+	crossTarget: string, -- "ZonaA", "ZonaB" o "" en el descanso
 }
 
 local HudText = {}
@@ -19,16 +23,43 @@ function HudText.formatTime(seconds: number): string
 	return string.format("%d:%02d", total // 60, total % 60)
 end
 
+-- Nombre (por color) de la zona destino; "" si no hay destino.
+function HudText.zoneLabel(target: string): string
+	if target == "ZonaA" then
+		return "AZUL"
+	elseif target == "ZonaB" then
+		return "NARANJA"
+	end
+	return ""
+end
+
 -- Devuelve el texto que se muestra arriba de la pantalla según la fase.
 function HudText.build(state: HudState): string
 	local phase = state.phase
 	if phase == "Lobby" then
 		return `Esperando jugadores ({state.playerCount}/{state.minPlayers})`
 	elseif phase == "Intermission" then
+		if state.mode == "Stampede" then
+			return `Modo Estampida · Empieza en {state.timeLeft}`
+		elseif state.mode == "Infection" then
+			return `Modo Infección · Empieza en {state.timeLeft}`
+		end
 		return `Empieza en {state.timeLeft}`
 	elseif phase == "HeadStart" then
+		if state.mode == "Stampede" then
+			return `Estampida: el silbato suena en {state.timeLeft}`
+		end
 		return `¡Corre! Los zombies salen en {state.timeLeft}`
 	elseif phase == "Round" then
+		if state.mode == "Stampede" then
+			local zone = HudText.zoneLabel(state.crossTarget)
+			if zone == "" then
+				return `Descanso {state.timeLeft} · Humanos {state.humansLeft}`
+			end
+			return `Cruce {state.crossNumber}/{state.maxCrosses} · ¡A la zona {zone}! {HudText.formatTime(
+				state.timeLeft
+			)} · Humanos {state.humansLeft}`
+		end
 		return `Tiempo {HudText.formatTime(state.timeLeft)} · Humanos {state.humansLeft}`
 	elseif phase == "Results" then
 		if state.winner == "Zombies" then
@@ -37,6 +68,9 @@ function HudText.build(state: HudState): string
 			end
 			return `¡Ganan los zombies! Último sobreviviente: {state.lastSurvivor}`
 		elseif state.winner == "Humanos" then
+			if state.mode == "Stampede" and state.humansLeft == 1 and state.lastSurvivor ~= "" then
+				return `¡{state.lastSurvivor} gana: último en pie!`
+			end
 			return `¡Ganan los humanos! Sobrevivientes: {state.humansLeft}`
 		end
 	end

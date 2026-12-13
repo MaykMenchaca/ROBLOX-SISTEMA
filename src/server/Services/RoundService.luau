@@ -175,6 +175,7 @@ local function runCycle()
 
 	-- En Estampida coloca StampedeService a todos; si no puede, se juega Infección.
 	if currentMode == "Stampede" and not StampedeService.startRound(list) then
+		warn("[RoundService] La Estampida no pudo empezar: se juega Infección.")
 		setMode("Infection")
 		lastMode = currentMode
 	end

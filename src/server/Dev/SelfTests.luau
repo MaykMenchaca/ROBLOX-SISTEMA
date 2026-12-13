@@ -12,6 +12,8 @@ local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
 
 local MovementRules = require(ReplicatedStorage.Shared.MovementRules)
 
+local HudText = require(ReplicatedStorage.Shared.HudText)
+
 local GrabRules = require(ReplicatedStorage.Shared.GrabRules)
 
 local GrabFxRules = require(ReplicatedStorage.Shared.GrabFxRules)
@@ -289,7 +291,7 @@ function SelfTests.run(): (number, number)
 	check("isStruggle sin actual", not GrabFxRules.isStruggle(3, nil))
 	check("isStruggle margen", not GrabFxRules.isStruggle(3, 3 + 1e-7))
 	-- Sonidos: las 4 entradas existen y tienen forma válida
-	for _, name in { "Grab", "Struggle", "Convert", "Rescue" } do
+	for _, name in { "Grab", "Struggle", "Convert", "Rescue", "Whistle" } do
 		local info = (Sounds :: any)[name]
 		check(
 			`Sounds {name}`,
@@ -834,6 +836,77 @@ function SelfTests.run(): (number, number)
 	checkMode("Stampede", 5, "Stampede", "Stampede")
 	checkMode("Infection", 5, "Infection", "Infection")
 	checkMode(nil, 2, "Stampede", "Infection")
+
+	-- Textos del HUD (5.2). `over` cambia solo lo que cada caso necesita.
+	local function hud(over: { [string]: any }): string
+		local state: { [string]: any } = {
+			phase = "Round",
+			timeLeft = 0,
+			playerCount = 3,
+			minPlayers = 2,
+			humansLeft = 3,
+			winner = "",
+			lastSurvivor = "",
+			mode = "Stampede",
+			crossNumber = 0,
+			maxCrosses = 8,
+			crossTarget = "",
+		}
+		for key, value in over do
+			state[key] = value
+		end
+		return HudText.build((state :: any) :: HudText.HudState)
+	end
+
+	local function checkHud(name: string, over: { [string]: any }, want: string)
+		check(`hud {name}`, hud(over) == want)
+	end
+	checkHud("lobby sin modo", { phase = "Lobby", playerCount = 1 }, "Esperando jugadores (1/2)")
+	checkHud(
+		"intermedio Estampida",
+		{ phase = "Intermission", timeLeft = 10 },
+		"Modo Estampida · Empieza en 10"
+	)
+	checkHud(
+		"intermedio Infección",
+		{ phase = "Intermission", timeLeft = 10, mode = "Infection" },
+		"Modo Infección · Empieza en 10"
+	)
+	checkHud(
+		"intermedio sin modo",
+		{ phase = "Intermission", timeLeft = 10, mode = "" },
+		"Empieza en 10"
+	)
+	checkHud(
+		"ventaja Estampida",
+		{ phase = "HeadStart", timeLeft = 7 },
+		"Estampida: el silbato suena en 7"
+	)
+	checkHud(
+		"ventaja Infección",
+		{ phase = "HeadStart", timeLeft = 7, mode = "Infection" },
+		"¡Corre! Los zombies salen en 7"
+	)
+	checkHud(
+		"cruce",
+		{ crossNumber = 2, crossTarget = "ZonaA", timeLeft = 11 },
+		"Cruce 2/8 · ¡A la zona AZUL! 0:11 · Humanos 3"
+	)
+	checkHud("descanso", { timeLeft = 5 }, "Descanso 5 · Humanos 3")
+	checkHud("ronda Infección", { timeLeft = 100, mode = "Infection" }, "Tiempo 1:40 · Humanos 3")
+	checkHud(
+		"último en pie",
+		{ phase = "Results", winner = "Humanos", humansLeft = 1, lastSurvivor = "Ana" },
+		"¡Ana gana: último en pie!"
+	)
+	checkHud(
+		"ganan varios humanos",
+		{ phase = "Results", winner = "Humanos", humansLeft = 3 },
+		"¡Ganan los humanos! Sobrevivientes: 3"
+	)
+	check("zoneLabel ZonaA", HudText.zoneLabel("ZonaA") == "AZUL")
+	check("zoneLabel ZonaB", HudText.zoneLabel("ZonaB") == "NARANJA")
+	check("zoneLabel vacío", HudText.zoneLabel("") == "")
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
