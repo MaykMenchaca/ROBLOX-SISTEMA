@@ -22,6 +22,8 @@ local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
 
 local SkillRules = require(ReplicatedStorage.Shared.SkillRules)
 
+local StampedeRules = require(ReplicatedStorage.Shared.StampedeRules)
+
 local SelfTests = {}
 
 function SelfTests.run(): (number, number)
@@ -691,6 +693,69 @@ function SelfTests.run(): (number, number)
 		"pushVelocity sin duración",
 		SkillRules.pushVelocity(8, 0, Vector3.new(1, 0, 0)) == Vector3.zero
 	)
+
+	-- Estampida (5.2)
+	for _, case in { { 1, 12 }, { 2, 11 }, { 5, 8 }, { 8, 8 }, { 100, 8 } } do
+		check(`crossTime {case[1]}`, StampedeRules.crossTime(case[1], 12, 1, 8) == case[2])
+	end
+
+	check("targetZone 1", StampedeRules.targetZone(1) == "ZonaB")
+	check("targetZone 2", StampedeRules.targetZone(2) == "ZonaA")
+	check("targetZone 7", StampedeRules.targetZone(7) == "ZonaB")
+
+	local zoneSize = Vector3.new(16, 12, 100)
+	local zoneA: StampedeRules.Zone = { cframe = CFrame.new(252, 7, 0), size = zoneSize }
+	local zoneB: StampedeRules.Zone = { cframe = CFrame.new(348, 7, 0), size = zoneSize }
+	local turned: StampedeRules.Zone =
+		{ cframe = CFrame.Angles(0, math.rad(90), 0), size = zoneSize }
+
+	local function checkInside(
+		label: string,
+		zone: StampedeRules.Zone,
+		position: Vector3,
+		want: boolean
+	)
+		check(`isInside {label} {position}`, StampedeRules.isInside(zone, position) == want)
+	end
+	checkInside("A", zoneA, Vector3.new(252, 4, 0), true)
+	checkInside("A borde", zoneA, Vector3.new(260, 4, 0), true)
+	checkInside("A", zoneA, Vector3.new(261, 4, 0), false)
+	checkInside("A", zoneA, Vector3.new(252, 4, 51), false)
+	checkInside("A altura", zoneA, Vector3.new(252, 40, 0), true)
+	checkInside("girada", turned, Vector3.new(40, 0, 0), true)
+	checkInside("girada", turned, Vector3.new(0, 0, 40), false)
+
+	local function samePoint(a: Vector3?, b: Vector3): boolean
+		return a ~= nil and (a - b).Magnitude < 1e-6
+	end
+	local towards = Vector3.new(300, 4, 0)
+	check(
+		"pushOut zona A",
+		samePoint(
+			StampedeRules.pushOut(zoneA, Vector3.new(255, 4, 10), towards, 2),
+			Vector3.new(262, 4, 10)
+		)
+	)
+	check(
+		"pushOut zona B",
+		samePoint(
+			StampedeRules.pushOut(zoneB, Vector3.new(345, 4, -5), towards, 2),
+			Vector3.new(338, 4, -5)
+		)
+	)
+	check(
+		"pushOut fuera es nil",
+		StampedeRules.pushOut(zoneA, Vector3.new(270, 4, 0), towards, 2) == nil
+	)
+
+	local lowest = StampedeRules.randomPointIn(zoneA, 3, 3, function(a: number, _: number): number
+		return a
+	end)
+	check("randomPointIn mínimo", samePoint(lowest, Vector3.new(247, 4, -47)))
+	local highest = StampedeRules.randomPointIn(zoneA, 3, 3, function(_: number, b: number): number
+		return b
+	end)
+	check("randomPointIn máximo", samePoint(highest, Vector3.new(257, 4, 47)))
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
