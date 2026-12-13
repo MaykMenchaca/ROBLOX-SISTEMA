@@ -419,13 +419,13 @@ function SelfTests.run(): (number, number)
 			cardOf(
 				awards("Humanos", {
 					stat(4, "Dani", 1, 0),
-					stat(3, "carla", 1, 0),
-					stat(2, "Beto", 1, 0),
+					stat(3, "Carla", 1, 0),
+					stat(2, "beto", 1, 0),
 					stat(1, "Ana", 1, 0),
 				}, {}, {}),
 				"Hero"
 			),
-			{ "Ana", "Beto" },
+			{ "Ana", "beto" },
 			2,
 			1,
 			4
@@ -527,6 +527,16 @@ function SelfTests.run(): (number, number)
 		"awards 18 no cambia la entrada",
 		#input == 2 and input[1].name == "Beto" and input[2].name == "Ana"
 	)
+	local twins =
+		cardOf(awards("Humanos", { stat(7, "Ana", 1, 0), stat(5, "Ana", 1, 0) }, {}, {}), "Hero")
+	check(
+		"awards 19 desempate por userId",
+		is(twins, { "Ana", "Ana" }, 0, 1, 2) and (twins :: any).winnerIds[1] == 5
+	)
+	check(
+		"awards 20 sobreviviente repetido",
+		is(cardOf(awards("Humanos", { ana }, {}, { 1, 1 }), "Survivors"), { "Ana" }, 0, 0, 1)
+	)
 
 	-- Textos de los premios (3.6)
 	local function textCard(
@@ -541,6 +551,7 @@ function SelfTests.run(): (number, number)
 	check("scoreText 1 conversión", AwardRules.scoreText("BestZombie", 1) == "1 conversión")
 	check("scoreText 4 conversiones", AwardRules.scoreText("BestZombie", 4) == "4 conversiones")
 	check("scoreText último vacío", AwardRules.scoreText("LastSurvivor", 0) == "")
+	check("scoreText héroe sin puntaje", AwardRules.scoreText("Hero", 0) == "")
 	check(
 		"namesText +N",
 		AwardRules.namesText(textCard("Survivors", { "Ana", "Beto" }, 3)) == "Ana, Beto +3"

@@ -4,7 +4,7 @@
 -- propio Trove, y `finish` es el ÚNICO lugar donde un agarre termina.
 -- Reglas: el estado se pide a PlayerStateService con trySet; la velocidad NUNCA se toca
 -- aquí (es de MovementService); el atributo GrabEndsAt solo lo escribe setGrabEndsAt.
--- Los contadores de la ronda son de RoundStatsService: al convertir avisa a RoundStatsService.
+-- Los contadores de la ronda son de RoundStatsService: aquí solo se le avisa de cada conversión.
 -- Ninguna función de este módulo cede (task.wait) salvo el hilo del temporizador y el
 -- hilo del bucle de detección.
 
@@ -356,6 +356,11 @@ function GrabService.endRound()
 	for _, session in sessions do
 		table.insert(list, session)
 	end
+	-- En orden de cuándo se llena cada barra: así las conversiones se cuentan como
+	-- ocurrieron y "Último sobreviviente" no sale al revés.
+	table.sort(list, function(a: Session, b: Session): boolean
+		return a.endsAt < b.endsAt
+	end)
 	-- Si el tiempo de una sesión ya venció (el temporizador aún no llegó a cerrarla),
 	-- la conversión cuenta; si no, el agarre a medias se corta sin convertir.
 	local now = workspace:GetServerTimeNow()

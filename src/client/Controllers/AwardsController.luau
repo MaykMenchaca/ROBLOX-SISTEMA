@@ -49,6 +49,12 @@ local function show(payload: unknown)
 	-- Un segundo envío reemplaza al primero.
 	close()
 
+	-- Si el panel llega tarde (ya en el lobby o intermedio), taparía el texto del lobby.
+	local phase = ReplicatedStorage:GetAttribute(Attributes.PHASE)
+	if phase == "Lobby" or phase == "Intermission" then
+		return
+	end
+
 	local gui = screen
 	if not gui then
 		return
@@ -78,7 +84,7 @@ local function show(payload: unknown)
 			trove:Connect(camera:GetPropertyChangedSignal("ViewportSize"), layout)
 		end
 
-		trove:Add(AwardsPanel.pop(panel))
+		trove:Add(AwardsPanel.pop(panel), "Cancel")
 		trove:Add(task.delay(Config.RESULTS_TIME + CLOSE_MARGIN, close))
 	end)
 
