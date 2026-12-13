@@ -16,17 +16,37 @@ local Trove = require(ReplicatedStorage.Packages.Trove)
 
 local CharacterQuery = require(script.Parent.Parent.CharacterQuery)
 local Net = require(script.Parent.Parent.Net)
+local SkillPhysics = require(script.Parent.Parent.SkillPhysics)
 local GrabService = require(script.Parent.GrabService)
 local InfectionService = require(script.Parent.InfectionService)
+local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 
 type TroveObject = typeof(Trove.new())
 type Loadout = { [SkillRules.Side]: SkillRules.SkillId }
+type Effect = (player: Player, parts: CharacterQuery.AliveParts) -> ()
+
+-- Ids de los modificadores de MovementService.
+local SLOW_ID = "SkillSlow" -- freno del agua, el empujador y el rugido
+local ROAR_WINDUP_ID = "RoarWindup" -- zombie quieto mientras avisa que va a rugir
+
+-- Colores y duración de los efectos visuales (segundos).
+local WATER_COLOR = Color3.fromRGB(60, 160, 255)
+local PUSHER_COLOR = Color3.fromRGB(255, 110, 190)
+local ROAR_COLOR = Color3.fromRGB(230, 50, 50)
+local FX_TIME = 0.25
+local ROAR_FX_TIME = 0.2
 
 local equipped: { [Player]: Loadout } = {}
 -- Hora (workspace:GetServerTimeNow) a partir de la cual se puede volver a usar.
 local readyAt: { [Player]: number? } = {}
 local playerTroves: { [Player]: TroveObject } = {}
+-- Empuje o salto activo de cada jugador (un Trove por empuje).
+local motions: { [Player]: TroveObject } = {}
+-- Hora (os.clock) hasta la que un zombie empujado no se puede volver a empujar.
+local protectedUntil: { [Player]: number? } = {}
+-- Rugidos en su aviso, todavía sin lanzar.
+local windups: { [Player]: thread } = {}
 
 local SkillService = {}
 
@@ -48,24 +68,267 @@ local function setEquipped(player: Player, side: SkillRules.Side, id: SkillRules
 	player:SetAttribute(attribute, id)
 end
 
--- El efecto de cada habilidad. Todavía no hace nada en el juego (llega en la Task 3).
+-- Quita el empuje o salto activo del jugador, si tiene uno.
+local function stopMotion(player: Player)
+	local trove = motions[player]
+	if trove then
+		motions[player] = nil
+		trove:Destroy()
+	end
+end
+
+-- Mueve al jugador (empujón o salto). Se corta si cambia su State: así un salto que
+-- termina en agarre no lanza a nadie al soltarse.
+local function startMotion(player: Player, root: BasePart, velocity: Vector3, duration: number)
+	stopMotion(player)
+
+	local trove = Trove.new()
+	motions[player] = trove
+	local startState = PlayerStateService.get(player)
+	trove:Add(SkillPhysics.push(root, velocity, duration, Config.PUSH_MAX_FORCE))
+	trove:Connect(player:GetAttributeChangedSignal(Attributes.STATE), function()
+		if motions[player] == trove and PlayerStateService.get(player) ~= startState then
+			stopMotion(player)
+		end
+	end)
+	-- Al terminar el tiempo se suelta también la conexión (si no lo reemplazó otro).
+	task.delay(duration, function()
+		if motions[player] == trove then
+			stopMotion(player)
+		end
+	end)
+end
+
+-- Todos los personajes, para que ningún jugador en medio cuente como pared.
+local function allCharacters(): { Instance }
+	local list: { Instance } = {}
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		if character then
+			table.insert(list, character)
+		end
+	end
+	return list
+end
+
+-- Zombies que alcanza `shooter`, del más cercano al más lejano. Todo se decide con las
+-- posiciones que ve el servidor.
+local function findPushTargets(
+	shooter: Player,
+	parts: CharacterQuery.AliveParts,
+	range: number,
+	cone: number
+): { Player }
+	local now = os.clock()
+	local origin = parts.root.Position
+
+	-- El id de cada Candidate es su índice en `zombies`.
+	local zombies: { Player } = {}
+	local candidates: { SkillRules.Candidate } = {}
+	for _, player in Players:GetPlayers() do
+		local protected = protectedUntil[player]
+		if
+			player ~= shooter
+			and InfectionService.getRol(player) == "Zombie"
+			and PlayerStateService.get(player) ~= "Agarrando"
+			and (protected == nil or now >= protected)
+		then
+			local targetParts = CharacterQuery.getAlive(player)
+			if targetParts then
+				table.insert(zombies, player)
+				table.insert(candidates, { id = #zombies, position = targetParts.root.Position })
+			end
+		end
+	end
+
+	local ids = SkillRules.pickInCone(origin, parts.root.CFrame.LookVector, candidates, range, cone)
+	local ignore = allCharacters()
+	local targets: { Player } = {}
+	for _, id in ids do
+		if not CharacterQuery.isBlocked(origin, candidates[id].position, ignore) then
+			table.insert(targets, zombies[id])
+		end
+	end
+	return targets
+end
+
+-- Empuja a un zombie lejos de `origin`, lo frena y lo protege un momento.
+local function pushZombie(
+	target: Player,
+	targetRoot: BasePart,
+	origin: Vector3,
+	look: Vector3,
+	distance: number
+)
+	local direction = SkillRules.flatDirection(origin, targetRoot.Position, look)
+	startMotion(
+		target,
+		targetRoot,
+		SkillRules.pushVelocity(distance, Config.PUSH_TIME, direction),
+		Config.PUSH_TIME
+	)
+	MovementService.add(
+		target,
+		SLOW_ID,
+		{ walkMultiplier = Config.PUSH_SLOW_MULTIPLIER },
+		Config.PUSH_SLOW_TIME
+	)
+	protectedUntil[target] = os.clock() + Config.PUSH_PROTECTION_TIME
+end
+
+-- Chorro de agua: empuja solo al zombie más cercano.
+local function useWater(player: Player, parts: CharacterQuery.AliveParts)
+	local origin = parts.root.Position
+	local look = parts.root.CFrame.LookVector
+	local flatLook = SkillRules.flatDirection(Vector3.zero, look, look)
+	local beamEnd = origin + flatLook * Config.WATER_RANGE
+
+	local target = findPushTargets(player, parts, Config.WATER_RANGE, Config.WATER_CONE)[1]
+	if target then
+		local targetParts = CharacterQuery.getAlive(target)
+		if targetParts then
+			beamEnd = targetParts.root.Position
+			pushZombie(target, targetParts.root, origin, look, Config.WATER_PUSH)
+		end
+	end
+	SkillPhysics.beam(origin, beamEnd, WATER_COLOR, FX_TIME)
+end
+
+-- Empujador inflable: empuja a todos los zombies que tiene delante.
+local function usePusher(player: Player, parts: CharacterQuery.AliveParts)
+	local origin = parts.root.Position
+	local look = parts.root.CFrame.LookVector
+	local flatLook = SkillRules.flatDirection(Vector3.zero, look, look)
+
+	for _, target in findPushTargets(player, parts, Config.PUSHER_RANGE, Config.PUSHER_CONE) do
+		local targetParts = CharacterQuery.getAlive(target)
+		if targetParts then
+			pushZombie(target, targetParts.root, origin, look, Config.PUSHER_PUSH)
+		end
+	end
+	local radius = Config.PUSHER_RANGE / 2
+	SkillPhysics.sphere(origin + flatLook * radius, radius, PUSHER_COLOR, 0.6, FX_TIME)
+end
+
+-- Salto del zombie hacia donde mira. Las paredes las frena la física.
+local function useLeap(player: Player, parts: CharacterQuery.AliveParts)
+	local look = parts.root.CFrame.LookVector
+	local direction = SkillRules.flatDirection(Vector3.zero, look, look)
+	startMotion(
+		player,
+		parts.root,
+		SkillRules.pushVelocity(Config.LEAP_DISTANCE, Config.LEAP_TIME, direction),
+		Config.LEAP_TIME
+	)
+end
+
+-- Termina el aviso del rugido: frena a los humanos cercanos (ignora paredes: es un sonido).
+local function releaseRoar(player: Player)
+	-- Durante el aviso pudo cambiar todo: se vuelve a revisar.
+	if
+		ReplicatedStorage:GetAttribute(Attributes.PHASE) ~= "Round"
+		or InfectionService.getRol(player) ~= "Zombie"
+		or PlayerStateService.get(player) ~= "Libre"
+	then
+		return
+	end
+	local parts = CharacterQuery.getAlive(player)
+	if not parts then
+		return
+	end
+	local origin = parts.root.Position
+
+	local humans: { Player } = {}
+	local candidates: { SkillRules.Candidate } = {}
+	for _, other in Players:GetPlayers() do
+		if
+			InfectionService.getRol(other) == "Humano"
+			and PlayerStateService.get(other) ~= "Atrapado"
+		then
+			local otherParts = CharacterQuery.getAlive(other)
+			if otherParts then
+				table.insert(humans, other)
+				table.insert(candidates, { id = #humans, position = otherParts.root.Position })
+			end
+		end
+	end
+
+	local look = parts.root.CFrame.LookVector
+	for _, id in SkillRules.pickInCone(origin, look, candidates, Config.ROAR_RADIUS, 360) do
+		MovementService.add(
+			humans[id],
+			SLOW_ID,
+			{ walkMultiplier = Config.ROAR_SLOW_MULTIPLIER },
+			Config.ROAR_SLOW_TIME
+		)
+	end
+	SkillPhysics.sphere(origin, Config.ROAR_RADIUS, ROAR_COLOR, 0.5, ROAR_FX_TIME)
+end
+
+local function cancelWindup(player: Player)
+	local thread = windups[player]
+	if thread then
+		windups[player] = nil
+		task.cancel(thread)
+	end
+end
+
+-- Rugido: el zombie se queda quieto y se ve el área (el aviso); después frena.
+local function useRoar(player: Player, parts: CharacterQuery.AliveParts)
+	cancelWindup(player)
+	MovementService.add(
+		player,
+		ROAR_WINDUP_ID,
+		{ walkOverride = 0, jumpOverride = 0 },
+		Config.ROAR_WINDUP
+	)
+	SkillPhysics.sphere(
+		parts.root.Position,
+		Config.ROAR_RADIUS,
+		ROAR_COLOR,
+		0.85,
+		Config.ROAR_WINDUP
+	)
+	windups[player] = task.delay(Config.ROAR_WINDUP, function()
+		-- Primero se olvida el hilo: así nadie intenta cancelarlo mientras corre.
+		windups[player] = nil
+		releaseRoar(player)
+	end)
+end
+
+local EFFECTS: { [SkillRules.SkillId]: Effect } = {
+	Water = useWater,
+	Pusher = usePusher,
+	Leap = useLeap,
+	Roar = useRoar,
+}
+
+-- El efecto de cada habilidad. No cede: el rugido espera en otro hilo.
 local function runEffect(
 	player: Player,
 	skillId: SkillRules.SkillId,
-	_parts: CharacterQuery.AliveParts
+	parts: CharacterQuery.AliveParts
 ): nil
 	if RunService:IsStudio() then
 		print(("[SkillService] %s usa %s"):format(player.Name, skillId))
 	end
+	EFFECTS[skillId](player, parts)
 	-- Devuelve nil para que pcall tenga un segundo valor tipado (el error, si lo hay).
 	return nil
 end
 
--- Fuera de la ronda nadie conserva recargas.
+-- Fuera de la ronda no quedan recargas, rugidos pendientes, empujes ni protecciones.
 local function clearRound()
 	for player in readyAt do
 		setReadyAt(player, nil)
 	end
+	for player in windups do
+		cancelWindup(player)
+	end
+	for player in motions do
+		stopMotion(player)
+	end
+	table.clear(protectedUntil)
 end
 
 -- Equipa una habilidad en el bando al que pertenece. `skillId` puede venir del cliente,
@@ -179,6 +442,9 @@ function SkillService.OnPlayerAdded(player: Player)
 end
 
 function SkillService.OnPlayerRemoving(player: Player)
+	cancelWindup(player)
+	stopMotion(player)
+	protectedUntil[player] = nil
 	equipped[player] = nil
 	readyAt[player] = nil
 	local trove = playerTroves[player]
