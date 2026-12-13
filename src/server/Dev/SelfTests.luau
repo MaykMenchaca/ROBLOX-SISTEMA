@@ -756,6 +756,28 @@ function SelfTests.run(): (number, number)
 		)
 	)
 
+	local function pushedIn(zone: StampedeRules.Zone, position: Vector3, margin: number): Vector3?
+		return StampedeRules.pushIn(zone, position, margin)
+	end
+	check("pushIn dentro es nil", pushedIn(zoneA, Vector3.new(255, 4, 10), 2) == nil)
+	check("pushIn borde es nil", pushedIn(zoneA, Vector3.new(260, 4, 0), 2) == nil)
+	check(
+		"pushIn un lado",
+		samePoint(pushedIn(zoneA, Vector3.new(270, 4, 10), 2), Vector3.new(258, 4, 10))
+	)
+	check(
+		"pushIn esquina",
+		samePoint(pushedIn(zoneA, Vector3.new(230, 4, 70), 2), Vector3.new(246, 4, 48))
+	)
+	check(
+		"pushIn girada",
+		samePoint(pushedIn(turned, Vector3.new(0, 0, 40), 2), Vector3.new(0, 0, 6))
+	)
+	check(
+		"pushIn margen enorme",
+		samePoint(pushedIn(zoneA, Vector3.new(270, 4, 10), 20), Vector3.new(252, 4, 10))
+	)
+
 	local lowest = StampedeRules.randomPointIn(zoneA, 3, 3, function(a: number, _: number): number
 		return a
 	end)

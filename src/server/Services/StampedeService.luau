@@ -92,6 +92,22 @@ local function pushZombiesOut(current: StampedeRules.Zones)
 	end
 end
 
+-- Nadie cruza antes del silbato: devuelve a la zona de salida a los humanos que se salen.
+-- Solo mira a los humanos: los recién convertidos ya son zombies y no se retienen.
+local function holdHumans(zone: StampedeRules.Zone)
+	for _, player in InfectionService.getHumans() do
+		local parts = CharacterQuery.getAlive(player)
+		if not parts then
+			continue
+		end
+		local position = parts.root.Position
+		local back = StampedeRules.pushIn(zone, position, Config.ZONE_PUSH_MARGIN)
+		if back then
+			MapService.teleportTo(player, parts.character:GetPivot() + (back - position))
+		end
+	end
+end
+
 -- Anota a los humanos vivos que están dentro de la zona destino (ya "llegaron").
 local function sampleArrivals(zone: StampedeRules.Zone)
 	for _, player in InfectionService.getHumans() do
@@ -111,6 +127,9 @@ local function guardStep()
 	pushZombiesOut(current)
 	if currentTarget then
 		sampleArrivals(current[currentTarget])
+	else
+		-- Ventaja y descanso: `home` es la zona de salida del siguiente cruce.
+		holdHumans(current[home])
 	end
 end
 
@@ -140,6 +159,10 @@ end
 local function resolveCross(targetName: StampedeRules.ZoneName, target: StampedeRules.Zone)
 	GrabService.endRound()
 	PlayerStateService.resetAll()
+	-- Con un solo humano, gana él: no se convierte aunque no haya llegado.
+	if #InfectionService.getHumans() == 1 then
+		return
+	end
 	sampleArrivals(target) -- última muestra
 
 	-- Primero se convierte a todos; así la franja se elige lejos de los humanos que quedan.

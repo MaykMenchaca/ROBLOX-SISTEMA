@@ -100,6 +100,21 @@ function StampedeRules.pushOut(
 	return zone.cframe:PointToWorldSpace(out) -- de vuelta al mundo
 end
 
+-- Punto dentro de la zona (a `margin` studs del borde) más cercano a la posición.
+-- Devuelve nil si ya está dentro (no hay que mover a nadie).
+function StampedeRules.pushIn(zone: Zone, position: Vector3, margin: number): Vector3?
+	if StampedeRules.isInside(zone, position) then
+		return nil
+	end
+	local p = zone.cframe:PointToObjectSpace(position)
+	-- Si el margen es más grande que la zona, se usa el centro de ese eje.
+	local limitX = math.max(0, zone.size.X / 2 - margin)
+	local limitZ = math.max(0, zone.size.Z / 2 - margin)
+	local inside =
+		Vector3.new(math.clamp(p.X, -limitX, limitX), p.Y, math.clamp(p.Z, -limitZ, limitZ))
+	return zone.cframe:PointToWorldSpace(inside)
+end
+
 -- Punto al azar dentro de la zona, a `inset` studs del borde y `heightOffset` sobre su base.
 -- `nextNumber(min, max)` da el número al azar (así las pruebas pueden controlarlo).
 function StampedeRules.randomPointIn(
