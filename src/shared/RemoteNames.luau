@@ -8,11 +8,21 @@
 local REQUEST_STRUGGLE = "RequestStruggle"
 local REQUEST_RESCUE = "RequestRescue"
 local ROUND_AWARDS = "RoundAwards" -- servidor -> cliente
+local REQUEST_SKILL = "RequestSkill"
+local REQUEST_EQUIP_SKILL = "RequestEquipSkill"
 
 return table.freeze({
 	FOLDER = "Remotes",
 	REQUEST_STRUGGLE = REQUEST_STRUGGLE,
 	REQUEST_RESCUE = REQUEST_RESCUE,
 	ROUND_AWARDS = ROUND_AWARDS,
-	ALL = table.freeze({ REQUEST_STRUGGLE, REQUEST_RESCUE, ROUND_AWARDS }),
+	REQUEST_SKILL = REQUEST_SKILL,
+	REQUEST_EQUIP_SKILL = REQUEST_EQUIP_SKILL,
+	ALL = table.freeze({
+		REQUEST_STRUGGLE,
+		REQUEST_RESCUE,
+		ROUND_AWARDS,
+		REQUEST_SKILL,
+		REQUEST_EQUIP_SKILL,
+	}),
 })

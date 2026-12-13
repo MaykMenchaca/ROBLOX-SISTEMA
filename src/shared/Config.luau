@@ -3,11 +3,26 @@
 -- Ojo: este archivo también lo ve el cliente. No pongas nada secreto aquí, y el
 -- servidor nunca confía en un valor de Config que le mande el cliente.
 
+local SkillRules = require(script.Parent.SkillRules)
+
 -- Recargas de las habilidades (segundos). Van aquí arriba para no repetir el número.
 local WATER_COOLDOWN = 8
 local PUSHER_COOLDOWN = 12
 local LEAP_COOLDOWN = 10
 local ROAR_COOLDOWN = 20
+
+-- Catálogo de habilidades. El tipo anotado deja pasarlo a SkillRules con --!strict.
+local function skill(info: SkillRules.SkillInfo): SkillRules.SkillInfo
+	return table.freeze(info)
+end
+
+local SKILLS: { [string]: SkillRules.SkillInfo } = {
+	Water = skill({ side = "Humano", label = "AGUA", cooldown = WATER_COOLDOWN }),
+	Pusher = skill({ side = "Humano", label = "EMPUJE", cooldown = PUSHER_COOLDOWN }),
+	Leap = skill({ side = "Zombie", label = "SALTO", cooldown = LEAP_COOLDOWN }),
+	Roar = skill({ side = "Zombie", label = "RUGIDO", cooldown = ROAR_COOLDOWN }),
+}
+table.freeze(SKILLS)
 
 return table.freeze({
 	GAME_NAME = "El Zombie", -- nombre provisional (decisión P1 pendiente)
@@ -91,12 +106,7 @@ return table.freeze({
 	SKILL_MAX_PER_SECOND = 4, -- tope de peticiones de usar habilidad (mensajes/segundo)
 	SKILL_EQUIP_MAX_PER_SECOND = 2, -- tope de peticiones de cambiar habilidad (mensajes/segundo)
 	SKILL_ID_MAX_LENGTH = 32, -- largo máximo del nombre de habilidad que manda el cliente (caracteres)
-	SKILLS = table.freeze({
-		Water = table.freeze({ side = "Humano", label = "AGUA", cooldown = WATER_COOLDOWN }),
-		Pusher = table.freeze({ side = "Humano", label = "EMPUJE", cooldown = PUSHER_COOLDOWN }),
-		Leap = table.freeze({ side = "Zombie", label = "SALTO", cooldown = LEAP_COOLDOWN }),
-		Roar = table.freeze({ side = "Zombie", label = "RUGIDO", cooldown = ROAR_COOLDOWN }),
-	}),
+	SKILLS = SKILLS,
 	-- Habilidades de cada bando; la primera es la equipada por defecto.
 	SKILL_ORDER = table.freeze({
 		Humano = table.freeze({ "Water", "Pusher" }),

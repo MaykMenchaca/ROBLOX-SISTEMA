@@ -16,6 +16,7 @@ local PlayerStateService = require(script.Parent.PlayerStateService)
 local RescueService = require(script.Parent.RescueService)
 local RoundService = require(script.Parent.RoundService)
 local RoundStatsService = require(script.Parent.RoundStatsService)
+local SkillService = require(script.Parent.SkillService)
 
 local FUNCTION_NAME = "DevCommands"
 local MAX_ID_LENGTH = 50
@@ -35,6 +36,8 @@ local HELP = table.concat({
 	"struggle <jugador>",
 	"rescue <rescatador>",
 	"grabs",
+	"skill <jugador> [skillId]  (equipa, si se indica, y usa la habilidad)",
+	"skillready <jugador>  (borra la recarga)",
 	"stats  (rescates y conversiones de la ronda)",
 	"zombie <jugador>  (siempre entre los zombies iniciales)",
 	"zombie off  (vuelve al sorteo normal)",
@@ -140,6 +143,14 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 		return tostring(GrabService.tryStart(player, human))
 	elseif command == "struggle" then
 		return tostring(GrabService.struggle(player))
+	elseif command == "skill" then
+		if b ~= nil and not SkillService.equip(player, b) then
+			return HELP
+		end
+		return SkillService.tryUse(player)
+	elseif command == "skillready" then
+		SkillService.resetCooldown(player)
+		return "ok"
 	elseif command == "rescue" then
 		local victim = RescueService.tryRescue(player)
 		return if victim then victim.Name else "false"
