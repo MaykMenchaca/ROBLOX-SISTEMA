@@ -9,7 +9,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Agregado
 
-- Mapa nuevo "Patio de la escuela": resbaladilla, columpios, tiendita, jardinera, gradas, porterías y dos zonas en los extremos.
+- Mapa nuevo "Patio de la escuela" para 12 jugadores: salones de 2 pisos con pasillo y tobogán, comedor con azotea, cancha techada, castillo de juegos con puentes y túneles, jardín con fuente, trampolines y mucho detalle. Zonas seguras en los extremos para Estampida.
 - Concepto del juego "El Zombie": infección por rondas con agarre y rescate, modo Estampida ([docs/CONCEPTO.md](docs/CONCEPTO.md)).
 - Banco de preguntas de investigación para NotebookLM ([docs/PREGUNTAS.md](docs/PREGUNTAS.md)).
 - Plan por fases, roles y ritmo de trabajo ([docs/PLAN.md](docs/PLAN.md)).
