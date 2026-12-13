@@ -16,6 +16,7 @@ local InfectionService = require(script.Parent.InfectionService)
 local MapService = require(script.Parent.MapService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
+local RoundStatsService = require(script.Parent.RoundStatsService)
 
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
@@ -76,6 +77,7 @@ local function cleanupRound()
 	-- seguridad de GrabService convertiría a la víctima.
 	GrabService.endRound()
 	InfectionService.endRound()
+	RoundStatsService.reset()
 	PlayerStateService.resetAll()
 	MovementService.clearAll()
 	local previous = participants
@@ -135,6 +137,7 @@ local function runCycle()
 		zombies = RoundRules.forceZombie(zombies, forcedZombie)
 	end
 	InfectionService.startRound(list, zombies)
+	RoundStatsService.startRound(list)
 	-- Nada del lobby (estados o modificadores) entra a la ronda; clearAll conserva las bases.
 	PlayerStateService.resetAll()
 	MovementService.clearAll()
@@ -189,6 +192,13 @@ local function runCycle()
 	ReplicatedStorage:SetAttribute(Attributes.LAST_SURVIVOR, InfectionService.getLastSurvivorName())
 	ReplicatedStorage:SetAttribute(Attributes.WINNER, winner or "Humanos")
 	ReplicatedStorage:SetAttribute(Attributes.HUMANS_LEFT, humansLeft)
+	-- Premios ANTES de quitar los roles (getHumans los necesita). Si fallan, la ronda
+	-- sigue y el jugador ve el texto del HUD.
+	local ok, err =
+		pcall(RoundStatsService.finishRound, winner or "Humanos", InfectionService.getHumans())
+	if not ok then
+		warn("[RoundService] premios fallaron:", err)
+	end
 	InfectionService.endRound() -- se quitan Rol y brillos
 	PlayerStateService.resetAll()
 	MovementService.clearAll()

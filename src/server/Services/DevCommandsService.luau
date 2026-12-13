@@ -15,6 +15,7 @@ local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local RescueService = require(script.Parent.RescueService)
 local RoundService = require(script.Parent.RoundService)
+local RoundStatsService = require(script.Parent.RoundStatsService)
 
 local FUNCTION_NAME = "DevCommands"
 local MAX_ID_LENGTH = 50
@@ -34,6 +35,7 @@ local HELP = table.concat({
 	"struggle <jugador>",
 	"rescue <rescatador>",
 	"grabs",
+	"stats  (rescates y conversiones de la ronda)",
 	"zombie <jugador>  (siempre entre los zombies iniciales)",
 	"zombie off  (vuelve al sorteo normal)",
 	`El id "{RESERVED_ID}" es de PlayerStateService: no se puede usar en mod, freeze ni unmod.`,
@@ -109,6 +111,10 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 			return "sin agarres"
 		end
 		return table.concat(lines, "\n")
+	end
+
+	if command == "stats" then
+		return RoundStatsService.describe()
 	end
 
 	if command == "zombie" and (a == nil or a == "off") then

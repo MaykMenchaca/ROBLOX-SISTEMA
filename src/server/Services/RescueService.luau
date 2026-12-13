@@ -22,6 +22,7 @@ local GrabService = require(script.Parent.GrabService)
 local InfectionService = require(script.Parent.InfectionService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
+local RoundStatsService = require(script.Parent.RoundStatsService)
 
 -- Id del modificador de velocidad del rescate (el mismo para rescatador y víctima).
 local BOOST_ID = "RescueBoost"
@@ -96,6 +97,7 @@ function RescueService.tryRescue(rescuer: Player): Player?
 	if not GrabService.tryRescue(victim) then
 		return nil
 	end
+	RoundStatsService.recordRescue(rescuer) -- cuenta para los premios de la ronda
 
 	-- 7. Impulso de velocidad a los dos (D-16) y mensaje solo en Studio.
 	MovementService.add(

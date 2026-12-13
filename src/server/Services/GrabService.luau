@@ -4,6 +4,7 @@
 -- propio Trove, y `finish` es el ÚNICO lugar donde un agarre termina.
 -- Reglas: el estado se pide a PlayerStateService con trySet; la velocidad NUNCA se toca
 -- aquí (es de MovementService); el atributo GrabEndsAt solo lo escribe setGrabEndsAt.
+-- Los contadores de la ronda son de RoundStatsService: al convertir avisa a RoundStatsService.
 -- Ninguna función de este módulo cede (task.wait) salvo el hilo del temporizador y el
 -- hilo del bucle de detección.
 
@@ -25,6 +26,7 @@ local GrabPhysics = require(script.Parent.Parent.GrabPhysics)
 local Net = require(script.Parent.Parent.Net)
 local InfectionService = require(script.Parent.InfectionService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
+local RoundStatsService = require(script.Parent.RoundStatsService)
 
 type TroveObject = typeof(Trove.new())
 
@@ -106,7 +108,10 @@ local function finish(session: Session, reason: Types.GrabEndReason)
 		releaseIf(zombie, "Agarrando", "Libre")
 		startCooldown(zombie)
 		startCooldown(victim)
-		InfectionService.convert(victim)
+		-- Solo cuenta para los premios si de verdad se convirtió (ningún otro motivo cuenta).
+		if InfectionService.convert(victim) then
+			RoundStatsService.recordConversion(zombie, victim)
+		end
 	elseif reason == "Aborted" then
 		-- El agarre no llegó a abrirse: los dos vuelven a Libre, sin conversión.
 		releaseIf(victim, "Atrapado", "Libre")
