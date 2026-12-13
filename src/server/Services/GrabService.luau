@@ -322,7 +322,9 @@ local function checkGrabs()
 	for _, player in Players:GetPlayers() do
 		if isCandidate(player) then
 			local parts = CharacterQuery.getAlive(player)
-			if parts then
+			-- Quien está en una zona segura no entra al reparto: si entrara, haría de
+			-- escudo (el zombie lo elegiría y no probaría con nadie más).
+			if parts and not (safeArea and safeArea(parts.root.Position)) then
 				local rol = InfectionService.getRol(player)
 				if rol == "Zombie" and (cooldownUntil[player] or 0) <= now then
 					table.insert(zombiePlayers, player)
