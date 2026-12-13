@@ -30,6 +30,12 @@ local DataRules = require(ReplicatedStorage.Shared.DataRules)
 
 local RewardRules = require(ReplicatedStorage.Shared.RewardRules)
 
+local ShopRules = require(ReplicatedStorage.Shared.ShopRules)
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local SkinLooks = require(script.Parent.Parent.SkinLooks)
+
 local SelfTests = {}
 
 function SelfTests.run(): (number, number)
@@ -1108,6 +1114,208 @@ function SelfTests.run(): (number, number)
 	check("formatCoins NaN", HudText.formatCoins(0 / 0) == "0")
 	check("coinGain 15", HudText.coinGain(15) == "+15")
 	check("coinGain 1000", HudText.coinGain(1000) == "+1.000")
+
+	-- Tienda (4.6)
+	local items = Config.SHOP_ITEMS
+
+	check("isShopOpen Lobby", ShopRules.isShopOpen("Lobby"))
+	check("isShopOpen Intermission", ShopRules.isShopOpen("Intermission"))
+	check("isShopOpen Results", ShopRules.isShopOpen("Results"))
+	check("isShopOpen HeadStart", not ShopRules.isShopOpen("HeadStart"))
+	check("isShopOpen Round", not ShopRules.isShopOpen("Round"))
+	check("isShopOpen nil", not ShopRules.isShopOpen(nil))
+
+	local foundId, foundItem = ShopRules.findItem("Uniform", items, 32)
+	check(
+		"findItem Uniform",
+		foundId == "Uniform" and foundItem ~= nil and foundItem.kind == "Skin"
+	)
+	check("findItem inexistente", ShopRules.findItem("Nope", items, 32) == nil)
+	check("findItem no texto", ShopRules.findItem(123, items, 32) == nil)
+	check("findItem muy largo", ShopRules.findItem(string.rep("a", 33), items, 32) == nil)
+	check("findItem __index", ShopRules.findItem("__index", items, 32) == nil)
+
+	check("isOwned gratis", ShopRules.isOwned(items.Water, false))
+	check("isOwned de pago sin tener", not ShopRules.isOwned(items.Pusher, false))
+	check("isOwned de pago con tener", ShopRules.isOwned(items.Pusher, true))
+
+	check("canBuy sin artículo", ShopRules.canBuy(nil, false, 500) == "Unknown")
+	check("canBuy sin datos", ShopRules.canBuy(items.Uniform, false, nil) == "NoData")
+	check("canBuy ya tiene", ShopRules.canBuy(items.Uniform, true, 500) == "Owned")
+	check("canBuy sin monedas", ShopRules.canBuy(items.Uniform, false, 99) == "NotEnough")
+	check("canBuy justo", ShopRules.canBuy(items.Uniform, false, 100) == "Ok")
+
+	check("canEquip sin artículo", ShopRules.canEquip(nil, true) == "Unknown")
+	check("canEquip sin tenerla", ShopRules.canEquip(items.Clown, false) == "NotOwned")
+	check("canEquip teniéndola", ShopRules.canEquip(items.Clown, true) == "Ok")
+
+	check("nextSkin equipar", ShopRules.nextSkin("", "Uniform") == "Uniform")
+	check("nextSkin quitar", ShopRules.nextSkin("Uniform", "Uniform") == "")
+
+	local function ownsUniform(id: string): boolean
+		return id == "Uniform"
+	end
+	local function ownsAll(_id: string): boolean
+		return true
+	end
+	check(
+		"validEquipped skin válida",
+		ShopRules.validEquipped(items, "Skin", "Humano", "Uniform", ownsUniform, "") == "Uniform"
+	)
+	check(
+		"validEquipped skin sin tenerla",
+		ShopRules.validEquipped(items, "Skin", "Humano", "Explorer", ownsUniform, "") == ""
+	)
+	check(
+		"validEquipped otro bando",
+		ShopRules.validEquipped(items, "Skin", "Humano", "Clown", ownsAll, "") == ""
+	)
+	check(
+		"validEquipped habilidad válida",
+		ShopRules.validEquipped(items, "Skill", "Humano", "Pusher", ownsUniform, "Water") == "Water"
+	)
+	check(
+		"validEquipped otro tipo",
+		ShopRules.validEquipped(items, "Skill", "Humano", "Uniform", ownsUniform, "Water")
+			== "Water"
+	)
+	check(
+		"validEquipped inexistente",
+		ShopRules.validEquipped(items, "Skin", "Zombie", "Gone", ownsAll, "") == ""
+	)
+
+	check("encodeOwned", ShopRules.encodeOwned({
+		Skins = { Uniform = true, Clown = true },
+		Skills = { Roar = true },
+	}) == "Clown,Roar,Uniform")
+	check("encodeOwned vacío", ShopRules.encodeOwned({ Skins = {}, Skills = {} }) == "")
+	local decoded = ShopRules.decodeOwned("Clown,Roar")
+	check("decodeOwned", decoded.Clown == true and decoded.Roar == true and decoded.Uniform == nil)
+	check("decodeOwned no texto", next(ShopRules.decodeOwned(123)) == nil)
+
+	check("cardState Unequip", ShopRules.cardState(items.Uniform, true, true, 0) == "Unequip")
+	check("cardState Equipped", ShopRules.cardState(items.Water, true, true, 0) == "Equipped")
+	check("cardState Equip", ShopRules.cardState(items.Uniform, true, false, 0) == "Equip")
+	check("cardState Buy", ShopRules.cardState(items.Explorer, false, false, 300) == "Buy")
+	check(
+		"cardState CantAfford",
+		ShopRules.cardState(items.Explorer, false, false, 249) == "CantAfford"
+	)
+	check(
+		"cardState sin datos",
+		ShopRules.cardState(items.Explorer, false, false, nil) == "CantAfford"
+	)
+
+	local orderComplete = #Config.SHOP_ORDER == 12
+	local itemCount = 0
+	for _ in items do
+		itemCount += 1
+	end
+	for _, id in Config.SHOP_ORDER do
+		if rawget(items, id) == nil then
+			orderComplete = false
+		end
+	end
+	check("catálogo: orden e ids coinciden", orderComplete and itemCount == 12)
+
+	local skillsMatch = true
+	for id, info in items do
+		if info.kind == "Skill" then
+			local skillInfo = Config.SKILLS[id]
+			if skillInfo == nil or skillInfo.side ~= info.side then
+				skillsMatch = false
+			end
+		end
+	end
+	check("catálogo: habilidades existen con el mismo bando", skillsMatch)
+
+	local skinPrices: { [string]: { number } } = { Humano = {}, Zombie = {} }
+	for _, id in Config.SHOP_ORDER do
+		local info = items[id]
+		if info.kind == "Skin" then
+			table.insert(skinPrices[info.side], info.price)
+		end
+	end
+	local pricesMatch = true
+	for _, side in { "Humano", "Zombie" } do
+		for i, want in Config.SKIN_PRICES do
+			if skinPrices[side][i] ~= want then
+				pricesMatch = false
+			end
+		end
+		if #skinPrices[side] ~= #Config.SKIN_PRICES then
+			pricesMatch = false
+		end
+	end
+	check("catálogo: precios de skins", pricesMatch)
+
+	check(
+		"catálogo: primeras habilidades gratis",
+		items.Water.price == 0
+			and items.Leap.price == 0
+			and Config.SKILL_ORDER.Humano[1] == "Water"
+			and Config.SKILL_ORDER.Zombie[1] == "Leap"
+	)
+
+	-- Skins (4.7)
+	local regionCases: { { name: string, want: string? } } = {
+		{ name = "Head", want = "Head" },
+		{ name = "UpperTorso", want = "Torso" },
+		{ name = "Torso", want = "Torso" },
+		{ name = "LeftHand", want = "Hands" },
+		{ name = "RightLowerArm", want = "Arms" },
+		{ name = "Left Arm", want = "Arms" },
+		{ name = "LeftFoot", want = "Legs" },
+		{ name = "Right Leg", want = "Legs" },
+		{ name = "HumanoidRootPart", want = nil },
+	}
+	for _, case in regionCases do
+		check(`skins: regionOf {case.name}`, SkinLooks.regionOf(case.name) == case.want)
+	end
+
+	local looksMatch = true
+	local skinCount = 0
+	for id, info in Config.SHOP_ITEMS do
+		if info.kind == "Skin" then
+			skinCount += 1
+			if SkinLooks.LOOKS[id] == nil then
+				looksMatch = false
+			end
+		end
+	end
+	local looksCount = 0
+	for _ in SkinLooks.LOOKS do
+		looksCount += 1
+	end
+	check("skins: un aspecto por cada skin del catálogo", looksMatch and looksCount == skinCount)
+
+	local zombiesGreen = true
+	for id, info in Config.SHOP_ITEMS do
+		if info.kind == "Skin" and info.side == "Zombie" then
+			local skinLook = SkinLooks.LOOKS[id]
+			local hands = skinLook and skinLook.colors.Hands
+			local head = skinLook and skinLook.colors.Head
+			if hands ~= SkinLooks.ZOMBIE_GREEN and head ~= SkinLooks.ZOMBIE_GREEN then
+				zombiesGreen = false
+			end
+		end
+	end
+	check("skins: los zombies conservan algo verde", zombiesGreen)
+
+	local partsOk = true
+	for _, skinLookItem in SkinLooks.LOOKS do
+		for _, part in skinLookItem.parts do
+			local size = part.size
+			if size.X > 3 or size.Y > 3 or size.Z > 3 then
+				partsOk = false
+			end
+			local t = part.transparency
+			if t ~= nil and (t < 0 or t > 1) then
+				partsOk = false
+			end
+		end
+	end
+	check("skins: piezas pequeñas y transparencia válida", partsOk)
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)

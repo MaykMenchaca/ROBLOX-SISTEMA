@@ -204,7 +204,14 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 - `PUSH_TIME` = 0.25 s de duración del empuje *(propuesta)*.
 - El zombie queda quieto durante el aviso del rugido *(propuesta 4.8)*.
 - La recarga se reinicia al cambiar de bando.
-- El botón "cambiar" de habilidad es provisional hasta la subfase 4.6 (tienda).
+- Desde la 4.6 la habilidad se elige en la tienda (el botón "cambiar" se quitó).
+
+**Notas de las subfases 4.6/4.7 (propuesta, sin probar en Studio):**
+- Ids en inglés de skins y habilidades (por ejemplo `Explorer`, `Clown`, `Water`, `Pusher`); los nombres que ve el jugador van en español.
+- La tienda abre en Lobby, Intermission y Results; en la ventaja y en la ronda está cerrada.
+- Comprar equipa solo; tocar la skin puesta la quita.
+- Con skin se esconden la ropa y los accesorios del personaje.
+- Con R6 no hay manos separadas: queda el resplandor del zombie. Se recomienda R15.
 
 **Notas de las subfases 4.4/4.5 (propuesta, sin probar en Studio):**
 - Detección de quieto: `AFK_MIN_MOVE` = 8 studs, `AFK_MAX_STEP` = 60 studs y `REWARD_SAMPLE_INTERVAL` = 1 s.

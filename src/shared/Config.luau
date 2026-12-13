@@ -4,6 +4,7 @@
 -- servidor nunca confía en un valor de Config que le mande el cliente.
 
 local SkillRules = require(script.Parent.SkillRules)
+local ShopRules = require(script.Parent.ShopRules)
 
 -- Recargas de las habilidades (segundos). Van aquí arriba para no repetir el número.
 local WATER_COOLDOWN = 8
@@ -23,6 +24,107 @@ local SKILLS: { [string]: SkillRules.SkillInfo } = {
 	Roar = skill({ side = "Zombie", label = "RUGIDO", cooldown = ROAR_COOLDOWN }),
 }
 table.freeze(SKILLS)
+
+-- Precios de las skins, de la más barata a la más cara (monedas).
+local SKIN_PRICES = table.freeze({ 100, 250, 500, 800 })
+local PRICE_PUSHER = 300
+local PRICE_ROAR = 300
+
+-- Catálogo de la tienda. El tipo anotado deja pasarlo a ShopRules con --!strict.
+local function item(info: ShopRules.ItemInfo): ShopRules.ItemInfo
+	return table.freeze(info)
+end
+
+local HUMAN_SKILL_COLOR = Color3.fromRGB(60, 160, 255)
+local ZOMBIE_SKILL_COLOR = Color3.fromRGB(70, 200, 90)
+
+local SHOP_ITEMS: { [string]: ShopRules.ItemInfo } = {
+	Water = item({
+		kind = "Skill",
+		side = "Humano",
+		price = 0,
+		label = "Pistola de agua",
+		color = HUMAN_SKILL_COLOR,
+	}),
+	Pusher = item({
+		kind = "Skill",
+		side = "Humano",
+		price = PRICE_PUSHER,
+		label = "Empujador inflable",
+		color = HUMAN_SKILL_COLOR,
+	}),
+	Leap = item({
+		kind = "Skill",
+		side = "Zombie",
+		price = 0,
+		label = "Salto",
+		color = ZOMBIE_SKILL_COLOR,
+	}),
+	Roar = item({
+		kind = "Skill",
+		side = "Zombie",
+		price = PRICE_ROAR,
+		label = "Rugido",
+		color = ZOMBIE_SKILL_COLOR,
+	}),
+	Uniform = item({
+		kind = "Skin",
+		side = "Humano",
+		price = SKIN_PRICES[1],
+		label = "Uniforme",
+		color = Color3.fromRGB(60, 120, 220),
+	}),
+	Explorer = item({
+		kind = "Skin",
+		side = "Humano",
+		price = SKIN_PRICES[2],
+		label = "Explorador",
+		color = Color3.fromRGB(150, 110, 60),
+	}),
+	Astronaut = item({
+		kind = "Skin",
+		side = "Humano",
+		price = SKIN_PRICES[3],
+		label = "Astronauta",
+		color = Color3.fromRGB(235, 235, 240),
+	}),
+	Superhero = item({
+		kind = "Skin",
+		side = "Humano",
+		price = SKIN_PRICES[4],
+		label = "Superhéroe",
+		color = Color3.fromRGB(220, 40, 50),
+	}),
+	Skull = item({
+		kind = "Skin",
+		side = "Zombie",
+		price = SKIN_PRICES[1],
+		label = "Calaverita",
+		color = Color3.fromRGB(230, 225, 205),
+	}),
+	Clown = item({
+		kind = "Skin",
+		side = "Zombie",
+		price = SKIN_PRICES[2],
+		label = "Payaso",
+		color = Color3.fromRGB(240, 120, 40),
+	}),
+	Wrestler = item({
+		kind = "Skin",
+		side = "Zombie",
+		price = SKIN_PRICES[3],
+		label = "Luchador",
+		color = Color3.fromRGB(160, 40, 160),
+	}),
+	Robot = item({
+		kind = "Skin",
+		side = "Zombie",
+		price = SKIN_PRICES[4],
+		label = "Robot",
+		color = Color3.fromRGB(140, 150, 160),
+	}),
+}
+table.freeze(SHOP_ITEMS)
 
 return table.freeze({
 	GAME_NAME = "El Zombie", -- nombre provisional (decisión P1 pendiente)
@@ -104,7 +206,6 @@ return table.freeze({
 	ROAR_SLOW_TIME = 2, -- duración del freno del rugido (segundos)
 	ROAR_COOLDOWN = ROAR_COOLDOWN, -- recarga del rugido (segundos)
 	SKILL_MAX_PER_SECOND = 4, -- tope de peticiones de usar habilidad (mensajes/segundo)
-	SKILL_EQUIP_MAX_PER_SECOND = 2, -- tope de peticiones de cambiar habilidad (mensajes/segundo)
 	SKILL_ID_MAX_LENGTH = 32, -- largo máximo del nombre de habilidad que manda el cliente (caracteres)
 	SKILLS = SKILLS,
 	-- Habilidades de cada bando; la primera es la equipada por defecto.
@@ -145,4 +246,28 @@ return table.freeze({
 	AFK_MIN_MOVE = 8, -- recorrido mínimo para no contar como quieto (studs, propuesta)
 	AFK_MAX_STEP = 60, -- avance máximo creíble entre dos muestras (studs por muestra, propuesta)
 	REWARD_SAMPLE_INTERVAL = 1, -- cada cuánto se mira cuánto se movió cada quien (segundos, propuesta)
+
+	-- Tienda (4.6; GDD 10, propuesta hasta el playtest 4.9)
+	SKIN_PRICES = SKIN_PRICES, -- precios de las 4 skins de cada bando (monedas)
+	PRICE_PUSHER = PRICE_PUSHER, -- precio del empujador inflable (monedas)
+	PRICE_ROAR = PRICE_ROAR, -- precio del rugido (monedas)
+	SHOP_ID_MAX_LENGTH = 32, -- largo máximo del nombre de artículo que manda el cliente (caracteres)
+	SHOP_BUY_MAX_PER_SECOND = 1, -- tope de peticiones de compra (mensajes/segundo)
+	SHOP_EQUIP_MAX_PER_SECOND = 2, -- tope de peticiones de equipar (mensajes/segundo)
+	SHOP_ITEMS = SHOP_ITEMS,
+	-- Orden de las tarjetas en la tienda.
+	SHOP_ORDER = table.freeze({
+		"Water",
+		"Pusher",
+		"Uniform",
+		"Explorer",
+		"Astronaut",
+		"Superhero",
+		"Leap",
+		"Roar",
+		"Skull",
+		"Clown",
+		"Wrestler",
+		"Robot",
+	}),
 })
