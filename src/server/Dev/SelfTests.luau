@@ -26,6 +26,8 @@ local SkillRules = require(ReplicatedStorage.Shared.SkillRules)
 
 local StampedeRules = require(ReplicatedStorage.Shared.StampedeRules)
 
+local DataRules = require(ReplicatedStorage.Shared.DataRules)
+
 local SelfTests = {}
 
 function SelfTests.run(): (number, number)
@@ -907,6 +909,105 @@ function SelfTests.run(): (number, number)
 	check("zoneLabel ZonaA", HudText.zoneLabel("ZonaA") == "AZUL")
 	check("zoneLabel ZonaB", HudText.zoneLabel("ZonaB") == "NARANJA")
 	check("zoneLabel vacío", HudText.zoneLabel("") == "")
+
+	-- Datos (4.4)
+	local function skillFor(side: string, id: string): boolean
+		return (side == "Humano" and (id == "Water" or id == "Pusher"))
+			or (side == "Zombie" and (id == "Leap" or id == "Roar"))
+	end
+	local function fresh(): DataRules.ProfileData
+		return DataRules.template("Water", "Leap")
+	end
+
+	local profile = fresh()
+	check(
+		"template valores iniciales",
+		profile.SchemaVersion == 1
+			and profile.Coins == 0
+			and profile.RoundsWon == 0
+			and profile.Infections == 0
+			and profile.WelcomeClaimed == false
+	)
+	check(
+		"template habilidades gratis",
+		profile.EquippedSkill.Humano == "Water" and profile.EquippedSkill.Zombie == "Leap"
+	)
+	check(
+		"template sin skins",
+		profile.EquippedSkin.Humano == "" and next(profile.Inventory.Skins) == nil
+	)
+	check("template tablas nuevas", fresh().Inventory.Skins ~= fresh().Inventory.Skins)
+
+	local function checkStore(isStudio: boolean, gameId: number, productionId: number, want: string)
+		check(
+			`storeName {isStudio} {gameId} {productionId}`,
+			DataRules.storeName("PlayerData", isStudio, gameId, productionId) == want
+		)
+	end
+	checkStore(true, 0, 0, "PlayerData_DEV")
+	checkStore(false, 10782036987, 0, "PlayerData_DEV")
+	checkStore(false, 123, 123, "PlayerData")
+	checkStore(true, 123, 123, "PlayerData_DEV")
+	checkStore(false, 5, 123, "PlayerData_DEV")
+
+	local function checkGrant(amount: unknown, want: boolean)
+		check(
+			`isValidGrant {typeof(amount)} {amount}`,
+			DataRules.isValidGrant(amount, 1000) == want
+		)
+	end
+	checkGrant(15, true)
+	checkGrant(1000, true)
+	checkGrant(1001, false)
+	checkGrant(0, false)
+	checkGrant(-5, false)
+	checkGrant(1.5, false)
+	checkGrant(0 / 0, false)
+	checkGrant(math.huge, false)
+	checkGrant("15", false)
+
+	-- Cambia un campo del perfil, lo sanea y devuelve el perfil y cuántos arreglos hubo.
+	local function sanitized(change: (data: any) -> ()): (any, number)
+		local data = fresh() :: any
+		change(data)
+		local fixes = DataRules.sanitize(data, fresh(), skillFor)
+		return data, fixes
+	end
+	local function checkField(name: string, key: string, value: unknown, want: unknown)
+		local data = sanitized(function(d)
+			d[key] = value
+		end)
+		check(`sanitize {name}`, data[key] == want)
+	end
+
+	local _, noFixes = sanitized(function(_) end)
+	check("sanitize sin cambios", noFixes == 0)
+	local negative, negativeFixes = sanitized(function(d)
+		d.Coins = -3
+	end)
+	check("sanitize Coins negativo", negative.Coins == 0 and negativeFixes >= 1)
+	checkField("Coins NaN", "Coins", 0 / 0, 0)
+	checkField("Coins decimal", "Coins", 12.7, 12)
+	checkField("Coins texto", "Coins", "x", 0)
+	checkField("Coins sobre el tope", "Coins", 2e9, 1e9)
+	checkField("RoundsWon infinito", "RoundsWon", math.huge, 0)
+	checkField("WelcomeClaimed texto", "WelcomeClaimed", "si", false)
+	checkField("SchemaVersion vieja", "SchemaVersion", 0, 1)
+	local skills = sanitized(function(d)
+		d.EquippedSkill.Humano = "Roar"
+		d.EquippedSkill.Zombie = "Roar"
+	end)
+	check(
+		"sanitize habilidad del otro bando",
+		skills.EquippedSkill.Humano == "Water" and skills.EquippedSkill.Zombie == "Roar"
+	)
+	local inventory = sanitized(function(d)
+		d.Inventory.Skins = { Uniforme = true, Otra = "si" }
+	end)
+	check(
+		"sanitize inventario",
+		inventory.Inventory.Skins.Uniforme == true and inventory.Inventory.Skins.Otra == nil
+	)
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
