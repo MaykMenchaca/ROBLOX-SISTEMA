@@ -190,6 +190,7 @@ function ShopPanel.create(
 	local panel = Instance.new("Frame")
 	panel.Name = "Panel"
 	panel.Visible = false
+	panel.Active = true -- absorbe toques y arrastres: no mueven la cámara detrás
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
 	panel.Size = ShopPanel.PANEL_OPEN_SIZE
@@ -272,6 +273,7 @@ function ShopPanel.create(
 	local confirm = Instance.new("Frame")
 	confirm.Name = "Confirm"
 	confirm.Visible = false
+	confirm.Active = true -- tocar el texto no cancela la compra
 	confirm.AnchorPoint = Vector2.new(0.5, 0.5)
 	confirm.Position = UDim2.fromScale(0.5, 0.5)
 	confirm.Size = ShopPanel.CONFIRM_OPEN_SIZE

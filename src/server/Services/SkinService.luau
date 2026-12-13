@@ -66,7 +66,12 @@ local function apply(character: Model, look: Look, trove: TroveObject)
 	end)
 	trove:Connect(character.ChildAdded, function(child: Instance)
 		if active and isClothing(child) then
-			hide(character, child, trove)
+			-- Diferido: cambiar Parent dentro de ChildAdded puede fallar con señales inmediatas.
+			task.defer(function()
+				if active and child.Parent == character then
+					hide(character, child, trove)
+				end
+			end)
 		end
 	end)
 	for _, child in character:GetChildren() do
