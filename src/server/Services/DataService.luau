@@ -20,12 +20,14 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local DataRules = require(ReplicatedStorage.Shared.DataRules)
+local ShopRules = require(ReplicatedStorage.Shared.ShopRules)
 local SkillRules = require(ReplicatedStorage.Shared.SkillRules)
 
 local STORE_BASE = "PlayerData"
 -- Universe ID de producción; pendiente de N1. Con 0 todo usa el almacén "_DEV".
 local PRODUCTION_GAME_ID = 0
 local MAX_GRANT = 1000 -- monedas por pago, para atrapar errores
+local MAX_SPEND = 10000 -- monedas por compra, para atrapar errores
 local RELOAD_TIMEOUT = 10 -- segundos
 -- Al pasar "Cancel", ProfileStore quita su propio límite de espera: se pone uno aquí.
 local LOAD_TIMEOUT = 120 -- segundos
@@ -59,12 +61,25 @@ local profiles: { [Player]: Profile } = {}
 -- Jugadores cuya carga está en curso (evita pedir dos sesiones a la vez para el mismo jugador).
 local loading: { [Player]: true } = {}
 local reloading: { [Player]: true } = {}
+-- Quien quiera enterarse de que los datos de un jugador ya están listos (también tras reload).
+local loadedHandlers: { (Player) -> () } = {}
 
 local DataService = {}
 
 -- Único lugar que escribe el atributo Coins (lo lee el cliente para mostrarlo).
 local function setCoins(player: Player, value: number)
 	player:SetAttribute(Attributes.COINS, value)
+end
+
+-- Único lugar que escribe el atributo Owned (lo comprado, para que el cliente dibuje la tienda).
+local function setOwned(player: Player, profile: Profile)
+	player:SetAttribute(Attributes.OWNED, ShopRules.encodeOwned(profile.Data.Inventory))
+end
+
+-- Único lugar que escribe los atributos HumanSkin y ZombieSkin ("" = sin skin).
+local function setSkinAttribute(player: Player, side: ShopRules.Side, id: string)
+	local name = if side == "Humano" then Attributes.HUMAN_SKIN else Attributes.ZOMBIE_SKIN
+	player:SetAttribute(name, id)
 end
 
 local function newTemplate(): DataRules.ProfileData
@@ -130,9 +145,15 @@ local function loadProfile(player: Player)
 	end)
 	profiles[player] = profile
 	setCoins(player, profile.Data.Coins)
+	setOwned(player, profile)
+	setSkinAttribute(player, "Humano", profile.Data.EquippedSkin.Humano)
+	setSkinAttribute(player, "Zombie", profile.Data.EquippedSkin.Zombie)
 
 	if RunService:IsStudio() then
 		print(`[Data] {player.Name} cargado ({storeName}, mock={usingMock})`)
+	end
+	for _, handler in loadedHandlers do
+		task.spawn(handler, player)
 	end
 end
 
@@ -221,6 +242,108 @@ function DataService.claimWelcome(player: Player, amount: number): boolean
 	return DataService.addCoins(player, amount, "bienvenida")
 end
 
+-- Avisa cuando los datos de un jugador terminan de cargar.
+function DataService.onLoaded(handler: (player: Player) -> ())
+	table.insert(loadedHandlers, handler)
+end
+
+-- Solo mira lo comprado. Lo gratis (precio 0) nunca está en el inventario: quien valide equipados
+-- debe usar ShopRules.isOwned(item, DataService.owns(...)).
+function DataService.owns(player: Player, kind: ShopRules.ItemKind, id: string): boolean
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+	local owned = if kind == "Skin"
+		then profile.Data.Inventory.Skins
+		else profile.Data.Inventory.Skills
+	return rawget(owned, id) == true
+end
+
+-- Cobra y entrega un artículo. No valida el catálogo: el precio lo trae ShopService.
+function DataService.purchase(
+	player: Player,
+	kind: ShopRules.ItemKind,
+	id: string,
+	price: number
+): boolean
+	if not DataRules.isValidGrant(price, MAX_SPEND) then
+		warn(`[Data] Precio no válido para {player.Name}: {price} ({id})`)
+		return false
+	end
+	if #id > DataRules.ID_MAX_LENGTH then
+		return false
+	end
+	local profile = profiles[player]
+	if not profile or DataService.owns(player, kind, id) then
+		return false
+	end
+
+	local data = profile.Data
+	if data.Coins < price then
+		return false
+	end
+
+	-- Cobrar y dar en el mismo paso, sin task.wait en medio: si el hilo se cortara entre los dos
+	-- (o el jugador se fuera), podría perder las monedas sin recibir el artículo, o llevárselo gratis.
+	data.Coins -= price
+	local owned = if kind == "Skin" then data.Inventory.Skins else data.Inventory.Skills
+	owned[id] = true
+	setCoins(player, data.Coins)
+	setOwned(player, profile)
+	if RunService:IsStudio() then
+		print(`[Data] {player.Name} compró {id} por {price} = {data.Coins}`)
+	end
+	return true
+end
+
+function DataService.getEquipped(
+	player: Player,
+	kind: ShopRules.ItemKind,
+	side: ShopRules.Side
+): string?
+	local profile = profiles[player]
+	if not profile then
+		return nil
+	end
+	local equipped = if kind == "Skin"
+		then profile.Data.EquippedSkin
+		else profile.Data.EquippedSkill
+	return equipped[side]
+end
+
+-- Guarda lo que el jugador lleva puesto. No valida el catálogo (eso es de ShopService).
+function DataService.setEquipped(
+	player: Player,
+	kind: ShopRules.ItemKind,
+	side: ShopRules.Side,
+	id: string
+): boolean
+	if side ~= "Humano" and side ~= "Zombie" then
+		return false
+	end
+	if typeof(id) ~= "string" or #id > DataRules.ID_MAX_LENGTH then
+		return false
+	end
+	if kind == "Skill" and id == "" then
+		return false
+	end
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+
+	if kind == "Skin" then
+		profile.Data.EquippedSkin[side] = id
+		setSkinAttribute(player, side, id)
+	elseif kind == "Skill" then
+		profile.Data.EquippedSkill[side] = id
+	else
+		return false
+	end
+	return true
+end
+
 -- Texto con los datos del jugador, para los comandos de desarrollo.
 function DataService.describe(player: Player): string
 	local profile = profiles[player]
@@ -230,6 +353,9 @@ function DataService.describe(player: Player): string
 	local data = profile.Data
 	return `{player.Name}: Coins={data.Coins} RoundsWon={data.RoundsWon} `
 		.. `Infections={data.Infections} WelcomeClaimed={data.WelcomeClaimed} `
+		.. `Owned={ShopRules.encodeOwned(data.Inventory)} HumanSkin={data.EquippedSkin.Humano} `
+		.. `ZombieSkin={data.EquippedSkin.Zombie} HumanSkill={data.EquippedSkill.Humano} `
+		.. `ZombieSkill={data.EquippedSkill.Zombie} `
 		.. `store={storeName} mock={usingMock}`
 end
 

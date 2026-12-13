@@ -21,4 +21,9 @@ return table.freeze({
 	CROSS_TARGET_POSITION = "CrossTargetPosition",
 	-- Monedas del jugador (atributo del Player). Solo lo escribe DataService.
 	COINS = "Coins",
+	-- Tienda (4.6): lo comprado (ids separados por coma) y la skin puesta ("" = ninguna).
+	-- Solo los escribe DataService.
+	OWNED = "Owned",
+	HUMAN_SKIN = "HumanSkin",
+	ZOMBIE_SKIN = "ZombieSkin",
 })
