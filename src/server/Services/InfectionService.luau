@@ -62,16 +62,17 @@ local function updateLastSurvivor()
 end
 
 -- Convierte a un humano en zombie (si no es humano, no hace nada).
--- Solo la llama GrabService.
-function InfectionService.convert(player: Player)
+-- Solo la llama GrabService. Devuelve true solo si de verdad convirtió.
+function InfectionService.convert(player: Player): boolean
 	if roles[player] ~= "Humano" then
-		return
+		return false
 	end
 	setRol(player, "Zombie", "Convertido")
 	if player.Character then
 		applyHighlight(player.Character)
 	end
 	updateLastSurvivor()
+	return true
 end
 
 -- Reparte los bandos: los de `zombies` son zombies, el resto de participantes son humanos.
@@ -108,6 +109,17 @@ end
 
 function InfectionService.getRol(player: Player): Types.Rol?
 	return roles[player]
+end
+
+-- Devuelve los humanos que siguen en el juego.
+function InfectionService.getHumans(): { Player }
+	local humans: { Player } = {}
+	for player, rol in roles do
+		if rol == "Humano" and player.Parent == Players then
+			table.insert(humans, player)
+		end
+	end
+	return humans
 end
 
 -- Devuelve (humanos, zombies) entre los jugadores que siguen en el juego.

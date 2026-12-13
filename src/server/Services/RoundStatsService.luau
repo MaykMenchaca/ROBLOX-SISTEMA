@@ -1,0 +1,140 @@
+--!strict
+-- RoundStatsService: dueño de los contadores de la ronda y de los premios; nadie más
+-- los escribe; se borra todo en `reset()`.
+-- Es un servicio "hoja": no usa otros servicios, los demás le avisan lo que pasó.
+-- Todo se cuenta en el servidor; el cliente solo recibe la tabla de premios y la dibuja.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local AwardRules = require(ReplicatedStorage.Shared.AwardRules)
+local Config = require(ReplicatedStorage.Shared.Config)
+local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local Net = require(script.Parent.Parent.Net)
+
+type Counter = { rescues: number, conversions: number }
+
+-- Un contador por participante de la ronda: estar aquí es ser participante.
+local counters: { [Player]: Counter } = {}
+-- Participantes convertidos a zombie, en el orden en que pasó.
+local convertedOrder: { Player } = {}
+local active = false -- solo se cuenta entre startRound y finishRound
+
+local RoundStatsService = {}
+
+-- Borra todo. Se puede llamar dos veces.
+function RoundStatsService.reset()
+	active = false
+	counters = {}
+	convertedOrder = {}
+end
+
+-- Empieza a contar desde cero para estos participantes.
+function RoundStatsService.startRound(participants: { Player })
+	RoundStatsService.reset()
+	for _, player in participants do
+		counters[player] = { rescues = 0, conversions = 0 }
+	end
+	active = true
+end
+
+function RoundStatsService.recordRescue(rescuer: Player)
+	local counter = counters[rescuer]
+	if active and counter then
+		counter.rescues += 1
+	end
+end
+
+function RoundStatsService.recordConversion(zombie: Player, victim: Player)
+	if not active then
+		return
+	end
+	local counter = counters[zombie]
+	if counter then
+		counter.conversions += 1
+	end
+	if counters[victim] and not table.find(convertedOrder, victim) then
+		table.insert(convertedOrder, victim)
+	end
+end
+
+-- Cierra la cuenta, calcula los premios, los envía a todos y los devuelve.
+function RoundStatsService.finishRound(
+	winner: Types.Winner,
+	survivors: { Player }
+): Types.RoundAwards
+	active = false
+
+	local stats: { AwardRules.PlayerStats } = {}
+	for player, counter in counters do
+		table.insert(stats, {
+			userId = player.UserId,
+			name = player.DisplayName,
+			rescues = counter.rescues,
+			conversions = counter.conversions,
+			present = player.Parent == Players,
+		})
+	end
+
+	local convertedIds: { number } = {}
+	for _, player in convertedOrder do
+		table.insert(convertedIds, player.UserId)
+	end
+	local survivorIds: { number } = {}
+	for _, player in survivors do
+		table.insert(survivorIds, player.UserId)
+	end
+
+	local awards = AwardRules.compute({
+		winner = winner,
+		stats = stats,
+		convertedOrder = convertedIds,
+		survivors = survivorIds,
+	}, Config.AWARDS_MIN_SCORE, Config.AWARDS_MAX_NAMES)
+
+	Net.fireAll(RemoteNames.ROUND_AWARDS, awards)
+
+	if RunService:IsStudio() then
+		for _, card in awards.cards do
+			print(
+				`[RoundStats] {AwardRules.title(card.kind)}: {AwardRules.namesText(card)} ({card.score})`
+			)
+		end
+	end
+	return awards
+end
+
+-- Contadores actuales en texto, para las pruebas en Studio.
+function RoundStatsService.describe(): string
+	local lines: { string } = {}
+	for player, counter in counters do
+		table.insert(
+			lines,
+			`{player.Name}: {counter.rescues} rescates, {counter.conversions} conversiones`
+		)
+	end
+	if #lines == 0 then
+		return "sin ronda"
+	end
+	table.sort(lines)
+	return table.concat(lines, "\n")
+end
+
+function RoundStatsService.Start()
+	-- Sumidero: el cliente no tiene nada que decir por este remote. Al escucharlo,
+	-- lo que mande un exploit se descarta y no se acumula en la cola.
+	Net.on(RemoteNames.ROUND_AWARDS, Config.NET_MAX_PER_SECOND, function() end)
+end
+
+function RoundStatsService.OnPlayerRemoving(player: Player)
+	counters[player] = nil
+	local index = table.find(convertedOrder, player)
+	if index then
+		table.remove(convertedOrder, index)
+	end
+end
+
+return RoundStatsService
