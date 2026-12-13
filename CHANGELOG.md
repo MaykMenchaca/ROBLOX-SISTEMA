@@ -30,6 +30,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Pantalla de premios al final de cada ronda: Héroe (más rescates), Mejor zombie (más conversiones) y Último sobreviviente o Sobrevivientes; los empates se comparten, quien gana ve su tarjeta con borde dorado y, con la pantalla en vertical, las tarjetas se ponen una debajo de otra.
 
 - Habilidades de juguete: pistola de agua y empujador inflable (humanos), salto y rugido (zombies), con recarga y un botón para cambiar la equipada (provisional hasta la tienda).
+- Modo Estampida: se alterna con Infección (desde 3 jugadores). Los humanos cruzan de una zona segura a la otra al sonar el silbato; quien no llega se vuelve zombie y gana el último en pie. Las monedas por cruce llegan con las recompensas.
 
 ### Cambiado
 - En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.

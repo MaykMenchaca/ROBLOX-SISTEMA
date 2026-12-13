@@ -233,3 +233,13 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 **Elegir el modo:** se alterna (Infección, Estampida, Infección…), sin votación. Con menos de 3 jugadores se juega Infección. El modo se anuncia en el intermedio.
 
 **Para 4.2 (patio):** el layout debe servir a los dos modos: circuito para Infección y dos extremos libres para las zonas.
+
+**Decisiones de implementación (propuesta 5.2):**
+- La primera ronda es Infección; después se alterna.
+- La zona cuenta por suelo: la altura no importa.
+- El zombie que entra a una zona aparece fuera de ella, del lado de la franja.
+- Los agarres solo ocurren durante los cruces.
+- Con 1 humano, la ronda acaba al instante y gana ese humano.
+- La flecha "¡AQUÍ!" es solo para humanos.
+- Valores (propuesta, sin playtest): `STAMPEDE_GUARD_INTERVAL` = 0.2 s (cada cuánto se saca a los zombies de las zonas), `ZONE_PUSH_MARGIN` = 2 studs (distancia al borde al expulsar), `ZONE_SPAWN_INSET` = 3 studs (distancia mínima al borde al aparecer), `CROSS_BANNER_TIME` = 2 s (cuánto se ve el cartel).
+- `CROSS_COINS`: pendiente de la subfase 4.5 (monedas por cruce).

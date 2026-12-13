@@ -102,7 +102,7 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `Net` (servidor) + `RemoteNames` (shared) | existe | 3.3 | Crear **todos** los remotes desde una sola lista y pasar cada mensaje por la validación común (frecuencia, tipo) |
 | `PlayerStateService` | existe | 3.2 | Atributo `State` (Libre, Agarrando, Atrapado, Aturdido, Inmune) y sus transiciones permitidas |
 | `MovementService` | existe | 3.2 | **Única** que escribe `WalkSpeed` y `JumpHeight`; los demás piden `add`/`remove` modificadores con id (y `setBase` para la base) |
-| `DevCommandsService` | existe (solo Studio) | 3.2 | Comandos de prueba (`state`, `mod`, `freeze`, `speed`, `selftest`, `grab`, `struggle`, `grabs`, `rescue`, `zombie`, `stats`, `skill`, `skillready`) vía `ServerStorage.DevCommands`; no hace nada fuera de Studio |
+| `DevCommandsService` | existe (solo Studio) | 3.2 | Comandos de prueba (`state`, `mod`, `freeze`, `speed`, `selftest`, `grab`, `struggle`, `grabs`, `rescue`, `zombie`, `stats`, `skill`, `skillready`, `mode` (5.2)) vía `ServerStorage.DevCommands`; no hace nada fuera de Studio |
 | `GrabService` | existe | 3.3 / 3.4 | Detecta agarres solo (D-15: zombie Libre y humano Libre a `GRAB_DISTANCE`, sin pared sólida en medio), una sesión por víctima con Trove, forcejeo y un único fin (`finish`). Motivos: conversión, `ZombieGone`, `VictimGone`, `RoundEnd`, `Aborted` (si falla la apertura, ambos quedan Libres). Rescate: `tryRescue` → `finish("Rescued")` (3.4) |
 | `RescueService` | existe | 3.4 | Quién puede rescatar (Humano `Libre`, vivo), a quién (el atrapado más cercano, con la barra sin llenar y sin pared en medio) y el impulso de velocidad `"RescueBoost"` para rescatador y rescatado. El fin del agarre lo hace GrabService |
 | `RoundStatsService` | existe | 3.6 | Contadores de la ronda (rescates, conversiones, orden de conversión) y premios; envía `RoundAwards` |
@@ -112,12 +112,17 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `SkillService` | existe | 4.8 | Habilidades equipadas por bando, uso y recargas (atributo `SkillReadyAt`), empuje y salto con Trove por empuje; usa `GrabService`, `InfectionService`, `PlayerStateService` y `MovementService` |
 | `SkillPhysics` (módulo de apoyo) | existe | 4.8 | LinearVelocity "SkillPush" y efectos visuales (`workspace.SkillFx`); no decide nada de juego |
 | `SkillRules` (shared) | existe | 4.8 | Lógica pura: qué habilidad es válida, si se puede usar, recarga, cono y velocidad del empuje |
+| `StampedeRules` (shared) | existe | 5.2 | Lógica pura del modo Estampida: elegir modo, duración de cada cruce, zona a la que se llega, prórroga, ganador, si una posición está dentro de una zona y puntos de expulsión o aparición |
+| `StampedeService` | existe | 5.2 | Zonas, cruces, llegada, conversión al fallar y zombies fuera de las zonas. Es el ÚNICO que escribe los atributos `CrossNumber`, `CrossTarget` y `CrossTargetPosition`; usa `GrabService`, `InfectionService`, `PlayerStateService`, `RoundStatsService` y `MapService` |
 | `GrabController` | existe | 3.3 / 3.5 | Barra y forcejeo: Espacio/mando por `ContextActionService`; barra con `ConversionBar` (sin trabajo por cuadro) y botón con `ActionButton` ("¡FORCEJEAR!" en pantallas táctiles) |
 | `RescueController` | existe | 3.4 / 3.5 | Botón ¡RESCATAR! cuando eres Humano `Libre` y hay un atrapado cerca; también E en PC y `ButtonX` en mando. Solo pide (`RequestRescue`) y muestra; botón con `ActionButton` + aro amarillo (único `Highlight` local) |
 | `GrabFxController` | existe | 3.5 | Barras sobre la cabeza de cada atrapado, efectos y sonidos; solo lee `State`, `Rol` y `GrabEndsAt` |
 | `AwardsController` | existe | 3.6 | Dibuja los premios con `AwardsPanel`; oculta el texto del HUD mientras se ve el panel |
 | `SkillController` | existe | 4.8 | Botón de habilidad con recarga visible y botón para cambiar la equipada; solo pide (`RequestSkill`, `RequestEquipSkill`) y muestra |
+| `StampedeController` (cliente) | existe | 5.2 | Cartel del cruce y flecha "¡AQUÍ!" (solo humanos); solo lee `CrossNumber`, `CrossTarget` y `CrossTargetPosition` y muestra |
 | `ShopController` | previsto | 4.6 | Mostrar la tienda |
+
+**Flujo de la Estampida (5.2):** `RoundService ──► StampedeService ──► GrabService, InfectionService, PlayerStateService, RoundStatsService, MapService`. `RoundService` guarda el atributo `Mode` y decide el modo; `StampedeService` lleva los cruces. `GrabService.setSafeArea` recibe la regla de zona segura (ningún agarre empieza dentro de una zona). `MapService.getZones` lee `Mapa.Zonas` y `MapService.teleportTo` manda a un jugador a su zona. **Sin remotes nuevos:** la Estampida usa solo atributos replicados.
 
 Compras con Robux (Fase 5) irán en un único `MonetizationService` con `ProcessReceipt`; fuera del alcance de esta versión.
 
@@ -133,6 +138,10 @@ Compras con Robux (Fase 5) irán en un único `MonetizationService` con `Process
 | `HumansLeft` | number | RoundService | HudController |
 | `Winner` | string (`""`, Humanos, Zombies) | RoundService | HudController |
 | `LastSurvivor` | string (DisplayName) | RoundService | HudController |
+| `Mode` | string (`Types.Mode`: Infection, Stampede) | RoundService | HudController, StampedeController (5.2) |
+| `CrossNumber` | number (número del cruce) | StampedeService | StampedeController (5.2) |
+| `CrossTarget` | string (`ZonaA`, `ZonaB`) | StampedeService | StampedeController (5.2) |
+| `CrossTargetPosition` | Vector3 o nil (posición de llegada; puede ser nil) | StampedeService | StampedeController (5.2) |
 
 **Atributos en cada `Player`:**
 
@@ -220,6 +229,7 @@ Rojo no toca `Workspace`, así que no puede borrar el mapa. Si los Packages dan 
 
 **Contrato entre el mapa y el código** (lo que `MapService` espera encontrar; cambiarlo rompe el juego):
 - `Workspace.Mapa` (Model) con `Spawns` (Folder) de Parts: anclados, `Transparency = 1`, `CanCollide = false`, `CanQuery = false`.
+- `Mapa.Zonas` (Folder) con `ZonaA` y `ZonaB` (BaseParts invisibles, `CanCollide = false`, `CanQuery = false`) para el modo Estampida (5.2). Sin ellas se juega Infección.
 - El lobby y su `SpawnLocation` quedan **fuera** de `Mapa`.
 - Sin scripts dentro del mapa (y nunca modelos del Toolbox con scripts sin revisar).
 - Si falta `Mapa.Spawns`, MapService usa un anillo alrededor del `Baseplate` (respaldo del prototipo).

@@ -11,8 +11,9 @@ Todas las medidas son *(propuesta)* en studs hasta el playtest. Velocidad: 16 st
 | Lobby: se vuelve con `LoadCharacter` al `SpawnLocation`, **fuera** de `Mapa` | `MapService.luau:99-106`, `docs/ARQUITECTURA.md:209` |
 | Spawns: Anchored, `Transparency 1`, `CanCollide` y `CanQuery` false; sin scripts en el mapa | `ARQUITECTURA.md:208-210` |
 | Toda pieza con `CanCollide` cuenta como pared para agarre y rescate | `CharacterQuery.luau:32-38` |
+| `Mapa.Zonas.ZonaA`/`ZonaB` (Estampida, 5.2) | `src/server/Services/MapService.luau` (`getZones`) |
 
-`ZonaA`/`ZonaB` **todavía no las lee el código**: van en `Mapa.Zonas` (Folder) para la 5.2.
+Los `Spawns` que caen dentro de una zona no se usan para los zombies en Estampida.
 
 ## 2. Reglas para el script
 - Guardar antes una versión del lugar y copiar el mapa gris a `ServerStorage.Mapa_gris`.
