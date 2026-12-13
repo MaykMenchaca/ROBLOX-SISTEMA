@@ -23,14 +23,18 @@ type TroveObject = typeof(Trove.new())
 -- Constantes del botón de habilidad.
 local ACTION_NAME = "Skill"
 local KEY_HINT = "Q"
-local BUTTON_SCREEN_FRACTION = 0.2 -- lado del botón = fracción del alto de la pantalla
+local BUTTON_SCREEN_FRACTION = 0.23 -- lado del botón = fracción del alto de la pantalla
 local HUMAN_COLOR = Color3.fromRGB(60, 160, 255)
 local ZOMBIE_COLOR = Color3.fromRGB(70, 200, 90)
 local DISABLED_COLOR = Color3.fromRGB(120, 120, 120)
 
 -- Constantes del botón "cambiar".
 local SWAP_TITLE = "cambiar"
-local SWAP_SIZE = 0.55 -- lado respecto al botón de habilidad
+-- ActionButton pone un UIPadding del 8 % por lado y los hijos se miden sobre el 84 %
+-- que queda. Estos valores lo compensan: "cambiar" mide ~0.8 x 0.6 del lado del botón,
+-- con su borde derecho en el borde izquierdo del botón y el mismo borde inferior.
+local SWAP_POSITION = UDim2.fromScale(-0.095, 1.095)
+local SWAP_SIZE = UDim2.fromScale(0.95, 0.71)
 local SWAP_MIN_TEXT_SIZE = 12
 
 local SkillController = {}
@@ -182,8 +186,8 @@ local function createSwapButton(parent: TextButton): TextButton
 	local swap = Instance.new("TextButton")
 	swap.Name = "SwapButton"
 	swap.AnchorPoint = Vector2.new(1, 1)
-	swap.Position = UDim2.fromScale(0, 1)
-	swap.Size = UDim2.fromScale(SWAP_SIZE, SWAP_SIZE)
+	swap.Position = SWAP_POSITION
+	swap.Size = SWAP_SIZE
 	swap.BackgroundColor3 = DISABLED_COLOR
 	swap.BorderSizePixel = 0
 	swap.TextScaled = true
@@ -195,10 +199,6 @@ local function createSwapButton(parent: TextButton): TextButton
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.2, 0)
 	corner.Parent = swap
-
-	local aspect = Instance.new("UIAspectRatioConstraint")
-	aspect.AspectRatio = 1
-	aspect.Parent = swap
 
 	local textSize = Instance.new("UITextSizeConstraint")
 	textSize.MinTextSize = SWAP_MIN_TEXT_SIZE
