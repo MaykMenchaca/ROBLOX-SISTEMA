@@ -28,6 +28,8 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── Sounds.luau            IDs y volúmenes de los sonidos
 │   ├── RemoteNames.luau       nombres de todos los remotes (una sola lista)
 │   ├── SkillRules.luau        lógica pura de las habilidades (4.8)
+│   ├── DataRules.luau         lógica pura de los datos del jugador (4.4)
+│   ├── RewardRules.luau       lógica pura de las monedas por hito (4.5)
 │   └── HudText.luau       lógica pura del texto del HUD
 ├── src/server/        ───────────────► ServerScriptService.Server    (el cliente NO lo ve)
 │   ├── init.server.luau   ARRANQUE ÚNICO del servidor
@@ -45,7 +47,8 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── AwardsPanel.luau   dibujo del panel de premios
 │   │                      (módulos de apoyo del cliente: el arranque no los carga)
 │   └── Controllers/       un ModuleScript por controlador
-└── Packages/ (Wally)  ───────────────► ReplicatedStorage.Packages    (Trove; no se sube a Git)
+├── Packages/ (Wally)  ───────────────► ReplicatedStorage.Packages    (Trove; no se sube a Git)
+└── ServerPackages/ (Wally) ► ServerScriptService.ServerPackages (ProfileStore; no se sube a Git)
 
 Fuera de Rojo (viven solo en Studio):  Workspace (Mapa, lobby, SpawnLocation), Lighting, ServerStorage
 ```
@@ -86,8 +89,11 @@ SkillService ──► GrabService, InfectionService, PlayerStateService, Moveme
 RoundService ──► RoundStatsService
 GrabService ──► RoundStatsService
 RescueService ──► RoundStatsService
-DevCommandsService ──► RoundStatsService      (RoundStatsService es hoja: no usa otros servicios)
+RoundStatsService ──► RewardService ──► DataService, InfectionService
+DevCommandsService ──► DataService, RewardService
 ```
+
+`RoundStatsService.recordCross` (4.4/4.5) lo llama `StampedeService` al lograr un cruce.
 
 Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o recibe un callback; no hace `require` hacia arriba.
 
@@ -106,8 +112,8 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `GrabService` | existe | 3.3 / 3.4 | Detecta agarres solo (D-15: zombie Libre y humano Libre a `GRAB_DISTANCE`, sin pared sólida en medio), una sesión por víctima con Trove, forcejeo y un único fin (`finish`). Motivos: conversión, `ZombieGone`, `VictimGone`, `RoundEnd`, `Aborted` (si falla la apertura, ambos quedan Libres). Rescate: `tryRescue` → `finish("Rescued")` (3.4) |
 | `RescueService` | existe | 3.4 | Quién puede rescatar (Humano `Libre`, vivo), a quién (el atrapado más cercano, con la barra sin llenar y sin pared en medio) y el impulso de velocidad `"RescueBoost"` para rescatador y rescatado. El fin del agarre lo hace GrabService |
 | `RoundStatsService` | existe | 3.6 | Contadores de la ronda (rescates, conversiones, orden de conversión) y premios; envía `RoundAwards` |
-| `DataService` | previsto | 4.4 | Perfiles con ProfileStore: **el único que carga y guarda datos** (`_DEV` en pruebas) |
-| `RewardService` | previsto | 4.5 | Cuántas monedas da cada hito; las entrega pidiéndoselo a `DataService` |
+| `DataService` | existe | 4.4 | Perfiles con ProfileStore: **el único que carga y guarda datos** (`_DEV` en pruebas); monedas (`addCoins`) y la bienvenida (`WelcomeClaimed`); comandos `coins`, `data`, `datareload` |
+| `RewardService` | existe | 4.5 | Cuántas monedas da cada hito y el bono de grupo (`GROUP_ID = 0` lo apaga); las entrega pidiéndoselo a `DataService`; comando `group` |
 | `ShopService` | previsto | 4.6 | Comprar skins con monedas y equiparlas (valida saldo, catálogo de Config) |
 | `SkillService` | existe | 4.8 | Habilidades equipadas por bando, uso y recargas (atributo `SkillReadyAt`), empuje y salto con Trove por empuje; usa `GrabService`, `InfectionService`, `PlayerStateService` y `MovementService` |
 | `SkillPhysics` (módulo de apoyo) | existe | 4.8 | LinearVelocity "SkillPush" y efectos visuales (`workspace.SkillFx`); no decide nada de juego |
@@ -120,6 +126,7 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `AwardsController` | existe | 3.6 | Dibuja los premios con `AwardsPanel`; oculta el texto del HUD mientras se ve el panel |
 | `SkillController` | existe | 4.8 | Botón de habilidad con recarga visible y botón para cambiar la equipada; solo pide (`RequestSkill`, `RequestEquipSkill`) y muestra |
 | `StampedeController` (cliente) | existe | 5.2 | Cartel del cruce y flecha "¡AQUÍ!" (solo humanos); solo lee `CrossNumber`, `CrossTarget` y `CrossTargetPosition` y muestra |
+| `CoinsController` (cliente) | existe | 4.5 | Contador de monedas arriba a la derecha; solo lee el atributo `Coins` |
 | `ShopController` | previsto | 4.6 | Mostrar la tienda |
 
 **Flujo de la Estampida (5.2):** `RoundService ──► StampedeService ──► GrabService, InfectionService, PlayerStateService, RoundStatsService, MapService`. `RoundService` guarda el atributo `Mode` y decide el modo; `StampedeService` lleva los cruces. `GrabService.setSafeArea` recibe la regla de zona segura (ningún agarre empieza dentro de una zona). `MapService.getZones` lee `Mapa.Zonas` y `MapService.teleportTo` manda a un jugador a su zona. **Sin remotes nuevos:** la Estampida usa solo atributos replicados.
@@ -153,7 +160,7 @@ Compras con Robux (Fase 5) irán en un único `MonetizationService` con `Process
 | `HumanSkill` | string (id de habilidad) | SkillService | SkillController | existe (4.8) |
 | `ZombieSkill` | string (id de habilidad) | SkillService | SkillController | existe (4.8) |
 | `SkillReadyAt` | number (hora del servidor) | SkillService | SkillController (dibuja la recarga con `workspace:GetServerTimeNow()`) | existe (4.8) |
-| `Coins` | number | DataService | HUD de monedas, ShopController | *(previsto 4.4)* |
+| `Coins` | number | DataService | CoinsController (HUD de monedas), ShopController | existe (4.4) |
 | `EquippedSkin` | string | DataService (a pedido de ShopService) | controladores | *(previsto 4.6)* |
 
 **Estado solo del servidor (nunca se replica):** `participants` (RoundService), tabla de roles (InfectionService), sesiones de agarre (GrabService), contadores de la ronda (RoundStatsService), modificadores de velocidad (MovementService), perfiles (DataService), recargas (SkillService).
@@ -163,6 +170,8 @@ Reglas: los nombres de atributos van en `Attributes.luau`; cada atributo tiene *
 ## 6. Matriz de remotes
 
 **Hoy: `RequestStruggle`, `RequestRescue`, `RoundAwards`, `RequestSkill` y `RequestEquipSkill`.** El resto del estado llega al cliente con atributos replicados.
+
+**Monedas (4.4/4.5): sin remotes nuevos.** El cliente solo lee el atributo `Coins`.
 
 Todos los remotes del cliente al servidor son **de intención** ("quiero agarrar"), nunca de resultado ("agarré a X"). El servidor elige el objetivo: así el cliente no puede mentir sobre a quién toca. Los números van en `Config.luau` (los fija el GDD 3.1).
 

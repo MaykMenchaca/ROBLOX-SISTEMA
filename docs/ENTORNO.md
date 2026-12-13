@@ -145,7 +145,9 @@ Estos pasos se usaron en la subfase 1.3. El repo ya trae `rokit.toml`, `wally.to
    rokit install
    ```
    La primera vez Rokit pregunta si confías en cada herramienta: contesta que sí (son las de la sección 1).
-3. **Descargar los paquetes de Wally** (por ahora solo Trove): `wally install`. Crea `Packages/` (no se sube a Git; `wally.lock` sí).
+3. **Descargar los paquetes de Wally:** `wally install`. Baja Trove y, desde la subfase 4.4, también ProfileStore. Crea `Packages/` y `ServerPackages/` (no se suben a Git; `wally.lock` sí). **Desde la 4.4 hace falta correr `wally install`** después de cada cambio de `wally.toml` o de traer código nuevo.
+   - Estado: la 4.4 y las monedas de la 4.5 **no se han probado todavía en Studio**. El guion está en [docs/pruebas/4.4-guion.md](pruebas/4.4-guion.md).
+   - En Studio sin acceso a las APIs de Roblox los datos no se guardan: ProfileStore entra en modo de prueba (`mock=true`) y las monedas viven solo en esa sesión.
 4. **Instalar el plugin de Rojo en Studio:** `rojo plugin install`. Reinicia Studio si estaba abierto.
 5. **Comprobar que todo funciona:**
    ```powershell
@@ -201,7 +203,7 @@ Hazlo después de fusionar un PR con código, para que el equipo lo pruebe junto
    rojo build scripts/dev/codigo.project.json -o build/ElZombieCodigo.rbxm
    ```
 3. **Abre El Zombie [DEV]** en Studio y **guarda un respaldo** con **Archivo → Guardar en Roblox** (*File → Save to Roblox*). Si algo sale mal, puedes volver a esa versión desde el historial de versiones.
-4. **Inserta el archivo:** en el Explorador, clic derecho en **ServerStorage** → **Insertar desde archivo…** (en inglés, *Insert from File…*) → elige `build/ElZombieCodigo.rbxm`. Aparece una carpeta `ElZombieCodigo` con 4 cosas dentro. En ServerStorage los scripts no corren, así que ahí no hacen nada todavía.
+4. **Inserta el archivo:** en el Explorador, clic derecho en **ServerStorage** → **Insertar desde archivo…** (en inglés, *Insert from File…*) → elige `build/ElZombieCodigo.rbxm`. Aparece una carpeta `ElZombieCodigo` con 5 cosas dentro. En ServerStorage los scripts no corren, así que ahí no hacen nada todavía.
 5. **Cambia las carpetas viejas por las nuevas.** Para cada una, borra la vieja y arrastra la nueva desde `ElZombieCodigo`:
 
    | Nueva (dentro de `ElZombieCodigo`) | Va en | Borra antes la vieja |
@@ -209,6 +211,7 @@ Hazlo después de fusionar un PR con código, para que el equipo lo pruebe junto
    | `Shared` | ReplicatedStorage | `ReplicatedStorage.Shared` |
    | `Packages` | ReplicatedStorage | `ReplicatedStorage.Packages` |
    | `Server` | ServerScriptService | `ServerScriptService.Server` |
+   | `ServerPackages` | ServerScriptService | `ServerScriptService.ServerPackages` (no existe antes: no borres nada) |
    | `Client` | StarterPlayer → StarterPlayerScripts | `StarterPlayerScripts.Client` |
 
    Al final, borra la carpeta `ElZombieCodigo`, que ya quedó vacía. **No toques el Workspace ni el mapa.**

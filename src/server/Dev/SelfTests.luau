@@ -26,6 +26,10 @@ local SkillRules = require(ReplicatedStorage.Shared.SkillRules)
 
 local StampedeRules = require(ReplicatedStorage.Shared.StampedeRules)
 
+local DataRules = require(ReplicatedStorage.Shared.DataRules)
+
+local RewardRules = require(ReplicatedStorage.Shared.RewardRules)
+
 local SelfTests = {}
 
 function SelfTests.run(): (number, number)
@@ -907,6 +911,203 @@ function SelfTests.run(): (number, number)
 	check("zoneLabel ZonaA", HudText.zoneLabel("ZonaA") == "AZUL")
 	check("zoneLabel ZonaB", HudText.zoneLabel("ZonaB") == "NARANJA")
 	check("zoneLabel vacío", HudText.zoneLabel("") == "")
+
+	-- Datos (4.4)
+	local function skillFor(side: string, id: string): boolean
+		return (side == "Humano" and (id == "Water" or id == "Pusher"))
+			or (side == "Zombie" and (id == "Leap" or id == "Roar"))
+	end
+	local function fresh(): DataRules.ProfileData
+		return DataRules.template("Water", "Leap")
+	end
+
+	local profile = fresh()
+	check(
+		"template valores iniciales",
+		profile.SchemaVersion == 1
+			and profile.Coins == 0
+			and profile.RoundsWon == 0
+			and profile.Infections == 0
+			and profile.WelcomeClaimed == false
+	)
+	check(
+		"template habilidades gratis",
+		profile.EquippedSkill.Humano == "Water" and profile.EquippedSkill.Zombie == "Leap"
+	)
+	check(
+		"template sin skins",
+		profile.EquippedSkin.Humano == "" and next(profile.Inventory.Skins) == nil
+	)
+	check("template tablas nuevas", fresh().Inventory.Skins ~= fresh().Inventory.Skins)
+
+	local function checkStore(isStudio: boolean, gameId: number, productionId: number, want: string)
+		check(
+			`storeName {isStudio} {gameId} {productionId}`,
+			DataRules.storeName("PlayerData", isStudio, gameId, productionId) == want
+		)
+	end
+	checkStore(true, 0, 0, "PlayerData_DEV")
+	checkStore(false, 10782036987, 0, "PlayerData_DEV")
+	checkStore(false, 123, 123, "PlayerData")
+	checkStore(true, 123, 123, "PlayerData_DEV")
+	checkStore(false, 5, 123, "PlayerData_DEV")
+
+	local function checkGrant(amount: unknown, want: boolean)
+		check(
+			`isValidGrant {typeof(amount)} {amount}`,
+			DataRules.isValidGrant(amount, 1000) == want
+		)
+	end
+	checkGrant(15, true)
+	checkGrant(1000, true)
+	checkGrant(1001, false)
+	checkGrant(0, false)
+	checkGrant(-5, false)
+	checkGrant(1.5, false)
+	checkGrant(0 / 0, false)
+	checkGrant(math.huge, false)
+	checkGrant("15", false)
+
+	-- Cambia un campo del perfil, lo sanea y devuelve el perfil y cuántos arreglos hubo.
+	local function sanitized(change: (data: any) -> ()): (any, number)
+		local data = fresh() :: any
+		change(data)
+		local fixes = DataRules.sanitize(data, fresh(), skillFor)
+		return data, fixes
+	end
+	local function checkField(name: string, key: string, value: unknown, want: unknown)
+		local data = sanitized(function(d)
+			d[key] = value
+		end)
+		check(`sanitize {name}`, data[key] == want)
+	end
+
+	local _, noFixes = sanitized(function(_) end)
+	check("sanitize sin cambios", noFixes == 0)
+	local negative, negativeFixes = sanitized(function(d)
+		d.Coins = -3
+	end)
+	check("sanitize Coins negativo", negative.Coins == 0 and negativeFixes >= 1)
+	checkField("Coins NaN", "Coins", 0 / 0, 0)
+	checkField("Coins decimal", "Coins", 12.7, 12)
+	checkField("Coins texto", "Coins", "x", 0)
+	checkField("Coins sobre el tope", "Coins", 2e9, 1e9)
+	checkField("RoundsWon infinito", "RoundsWon", math.huge, 0)
+	checkField("WelcomeClaimed texto", "WelcomeClaimed", "si", false)
+	checkField("SchemaVersion vieja", "SchemaVersion", 0, 1)
+	local skills = sanitized(function(d)
+		d.EquippedSkill.Humano = "Roar"
+		d.EquippedSkill.Zombie = "Roar"
+	end)
+	check(
+		"sanitize habilidad del otro bando",
+		skills.EquippedSkill.Humano == "Water" and skills.EquippedSkill.Zombie == "Roar"
+	)
+	local inventory = sanitized(function(d)
+		d.Inventory.Skins = { Uniforme = true, Otra = "si" }
+	end)
+	check(
+		"sanitize inventario",
+		inventory.Inventory.Skins.Uniforme == true and inventory.Inventory.Skins.Otra == nil
+	)
+
+	-- Monedas (4.5)
+	local function checkStep(from: Vector3, to: Vector3, want: number)
+		check(`horizontalStep {from} -> {to}`, RewardRules.horizontalStep(from, to, 60) == want)
+	end
+	checkStep(Vector3.new(0, 0, 0), Vector3.new(3, 10, 4), 5) -- la altura no cuenta
+	checkStep(Vector3.new(0, 0, 0), Vector3.new(60, 0, 0), 60) -- el borde cuenta
+	checkStep(Vector3.new(0, 0, 0), Vector3.new(100, 0, 0), 0) -- teletransporte
+	checkStep(Vector3.new(7, 2, 7), Vector3.new(7, 2, 7), 0)
+
+	local function checkCapped(paidCount: number, want: number)
+		check(`cappedAmount {paidCount}`, RewardRules.cappedAmount(paidCount, 4, 15) == want)
+	end
+	checkCapped(0, 15)
+	checkCapped(3, 15)
+	checkCapped(4, 0)
+	checkCapped(10, 0)
+
+	local function checkSurvive(isHuman: boolean, isAlive: boolean, moved: number, want: boolean)
+		check(
+			`shouldPaySurvive {isHuman} {isAlive} {moved}`,
+			RewardRules.shouldPaySurvive(isHuman, isAlive, moved, 8) == want
+		)
+	end
+	checkSurvive(true, true, 8, true)
+	checkSurvive(true, true, 7.9, false)
+	checkSurvive(false, true, 50, false)
+	checkSurvive(true, false, 50, false)
+
+	local endValues = { roundCoins = 10, humanWinCoins = 20, zombieWinCoins = 10 }
+	local function checkPayout(
+		name: string,
+		endInput: RewardRules.EndInput,
+		wantRound: number,
+		wantWin: number
+	)
+		local payout = RewardRules.endOfRound(endInput, endValues)
+		check(`endOfRound {name}`, payout.round == wantRound and payout.win == wantWin)
+	end
+	checkPayout(
+		"sobreviviente, Humanos",
+		{ moved = true, isSurvivor = true, isZombie = false, winner = "Humanos" },
+		10,
+		20
+	)
+	checkPayout(
+		"sobreviviente quieto, Humanos",
+		{ moved = false, isSurvivor = true, isZombie = false, winner = "Humanos" },
+		0,
+		20
+	)
+	checkPayout(
+		"zombie, Humanos",
+		{ moved = true, isSurvivor = false, isZombie = true, winner = "Humanos" },
+		10,
+		0
+	)
+	checkPayout(
+		"zombie, Zombies",
+		{ moved = true, isSurvivor = false, isZombie = true, winner = "Zombies" },
+		10,
+		10
+	)
+	checkPayout(
+		"zombie quieto, Zombies",
+		{ moved = false, isSurvivor = false, isZombie = true, winner = "Zombies" },
+		0,
+		10
+	)
+	checkPayout(
+		"ni sobreviviente ni zombie, Humanos",
+		{ moved = true, isSurvivor = false, isZombie = false, winner = "Humanos" },
+		10,
+		0
+	)
+
+	local function checkBonus(earned: number, isMember: boolean, percent: number, want: number)
+		check(
+			`groupBonus {earned} {isMember} {percent}`,
+			RewardRules.groupBonus(earned, isMember, percent) == want
+		)
+	end
+	checkBonus(45, true, 10, 4)
+	checkBonus(45, false, 10, 0)
+	checkBonus(9, true, 10, 0)
+	checkBonus(0, true, 10, 0)
+	checkBonus(100, true, 0, 0)
+	checkBonus(100, true, 10, 10)
+
+	check("formatCoins 0", HudText.formatCoins(0) == "0")
+	check("formatCoins 999", HudText.formatCoins(999) == "999")
+	check("formatCoins 1000", HudText.formatCoins(1000) == "1.000")
+	check("formatCoins millones", HudText.formatCoins(1234567) == "1.234.567")
+	check("formatCoins decimales", HudText.formatCoins(12.9) == "12")
+	check("formatCoins negativo", HudText.formatCoins(-5) == "0")
+	check("formatCoins NaN", HudText.formatCoins(0 / 0) == "0")
+	check("coinGain 15", HudText.coinGain(15) == "+15")
+	check("coinGain 1000", HudText.coinGain(1000) == "+1.000")
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)

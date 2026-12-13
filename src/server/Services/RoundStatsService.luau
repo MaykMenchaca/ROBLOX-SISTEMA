@@ -1,7 +1,7 @@
 --!strict
 -- RoundStatsService: dueño de los contadores de la ronda y de los premios; nadie más
 -- los escribe; se borra todo en `reset()`.
--- Es un servicio "hoja": no usa otros servicios, los demás le avisan lo que pasó.
+-- Solo usa RewardService: le reenvía los avisos para pagar monedas; los demás le avisan lo que pasó.
 -- Todo se cuenta en el servidor; el cliente solo recibe la tabla de premios y la dibuja.
 
 local Players = game:GetService("Players")
@@ -14,6 +14,7 @@ local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local Net = require(script.Parent.Parent.Net)
+local RewardService = require(script.Parent.RewardService)
 
 type Counter = { rescues: number, conversions: number }
 
@@ -30,6 +31,7 @@ function RoundStatsService.reset()
 	active = false
 	counters = {}
 	convertedOrder = {}
+	RewardService.reset()
 end
 
 -- Empieza a contar desde cero para estos participantes.
@@ -39,12 +41,14 @@ function RoundStatsService.startRound(participants: { Player })
 		counters[player] = { rescues = 0, conversions = 0 }
 	end
 	active = true
+	RewardService.startRound(participants)
 end
 
 function RoundStatsService.recordRescue(rescuer: Player)
 	local counter = counters[rescuer]
 	if active and counter then
 		counter.rescues += 1
+		RewardService.onRescue(rescuer)
 	end
 end
 
@@ -57,10 +61,25 @@ function RoundStatsService.recordConversion(zombie: Player?, victim: Player)
 	local counter = if zombie then counters[zombie] else nil
 	if counter then
 		counter.conversions += 1
+		if zombie then
+			RewardService.onConversion(zombie)
+		end
 	end
 	if counters[victim] and not table.find(convertedOrder, victim) then
 		table.insert(convertedOrder, victim)
 	end
+end
+
+-- Un humano completó un cruce de la Estampida.
+function RoundStatsService.recordCross(player: Player)
+	if active and counters[player] then
+		RewardService.onCross(player)
+	end
+end
+
+-- El servidor teletransportó al jugador: se olvida su última posición.
+function RoundStatsService.forgetPosition(player: Player)
+	RewardService.forgetPosition(player)
 end
 
 -- Cierra la cuenta, calcula los premios, los envía a todos y los devuelve.
@@ -98,6 +117,12 @@ function RoundStatsService.finishRound(
 	}, Config.AWARDS_MIN_SCORE, Config.AWARDS_MAX_NAMES)
 
 	Net.fireAll(RemoteNames.ROUND_AWARDS, awards)
+
+	-- Un fallo al pagar no debe dejar la ronda sin premios.
+	local ok, err = pcall(RewardService.finishRound, winner, survivors)
+	if not ok then
+		warn("[RoundStats] monedas fallaron:", err)
+	end
 
 	if RunService:IsStudio() then
 		for _, card in awards.cards do

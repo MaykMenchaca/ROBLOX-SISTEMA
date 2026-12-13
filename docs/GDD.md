@@ -206,6 +206,14 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 - La recarga se reinicia al cambiar de bando.
 - El botón "cambiar" de habilidad es provisional hasta la subfase 4.6 (tienda).
 
+**Notas de las subfases 4.4/4.5 (propuesta, sin probar en Studio):**
+- Detección de quieto: `AFK_MIN_MOVE` = 8 studs, `AFK_MAX_STEP` = 60 studs y `REWARD_SAMPLE_INTERVAL` = 1 s.
+- Sobrevivir paga solo en Infección; en Estampida paga el cruce (`CROSS_COINS`), no la supervivencia.
+- Duración mínima para pagar ronda y victoria: `MIN_PAID_ROUND_TIME` = 45 s (rondas más cortas no pagan ronda ni victoria).
+- El bono de grupo se calcula al final de la ronda sobre lo ganado, sin contar la bienvenida, y está apagado con `GROUP_ID = 0`.
+- La bienvenida (`WELCOME_COINS`) no pide moverse.
+- Si los datos no cargaron, esas monedas se pierden (no se guardan).
+
 ## 11. Modo Estampida (entra al MVP: D-18; números *(propuesta)* hasta el playtest)
 **Mapa:** el mismo patio (un mapa menos que construir), con una zona segura en cada extremo (`ZonaA`, `ZonaB`) y la franja de juego en medio, sin callejones.
 

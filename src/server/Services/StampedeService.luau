@@ -66,6 +66,7 @@ end
 -- Lleva al zombie a la franja: un Spawn fuera de las zonas y lejos de los humanos.
 local function placeZombie(player: Player, humanPositions: { Vector3 })
 	MapService.teleportToMap(player, humanPositions, StampedeService.isInAnyZone)
+	RoundStatsService.forgetPosition(player) -- el teletransporte no es "moverse"
 end
 
 -- Saca de las zonas a los zombies, hacia la franja y sin cambiar su orientación.
@@ -176,6 +177,12 @@ local function resolveCross(targetName: StampedeRules.ZoneName, target: Stampede
 	local humanPositions = getHumanPositions()
 	for _, player in failed do
 		placeZombie(player, humanPositions)
+	end
+	-- Los humanos que sí llegaron cobran el cruce.
+	for _, player in InfectionService.getHumans() do
+		if arrived[player] then
+			RoundStatsService.recordCross(player)
+		end
 	end
 	home = targetName
 end

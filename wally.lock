@@ -5,7 +5,12 @@ registry = "test"
 [[package]]
 name = "el-zombie/el-zombie"
 version = "0.1.0"
-dependencies = [["Trove", "sleitnick/trove@1.8.0"]]
+dependencies = [["Trove", "sleitnick/trove@1.8.0"], ["ProfileStore", "lm-loleris/profilestore@1.0.3"]]
+
+[[package]]
+name = "lm-loleris/profilestore"
+version = "1.0.3"
+dependencies = []
 
 [[package]]
 name = "sleitnick/trove"
