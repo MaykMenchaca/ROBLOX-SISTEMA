@@ -37,6 +37,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Skins hechas con colores y piezas simples; los zombies conservan las manos verdes y el resplandor.
 
 ### Cambiado
+- El patio ahora es el doble de grande (260 x 230) y menos amontonado: pocas áreas grandes (salones, comedor, cancha, castillo y fuente) con plazas abiertas y caminos anchos, y el piso lleva color, juegos pintados, pistas y murales.
+- Lobby nuevo: plaza con letrero gigante "EL ZOMBIE", arco de arcoíris, tablero de "Siguiente ronda", puesto de tienda, mirador al patio, trampolines y mini obby.
 - El botón "cambiar" de habilidad desaparece: la habilidad se elige en la tienda (no se cambia durante la ronda).
 - En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.
 - Plan por fases v2 ajustado con la investigación: metas en números, herramientas y reglas de la Fase 1, tiempos de ronda, diseño técnico del agarre, monetización inicial y reglas de Roblox.
