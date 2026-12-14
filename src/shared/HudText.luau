@@ -54,6 +54,48 @@ function HudText.zoneLabel(target: string): string
 	return ""
 end
 
+-- Tarjeta de arriba (pantalla v2): título corto, texto grande (casi siempre el tiempo)
+-- y si se ven los conteos de humanos y zombies.
+function HudText.card(state: HudState): (string, string, boolean)
+	local phase = state.phase
+	local time = HudText.formatTime(state.timeLeft)
+	if phase == "Lobby" then
+		return "ESPERANDO JUGADORES", `{state.playerCount}/{state.minPlayers}`, false
+	elseif phase == "Intermission" then
+		if state.mode == "Stampede" then
+			return "MODO ESTAMPIDA", time, false
+		elseif state.mode == "Infection" then
+			return "MODO INFECCIÓN", time, false
+		end
+		return "SIGUIENTE RONDA", time, false
+	elseif phase == "HeadStart" then
+		if state.mode == "Stampede" then
+			return "EL SILBATO SUENA EN", time, true
+		end
+		return "LOS ZOMBIES SALEN EN", time, true
+	elseif phase == "Round" then
+		if state.mode == "Stampede" then
+			local zone = HudText.zoneLabel(state.crossTarget)
+			if zone == "" then
+				return "DESCANSO", time, true
+			end
+			return `CRUCE {state.crossNumber}/{state.maxCrosses} · ZONA {zone}`, time, true
+		end
+		return "¡SOBREVIVE!", time, true
+	elseif phase == "Results" then
+		if state.winner == "Zombies" then
+			return "FIN DE LA RONDA", "¡Ganan los zombies!", false
+		elseif state.winner == "Humanos" then
+			if state.mode == "Stampede" and state.humansLeft == 1 and state.lastSurvivor ~= "" then
+				return "FIN DE LA RONDA", `¡Gana {state.lastSurvivor}!`, false
+			end
+			return "FIN DE LA RONDA", "¡Ganan los humanos!", false
+		end
+		return "FIN DE LA RONDA", "", false
+	end
+	return "", "", false
+end
+
 -- Devuelve el texto que se muestra arriba de la pantalla según la fase.
 function HudText.build(state: HudState): string
 	local phase = state.phase
