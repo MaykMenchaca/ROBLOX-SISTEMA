@@ -38,6 +38,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Cambiado
 - Pantalla v2 con estilo de caricatura: tienda con pestañas y tarjetas grandes, monedas y fase arriba al centro, botón TIENDA que brilla si alcanza para algo, botón de habilidad redondo con anillo de recarga y avisos grandes en el centro.
+- El patio ahora es el doble de grande (260 x 230) y menos amontonado: pocas áreas grandes (salones, comedor, cancha, castillo y fuente) con plazas abiertas y caminos anchos, y el piso lleva color, juegos pintados, pistas y murales.
+- Lobby nuevo: plaza con letrero gigante "EL ZOMBIE", arco de arcoíris, tablero de "Siguiente ronda", puesto de tienda, mirador al patio, trampolines y mini obby.
 - El botón "cambiar" de habilidad desaparece: la habilidad se elige en la tienda (no se cambia durante la ronda).
 - En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.
 - Plan por fases v2 ajustado con la investigación: metas en números, herramientas y reglas de la Fase 1, tiempos de ronda, diseño técnico del agarre, monetización inicial y reglas de Roblox.
