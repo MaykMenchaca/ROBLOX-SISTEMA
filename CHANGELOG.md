@@ -37,6 +37,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Skins hechas con colores y piezas simples; los zombies conservan las manos verdes y el resplandor.
 
 ### Cambiado
+- Pantalla v2 con estilo de caricatura: tienda con pestañas y tarjetas grandes, monedas y fase arriba al centro, botón TIENDA que brilla si alcanza para algo, botón de habilidad redondo con anillo de recarga y avisos grandes en el centro.
 - El patio ahora es el doble de grande (260 x 230) y menos amontonado: pocas áreas grandes (salones, comedor, cancha, castillo y fuente) con plazas abiertas y caminos anchos, y el piso lleva color, juegos pintados, pistas y murales.
 - Lobby nuevo: plaza con letrero gigante "EL ZOMBIE", arco de arcoíris, tablero de "Siguiente ronda", puesto de tienda, mirador al patio, trampolines y mini obby.
 - El botón "cambiar" de habilidad desaparece: la habilidad se elige en la tienda (no se cambia durante la ronda).

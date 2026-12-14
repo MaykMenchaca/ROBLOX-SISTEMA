@@ -914,6 +914,63 @@ function SelfTests.run(): (number, number)
 		{ phase = "Results", winner = "Humanos", humansLeft = 3 },
 		"¡Ganan los humanos! Sobrevivientes: 3"
 	)
+	-- Tarjeta de arriba (pantalla v2): título, texto grande y si se ven los conteos.
+	local function checkCard(
+		name: string,
+		over: { [string]: any },
+		title: string,
+		main: string,
+		counts: boolean
+	)
+		local state: { [string]: any } = {
+			phase = "Round",
+			timeLeft = 0,
+			playerCount = 3,
+			minPlayers = 2,
+			humansLeft = 3,
+			winner = "",
+			lastSurvivor = "",
+			mode = "Stampede",
+			crossNumber = 0,
+			maxCrosses = 8,
+			crossTarget = "",
+		}
+		for key, value in over do
+			state[key] = value
+		end
+		local gotTitle, gotMain, gotCounts = HudText.card((state :: any) :: HudText.HudState)
+		check(`card {name}`, gotTitle == title and gotMain == main and gotCounts == counts)
+	end
+	checkCard("lobby", { phase = "Lobby", playerCount = 1 }, "ESPERANDO JUGADORES", "1/2", false)
+	checkCard(
+		"intermedio Infección",
+		{ phase = "Intermission", timeLeft = 10, mode = "Infection" },
+		"MODO INFECCIÓN",
+		"0:10",
+		false
+	)
+	checkCard(
+		"cruce",
+		{ crossNumber = 2, crossTarget = "ZonaB", timeLeft = 11 },
+		"CRUCE 2/8 → NARANJA",
+		"0:11",
+		true
+	)
+	checkCard("descanso", { timeLeft = 5 }, "DESCANSO", "0:05", true)
+	checkCard(
+		"ronda Infección",
+		{ timeLeft = 100, mode = "Infection" },
+		"¡SOBREVIVE!",
+		"1:40",
+		true
+	)
+	checkCard(
+		"último en pie",
+		{ phase = "Results", winner = "Humanos", humansLeft = 1, lastSurvivor = "Ana" },
+		"FIN DE LA RONDA",
+		"¡Gana Ana!",
+		false
+	)
 	check("zoneLabel ZonaA", HudText.zoneLabel("ZonaA") == "AZUL")
 	check("zoneLabel ZonaB", HudText.zoneLabel("ZonaB") == "NARANJA")
 	check("zoneLabel vacío", HudText.zoneLabel("") == "")

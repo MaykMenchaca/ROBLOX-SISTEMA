@@ -12,6 +12,8 @@ local Config = require(Shared:WaitForChild("Config"))
 local GrabFxRules = require(Shared:WaitForChild("GrabFxRules"))
 local GrabRules = require(Shared:WaitForChild("GrabRules"))
 
+local UiTheme = require(script.Parent.UiTheme)
+
 -- Colores y tiempos de la barra.
 local BACKGROUND_COLOR = Color3.fromRGB(30, 30, 30)
 local FILL_COLOR = Color3.fromRGB(235, 70, 70)
@@ -56,6 +58,7 @@ function ConversionBar.new(parent: Instance, style: Style): Bar
 	root.BackgroundColor3 = BACKGROUND_COLOR
 	root.BorderSizePixel = 0
 	addCorner(root)
+	UiTheme.stroke(root, UiTheme.Colors.Outline, 2)
 
 	-- Relleno rojo que crece de 0 a 1 mientras dura el agarre.
 	local fill = Instance.new("Frame")
@@ -64,6 +67,7 @@ function ConversionBar.new(parent: Instance, style: Style): Bar
 	fill.BackgroundColor3 = FILL_COLOR
 	fill.BorderSizePixel = 0
 	addCorner(fill)
+	UiTheme.gradient(fill, Color3.new(1, 1, 1), Color3.fromRGB(190, 150, 150))
 	fill.Parent = root
 
 	root.Parent = parent

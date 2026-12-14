@@ -1,12 +1,13 @@
 --!strict
--- Habilidades (lado del cliente): botón para usar la habilidad equipada.
--- El cliente solo PIDE (RequestSkill, sin argumentos)
--- y MUESTRA lo que dicen los atributos del servidor. Si se puede usar, la recarga y
--- los efectos los decide el servidor.
+-- Habilidades (lado del cliente): botón redondo para usar la habilidad equipada.
+-- El cliente solo PIDE (RequestSkill, sin argumentos) y MUESTRA lo que dicen los
+-- atributos del servidor. Si se puede usar, la recarga y los efectos los decide el servidor.
+-- Sin trabajo por cuadro: se redibuja al cambiar un atributo y el anillo de recarga
+-- se llena con un tween.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
@@ -16,30 +17,74 @@ local SkillRules = require(Shared:WaitForChild("SkillRules"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
+local UiIcons = require(script.Parent.Parent.UiIcons)
+local UiTheme = require(script.Parent.Parent.UiTheme)
 
 type TroveObject = typeof(Trove.new())
+
+local Colors = UiTheme.Colors
 
 -- Constantes del botón de habilidad.
 local ACTION_NAME = "Skill"
 local KEY_HINT = "Q"
-local BUTTON_SCREEN_FRACTION = 0.23 -- lado del botón = fracción del alto de la pantalla
-local HUMAN_COLOR = Color3.fromRGB(60, 160, 255)
-local ZOMBIE_COLOR = Color3.fromRGB(70, 200, 90)
-local DISABLED_COLOR = Color3.fromRGB(120, 120, 120)
+local FACE_SIZE = 0.82 -- la cara ocupa esto del botón; el resto es el anillo
+-- Botón de salto de Roblox (mismas cuentas que los controles táctiles), en píxeles.
+local SMALL_SCREEN = 500 -- lado corto hasta el que la pantalla cuenta como "chica"
+local JUMP_SMALL = 70
+local JUMP_LARGE = 120
+local BUTTON_SMALL = 84 -- lado del botón de habilidad en pantalla chica
+local BUTTON_LARGE = 124
+local GAP = 10 -- espacio entre el botón de habilidad y el de salto
+local EDGE = 4 -- margen mínimo con el borde de abajo (píxeles)
+-- ¡RESCATAR! (RescueController) termina en este alto de la pantalla (fracción, su Position.Y).
+local RESCUE_BOTTOM = 0.6
+-- Transparencias del anillo: 0 = se ve, 1 = no se ve (corte en la mitad del degradado).
+local RIGHT_HALF = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0),
+	NumberSequenceKeypoint.new(0.499, 0),
+	NumberSequenceKeypoint.new(0.5, 1),
+	NumberSequenceKeypoint.new(1, 1),
+})
+local LEFT_HALF = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.499, 1),
+	NumberSequenceKeypoint.new(0.5, 0),
+	NumberSequenceKeypoint.new(1, 0),
+})
+
+type ButtonRefs = {
+	root: TextButton,
+	face: Frame,
+	iconSlot: Frame,
+	name: TextLabel,
+	shade: Frame,
+	countdown: TextLabel,
+	ringRight: UIGradient,
+	ringLeft: UIGradient,
+	ringFills: { Frame },
+	bounce: UIScale,
+}
 
 local SkillController = {}
 
 local hud: ScreenGui? = nil
-local skillButton: TextButton? = nil
+local button: ButtonRefs? = nil
 -- Los remotes llegan después (los crea el servidor); mientras sean nil, se ignoran los toques.
 local skillRemote: RemoteEvent? = nil
 -- Trove de lo que existe solo mientras el botón se ve; nil = está oculto.
 local visibleTrove: TroveObject? = nil
+local drawnSkill: string? = nil -- habilidad cuyo ícono está dibujado
+local progress = Instance.new("NumberValue") -- 0 = recién usada, 1 = lista
+local chargingUntil: number? = nil -- SkillReadyAt del tween en marcha
 
--- Tu bando, solo si ahora toca mostrar el botón (ventaja o ronda); si no, nil.
+-- Tu bando, solo si ahora toca mostrar el botón (ventaja o ronda, y no atrapado); si no, nil.
 local function getVisibleSide(): SkillRules.Side?
 	local phase = ReplicatedStorage:GetAttribute(Attributes.PHASE)
 	if phase ~= "HeadStart" and phase ~= "Round" then
+		return nil
+	end
+	-- Atrapado no puede usarla y ahí va el botón ¡FORCEJEAR!: se esconde.
+	if Players.LocalPlayer:GetAttribute(Attributes.STATE) == "Atrapado" then
 		return nil
 	end
 	local rol = Players.LocalPlayer:GetAttribute(Attributes.ROL)
@@ -76,23 +121,161 @@ local function sendSkill()
 	end
 end
 
+-- Anillo: dos mitades recortadas; cada degradado gira 0..180 grados (de arriba, en el sentido del reloj).
+local function applyProgress(refs: ButtonRefs, value: number)
+	refs.ringRight.Rotation = math.clamp(value, 0, 0.5) * 360
+	refs.ringLeft.Rotation = math.clamp(value - 0.5, 0, 0.5) * 360
+	local readyAt = chargingUntil
+	if readyAt and value < 1 then
+		local left = math.max(1, math.ceil(readyAt - workspace:GetServerTimeNow()))
+		local text = tostring(left)
+		if refs.countdown.Text ~= text then
+			refs.countdown.Text = text
+		end
+	end
+end
+
+local function setRingColor(refs: ButtonRefs, color: Color3)
+	for _, fill in refs.ringFills do
+		if fill.BackgroundColor3 ~= color then
+			fill.BackgroundColor3 = color
+		end
+	end
+end
+
+-- Lanza (o retoma) el llenado del anillo hasta `readyAt`.
+local function startCharging(refs: ButtonRefs, readyAt: number, cooldown: number)
+	chargingUntil = readyAt
+	local remaining = readyAt - workspace:GetServerTimeNow()
+	local start = math.clamp(1 - remaining / math.max(cooldown, 0.01), 0, 1)
+	progress.Value = start
+	applyProgress(refs, start)
+	refs.shade.Visible = true
+	refs.countdown.Visible = true
+	setRingColor(refs, Colors.Turquoise)
+	local tween = UiTheme.play(
+		progress,
+		TweenInfo.new(math.max(remaining, 0), Enum.EasingStyle.Linear),
+		{ Value = 1 }
+	)
+	tween.Completed:Once(function(state: Enum.PlaybackState)
+		if state ~= Enum.PlaybackState.Completed or chargingUntil ~= readyAt then
+			return
+		end
+		chargingUntil = nil
+		refs.shade.Visible = false
+		refs.countdown.Visible = false
+		setRingColor(refs, Colors.Yellow)
+		UiTheme.bounce(refs.bounce, 1.15) -- ¡lista otra vez!
+	end)
+end
+
+local function stopCharging(refs: ButtonRefs)
+	if chargingUntil == nil and not refs.shade.Visible then
+		return
+	end
+	chargingUntil = nil
+	UiTheme.play(progress, TweenInfo.new(0), { Value = 1 })
+	applyProgress(refs, 1)
+	refs.shade.Visible = false
+	refs.countdown.Visible = false
+	setRingColor(refs, Colors.Yellow)
+end
+
+-- Cambia ícono y nombre si cambió la habilidad equipada.
+local function drawSkill(refs: ButtonRefs, id: string)
+	if drawnSkill == id then
+		return
+	end
+	drawnSkill = id
+	for _, child in refs.iconSlot:GetChildren() do
+		child:Destroy()
+	end
+	UiIcons.skill(id).Parent = refs.iconSlot
+	refs.name.Text = Config.SKILLS[id].label
+end
+
+local function draw(refs: ButtonRefs, side: SkillRules.Side)
+	local id = getEquipped(side)
+	drawSkill(refs, id)
+
+	local sideColor = if side == "Humano" then Colors.Human else Colors.Zombie
+	local usable = SkillRules.canUse(
+		ReplicatedStorage:GetAttribute(Attributes.PHASE) :: string?,
+		side,
+		Players.LocalPlayer:GetAttribute(Attributes.STATE) :: string?
+	) == "Ok"
+	local color = if usable then sideColor else Colors.Gray
+	if refs.face.BackgroundColor3 ~= color then
+		refs.face.BackgroundColor3 = color
+	end
+
+	local readyAt = getReadyAt()
+	if readyAt and not SkillRules.isReady(readyAt, workspace:GetServerTimeNow()) then
+		if chargingUntil ~= readyAt then
+			startCharging(refs, readyAt, Config.SKILLS[id].cooldown)
+		end
+	else
+		stopCharging(refs)
+	end
+end
+
+-- Rectángulo del botón de salto de Roblox en píxeles de `screenGui`. Usa el botón real
+-- (PlayerGui.TouchGui.TouchControlFrame.JumpButton) y, si no existe, las cuentas de Roblox.
+local function jumpRect(screenGui: ScreenGui): (Vector2, Vector2)
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local touchGui = playerGui and playerGui:FindFirstChild("TouchGui")
+	local frame = touchGui and touchGui:FindFirstChild("TouchControlFrame")
+	local jump = frame and frame:FindFirstChild("JumpButton")
+	if jump and jump:IsA("GuiObject") and jump.AbsoluteSize.X > 0 then
+		return jump.AbsolutePosition - screenGui.AbsolutePosition, jump.AbsoluteSize
+	end
+	local screen = screenGui.AbsoluteSize
+	local small = math.min(screen.X, screen.Y) <= SMALL_SCREEN
+	local size = if small then JUMP_SMALL else JUMP_LARGE
+	local left = screen.X - (size * 1.5 - 10)
+	local top = screen.Y - (if small then size + 20 else size * 1.75)
+	return Vector2.new(left, top), Vector2.new(size, size)
+end
+
+-- Coloca el botón a la izquierda del salto (sin taparlo) y siempre por debajo de
+-- ¡RESCATAR!, que va justo encima del salto: así nunca se rozan.
+local function place(root: TextButton, screenGui: ScreenGui)
+	local screen = screenGui.AbsoluteSize
+	if screen.Y <= 0 then
+		return
+	end
+	local jumpPos, jumpSize = jumpRect(screenGui)
+	local small = math.min(screen.X, screen.Y) <= SMALL_SCREEN
+	local side = if small then BUTTON_SMALL else BUTTON_LARGE
+	local bottom = jumpPos.Y + jumpSize.Y * 0.5
+	local top = math.max(bottom - side, screen.Y * RESCUE_BOTTOM + GAP)
+	side = math.max(math.min(side, screen.Y - EDGE - top), JUMP_SMALL * 0.8)
+	root.Size = UDim2.fromOffset(side, side)
+	root.Position = UDim2.fromOffset(jumpPos.X - GAP, top + side)
+end
+
 local function show()
 	local trove = Trove.new()
 	visibleTrove = trove
 
 	-- Botón y teclas (Q y R1 del mando) piden la habilidad mientras se ve.
-	local button = skillButton
-	if button then
+	local refs = button
+	if refs then
 		ActionButton.bind(
 			trove,
-			button,
+			refs.root,
 			ACTION_NAME,
 			{ Enum.KeyCode.Q, Enum.KeyCode.ButtonR1 },
 			sendSkill
 		)
+		UiTheme.pop(refs.bounce, 0.5)
 	end
 
 	local gui = hud
+	if refs and gui then
+		place(refs.root, gui) -- el botón de salto ya pudo aparecer o moverse
+	end
 	if gui then
 		gui.Enabled = true
 		trove:Add(function()
@@ -109,37 +292,6 @@ local function hide()
 	end
 end
 
--- Pone el texto y el color del botón. Solo escribe lo que cambió.
-local function draw(button: TextButton, side: SkillRules.Side)
-	local player = Players.LocalPlayer
-	local readyAt = getReadyAt()
-	local now = workspace:GetServerTimeNow()
-
-	local text = Config.SKILLS[getEquipped(side)].label
-	local color = if side == "Humano" then HUMAN_COLOR else ZOMBIE_COLOR
-
-	if readyAt and not SkillRules.isReady(readyAt, now) then
-		text = `{text}\n{math.ceil(readyAt - now)}`
-		color = DISABLED_COLOR
-	else
-		local result = SkillRules.canUse(
-			ReplicatedStorage:GetAttribute(Attributes.PHASE) :: string?,
-			side,
-			player:GetAttribute(Attributes.STATE) :: string?
-		)
-		if result ~= "Ok" then
-			color = DISABLED_COLOR
-		end
-	end
-
-	if button.Text ~= text then
-		button.Text = text
-	end
-	if button.BackgroundColor3 ~= color then
-		button.BackgroundColor3 = color
-	end
-end
-
 local function refresh()
 	local side = getVisibleSide()
 	if not side then
@@ -149,33 +301,163 @@ local function refresh()
 	if not visibleTrove then
 		show()
 	end
-	local button = skillButton
-	if button then
-		draw(button, side)
+	local refs = button
+	if refs then
+		draw(refs, side)
 	end
+end
+
+local function circle(parent: Instance, name: string, color: Color3, size: number): Frame
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.fromScale(0.5, 0.5)
+	frame.Size = UDim2.fromScale(size, size)
+	frame.BackgroundColor3 = color
+	frame.BorderSizePixel = 0
+	UiTheme.corner(frame, UiTheme.Radius.Round)
+	frame.Parent = parent
+	return frame
+end
+
+-- Media vuelta del anillo: un recorte de medio botón con el círculo entero dentro.
+local function ringHalf(root: TextButton, name: string, right: boolean): (Frame, UIGradient)
+	local clip = Instance.new("Frame")
+	clip.Name = name
+	clip.Position = UDim2.fromScale(if right then 0.5 else 0, 0)
+	clip.Size = UDim2.fromScale(0.5, 1)
+	clip.BackgroundTransparency = 1
+	clip.ClipsDescendants = true
+	clip.ZIndex = 2
+	clip.Parent = root
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Position = UDim2.fromScale(if right then -1 else 0, 0)
+	fill.Size = UDim2.fromScale(2, 1)
+	fill.BackgroundColor3 = Colors.Yellow
+	fill.BorderSizePixel = 0
+	UiTheme.corner(fill, UiTheme.Radius.Round)
+	fill.Parent = clip
+	local gradient = Instance.new("UIGradient")
+	gradient.Transparency = if right then RIGHT_HALF else LEFT_HALF
+	gradient.Parent = fill
+	return fill, gradient
+end
+
+local function createButton(parent: ScreenGui): ButtonRefs
+	local root = Instance.new("TextButton")
+	root.Name = "SkillButton"
+	root.AnchorPoint = Vector2.new(1, 1)
+	root.AutoButtonColor = false
+	root.BackgroundTransparency = 1
+	root.Text = ""
+
+	local bounce = Instance.new("UIScale")
+	bounce.Name = "BounceScale" -- ActionButton.bind lo usa para el rebote al pulsar
+	bounce.Parent = root
+
+	local shadow = circle(root, "Shadow", Colors.Shadow, 1)
+	shadow.Position = UDim2.new(0.5, 0, 0.5, UiTheme.SHADOW_OFFSET)
+	shadow.BackgroundTransparency = UiTheme.SHADOW_TRANSPARENCY
+	shadow.ZIndex = 0
+	local track = circle(root, "RingTrack", Colors.Outline, 1)
+	track.BackgroundTransparency = 0.25
+	track.ZIndex = 1
+	UiTheme.stroke(track, Colors.Outline, 2)
+	local rightFill, ringRight = ringHalf(root, "RingRight", true)
+	local leftFill, ringLeft = ringHalf(root, "RingLeft", false)
+
+	local face = circle(root, "Face", Colors.Gray, FACE_SIZE)
+	face.ZIndex = 3
+	UiTheme.stroke(face, Colors.Outline, UiTheme.STROKE)
+	UiTheme.shade(face)
+	local shine = circle(face, "Shine", Colors.White, 0.7)
+	shine.Position = UDim2.fromScale(0.5, 0.3)
+	shine.Size = UDim2.fromScale(0.7, 0.4)
+	shine.BackgroundTransparency = 0.82
+
+	local iconSlot = Instance.new("Frame")
+	iconSlot.Name = "IconSlot"
+	iconSlot.AnchorPoint = Vector2.new(0.5, 0.5)
+	iconSlot.Position = UDim2.fromScale(0.5, 0.4)
+	iconSlot.Size = UDim2.fromScale(0.52, 0.52)
+	iconSlot.BackgroundTransparency = 1
+	iconSlot.Parent = face
+
+	local name = UiTheme.label("SkillName", "", Colors.White, 22)
+	name.AnchorPoint = Vector2.new(0.5, 0)
+	name.Position = UDim2.fromScale(0.5, 0.66)
+	name.Size = UDim2.fromScale(0.74, 0.2)
+	UiTheme.textOutline(name, Colors.Outline, 2)
+	name.Parent = face
+
+	-- Sombra oscura y número grande mientras recarga.
+	local shade = circle(face, "Shade", Color3.new(0, 0, 0), 1)
+	shade.BackgroundTransparency = 0.45
+	shade.ZIndex = 2
+	shade.Visible = false
+	local countdown = UiTheme.label("Countdown", "", Colors.White, 48)
+	countdown.AnchorPoint = Vector2.new(0.5, 0.5)
+	countdown.Position = UDim2.fromScale(0.5, 0.5)
+	countdown.Size = UDim2.fromScale(0.6, 0.5)
+	countdown.ZIndex = 3
+	countdown.Visible = false
+	UiTheme.textOutline(countdown, Colors.Outline, 3)
+	countdown.Parent = face
+
+	-- Tecla Q en una pastilla (solo con teclado).
+	local key = Instance.new("Frame")
+	key.Name = "KeyHint"
+	key.AnchorPoint = Vector2.new(0.5, 0.5)
+	key.Position = UDim2.fromScale(0.14, 0.14)
+	key.Size = UDim2.fromScale(0.3, 0.3)
+	key.BackgroundColor3 = Colors.White
+	key.BorderSizePixel = 0
+	key.ZIndex = 4
+	key.Visible = UserInputService.KeyboardEnabled
+	UiTheme.corner(key, UiTheme.Radius.Small)
+	UiTheme.stroke(key, Colors.Outline, 2)
+	key.Parent = root
+	local keyText = UiTheme.label("Text", KEY_HINT, Colors.DarkText, 22)
+	keyText.Size = UDim2.fromScale(1, 1)
+	keyText.Parent = key
+
+	root.Parent = parent
+	return {
+		root = root,
+		face = face,
+		iconSlot = iconSlot,
+		name = name,
+		shade = shade,
+		countdown = countdown,
+		ringRight = ringRight,
+		ringLeft = ringLeft,
+		ringFills = { rightFill, leftFill },
+		bounce = bounce,
+	}
 end
 
 function SkillController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "SkillHud"
-	screenGui.ResetOnSpawn = false
+	local screenGui = UiTheme.screenGui("SkillHud", 3)
 	screenGui.Enabled = false
-
-	-- Justo encima de ¡RESCATAR!. El texto y el color los pone `draw`.
-	local button = ActionButton.create(screenGui, {
-		name = "SkillButton",
-		title = "",
-		color = DISABLED_COLOR,
-		position = UDim2.fromScale(0.95, 0.34),
-		sizeFraction = BUTTON_SCREEN_FRACTION,
-		keyHint = KEY_HINT,
-	})
-
+	local refs = createButton(screenGui)
+	-- Se recoloca si cambia el tamaño de la pantalla (girar el teléfono).
+	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		place(refs.root, screenGui)
+	end)
 	screenGui.Parent = playerGui
+	place(refs.root, screenGui)
+
+	progress.Value = 1
+	applyProgress(refs, 1)
+	progress.Changed:Connect(function(value: number)
+		applyProgress(refs, value)
+	end)
+
 	hud = screenGui
-	skillButton = button
+	button = refs
 end
 
 -- Espera un RemoteEvent del servidor; devuelve nil (y avisa) si es otra cosa.
@@ -194,8 +476,21 @@ function SkillController.Start()
 		skillRemote = waitForRemote(RemoteNames.REQUEST_SKILL)
 	end)
 
-	-- Cada cuadro actualiza la visibilidad, la cuenta atrás y el color (no decide nada).
-	RunService.Heartbeat:Connect(refresh)
+	-- Se redibuja solo cuando cambia algo que decide el servidor.
+	local player = Players.LocalPlayer
+	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(refresh)
+	for _, name in
+		{
+			Attributes.ROL,
+			Attributes.STATE,
+			Attributes.HUMAN_SKILL,
+			Attributes.ZOMBIE_SKILL,
+			Attributes.SKILL_READY_AT,
+		}
+	do
+		player:GetAttributeChangedSignal(name):Connect(refresh)
+	end
+	refresh()
 end
 
 return SkillController

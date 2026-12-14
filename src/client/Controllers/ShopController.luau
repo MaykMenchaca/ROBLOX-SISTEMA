@@ -1,11 +1,10 @@
 --!strict
--- Tienda (lado del cliente): botón TIENDA, tarjetas y confirmación de compra.
+-- Tienda (lado del cliente): botón TIENDA, pestañas, tarjetas y confirmación de compra.
 -- Solo pide (id) y muestra; no decide nada: el precio, el saldo y si se puede
 -- comprar o equipar los decide el servidor (ShopService).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
@@ -15,13 +14,11 @@ local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local ShopRules = require(Shared:WaitForChild("ShopRules"))
 
 local ShopPanel = require(script.Parent.Parent.ShopPanel)
+local UiTheme = require(script.Parent.Parent.UiTheme)
 
-local WHITE = Color3.new(1, 1, 1)
-local RED = Color3.fromRGB(255, 90, 90)
-local GREEN = Color3.fromRGB(110, 230, 130)
-local GOLD = Color3.fromRGB(255, 205, 60)
+local Colors = UiTheme.Colors
 local STATUS_SECONDS = 3 -- cuánto se ve el aviso de abajo (segundos)
-local POP_TWEEN = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local BUY_TIMEOUT = 3 -- si en este tiempo no llega la compra, se avisa (segundos)
 
 local ShopController = {}
 
@@ -29,27 +26,18 @@ local refs: ShopPanel.Refs? = nil
 local buyRemote: RemoteEvent? = nil
 local equipRemote: RemoteEvent? = nil
 local pendingId: string? = nil -- artículo que espera confirmación
+local buyingId: string? = nil -- compra enviada que espera respuesta del servidor
 local statusToken = 0 -- para que un aviso viejo no borre uno nuevo
-local panelTween: Tween? = nil
-local confirmTween: Tween? = nil
+local currentTab: ShopPanel.Tab = "Skill"
+local hiddenByAwards = false -- true mientras se ve el panel de premios
 
--- Abre una ventana con una animación corta (cancela la anterior si seguía).
-local function popOpen(frame: Frame, startSize: UDim2, endSize: UDim2, previous: Tween?): Tween
-	if previous then
-		previous:Cancel()
-	end
-	frame.Size = startSize
-	frame.Visible = true
-	local tween = TweenService:Create(frame, POP_TWEEN, { Size = endSize })
-	tween:Play()
-	return tween
-end
-
-local function setStatus(r: ShopPanel.Refs, text: string)
+-- Aviso de abajo. Con `sticky` no se borra solo (lo reemplaza el siguiente aviso).
+local function setStatus(r: ShopPanel.Refs, text: string, color: Color3?, sticky: boolean?)
 	statusToken += 1
 	local token = statusToken
 	r.status.Text = text
-	if text ~= "" then
+	r.status.TextColor3 = color or Colors.White
+	if text ~= "" and not sticky then
 		task.delay(STATUS_SECONDS, function()
 			if statusToken == token then
 				r.status.Text = ""
@@ -60,20 +48,12 @@ end
 
 local function closeConfirm(r: ShopPanel.Refs)
 	pendingId = nil
-	if confirmTween then
-		confirmTween:Cancel()
-		confirmTween = nil
-	end
 	r.confirm.Visible = false
 	r.blocker.Visible = false
 end
 
 local function closePanel(r: ShopPanel.Refs)
 	closeConfirm(r)
-	if panelTween then
-		panelTween:Cancel()
-		panelTween = nil
-	end
 	r.panel.Visible = false
 end
 
@@ -98,31 +78,48 @@ local function getCoins(): number?
 	return nil
 end
 
--- Pone texto y color del botón de una tarjeta según su estado.
-local function drawCard(card: ShopPanel.Card, item: ShopRules.ItemInfo, state: ShopRules.CardState)
-	local text: string
-	local color = WHITE
-	if state == "Buy" then
-		text = HudText.formatCoins(item.price)
-	elseif state == "CantAfford" then
-		text = HudText.formatCoins(item.price)
-		color = RED
-	elseif state == "Equip" then
-		text = "EQUIPAR"
-		color = GREEN
-	elseif state == "Equipped" then
-		text = "EQUIPADA"
-		color = GOLD
-	else
-		text = "QUITAR"
-		color = GOLD
+local function getOwned(): { [string]: true }
+	return ShopRules.decodeOwned(Players.LocalPlayer:GetAttribute(Attributes.OWNED))
+end
+
+local function stateOf(
+	id: string,
+	item: ShopRules.ItemInfo,
+	owned: { [string]: true },
+	coins: number?
+)
+	return ShopRules.cardState(
+		item,
+		ShopRules.isOwned(item, owned[id] == true),
+		isEquipped(id, item),
+		coins
+	)
+end
+
+-- ¿Alcanza para algo que todavía no tienes? (enciende el brillo del botón).
+local function canAffordSomethingNew(owned: { [string]: true }, coins: number): boolean
+	for id, item in Config.SHOP_ITEMS do
+		if not ShopRules.isOwned(item, owned[id] == true) and coins >= item.price then
+			return true
+		end
 	end
-	if card.action.Text ~= text then
-		card.action.Text = text
+	return false
+end
+
+-- Revisa si la compra que esperábamos ya llegó (el servidor actualizó Owned).
+local function checkBuying(r: ShopPanel.Refs, owned: { [string]: true })
+	local id = buyingId
+	if not id or not owned[id] then
+		return
 	end
-	card.action.TextColor3 = color
-	card.stroke.Enabled = state == "Equipped" or state == "Unequip"
-	card.button.BackgroundTransparency = if state == "CantAfford" then 0.35 else 0
+	buyingId = nil
+	local item = Config.SHOP_ITEMS[id]
+	local name = if item then item.label else id
+	setStatus(r, `¡Compraste {name}!`, Colors.Green)
+	local card = r.cards[id]
+	if card then
+		UiTheme.bounce(card.scale, 1.12)
+	end
 end
 
 local function refresh()
@@ -133,35 +130,41 @@ local function refresh()
 	local coins = getCoins()
 	local phase = ReplicatedStorage:GetAttribute(Attributes.PHASE)
 	local open = ShopRules.isShopOpen(phase) and coins ~= nil
-	r.openButton.Visible = open
+	local owned = getOwned()
+	r.openButton.Visible = open and not r.panel.Visible and not hiddenByAwards
+	ShopPanel.setGlow(r, open and coins ~= nil and canAffordSomethingNew(owned, coins))
 	if not open then
+		buyingId = nil
 		if r.panel.Visible then
 			closePanel(r)
 		end
 		return
 	end
+	checkBuying(r, owned)
 	if not r.panel.Visible then
 		return
 	end
 
 	r.coins.Text = HudText.formatCoins(coins or 0)
-	local owned = ShopRules.decodeOwned(Players.LocalPlayer:GetAttribute(Attributes.OWNED))
 	for id, card in r.cards do
 		local item = Config.SHOP_ITEMS[id]
 		if item then
-			local state = ShopRules.cardState(
-				item,
-				ShopRules.isOwned(item, owned[id] == true),
-				isEquipped(id, item),
-				coins
-			)
-			drawCard(card, item, state)
+			local missing = math.max(0, item.price - (coins or 0))
+			ShopPanel.drawCard(card, stateOf(id, item, owned, coins), missing)
 		end
 	end
 end
 
+local function selectTab(r: ShopPanel.Refs, tab: ShopPanel.Tab)
+	currentTab = tab
+	ShopPanel.setTab(r, tab)
+end
+
 local function openPanel(r: ShopPanel.Refs)
-	panelTween = popOpen(r.panel, ShopPanel.PANEL_START_SIZE, ShopPanel.PANEL_OPEN_SIZE, panelTween)
+	r.panel.Visible = true
+	r.openButton.Visible = false
+	UiTheme.pop(r.panelScale, 0.85)
+	selectTab(r, currentTab)
 	setStatus(r, "")
 	refresh()
 end
@@ -173,26 +176,20 @@ local function onCardTapped(r: ShopPanel.Refs, id: string)
 		return
 	end
 	local coins = getCoins()
-	local owned = ShopRules.decodeOwned(Players.LocalPlayer:GetAttribute(Attributes.OWNED))
-	local state = ShopRules.cardState(
-		item,
-		ShopRules.isOwned(item, owned[id] == true),
-		isEquipped(id, item),
-		coins
-	)
+	local state = stateOf(id, item, getOwned(), coins)
 	if state == "Buy" then
+		if buyingId then
+			setStatus(r, "Espera, ya estás comprando…", Colors.Yellow)
+			return
+		end
 		pendingId = id
-		r.confirmText.Text = `¿Comprar {item.label} por {HudText.formatCoins(item.price)} monedas?`
+		ShopPanel.showConfirm(r, id, item)
 		r.blocker.Visible = true
-		confirmTween = popOpen(
-			r.confirm,
-			ShopPanel.CONFIRM_START_SIZE,
-			ShopPanel.CONFIRM_OPEN_SIZE,
-			confirmTween
-		)
+		r.confirm.Visible = true
+		UiTheme.pop(r.confirmScale, 0.7)
 	elseif state == "CantAfford" then
 		local missing = item.price - (coins or 0)
-		setStatus(r, `Te faltan {HudText.formatCoins(missing)} monedas`)
+		setStatus(r, `Te faltan {HudText.formatCoins(missing)} monedas`, Colors.Red)
 	elseif state == "Equip" or state == "Unequip" then
 		local remote = equipRemote
 		if remote then
@@ -201,11 +198,39 @@ local function onCardTapped(r: ShopPanel.Refs, id: string)
 	end
 end
 
+-- Envía la compra y muestra "Comprando…" hasta que llegue o pasen BUY_TIMEOUT segundos.
+local function sendBuy(r: ShopPanel.Refs, id: string)
+	local remote = buyRemote
+	if not remote then
+		setStatus(r, "La tienda aún no está lista. Intenta otra vez.", Colors.Red)
+		return
+	end
+	buyingId = id
+	setStatus(r, "Comprando…", Colors.Yellow, true)
+	remote:FireServer(id)
+	local token = statusToken
+	task.delay(BUY_TIMEOUT, function()
+		if buyingId == id then
+			buyingId = nil
+			if statusToken == token then
+				setStatus(r, "No se pudo comprar. Intenta otra vez.", Colors.Red)
+			end
+		end
+	end)
+end
+
+-- Esconde el botón TIENDA mientras se ven los premios (lo llama AwardsController).
+function ShopController.setHiddenByAwards(hidden: boolean)
+	hiddenByAwards = hidden
+	refresh()
+end
+
 function ShopController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local r = ShopPanel.create(playerGui, Config.SHOP_ORDER, Config.SHOP_ITEMS)
 	r.openButton.Visible = false
 	refs = r
+	selectTab(r, currentTab)
 
 	r.openButton.Activated:Connect(function()
 		if r.panel.Visible then
@@ -213,10 +238,17 @@ function ShopController.Init()
 		else
 			openPanel(r)
 		end
+		refresh()
 	end)
 	r.close.Activated:Connect(function()
 		closePanel(r)
+		refresh()
 	end)
+	for tab, button in r.tabs do
+		button.root.Activated:Connect(function()
+			selectTab(r, tab)
+		end)
+	end
 	r.blocker.Activated:Connect(function()
 		closeConfirm(r)
 	end)
@@ -225,14 +257,13 @@ function ShopController.Init()
 	end)
 	r.confirmBuy.Activated:Connect(function()
 		local id = pendingId
-		local remote = buyRemote
 		closeConfirm(r)
-		if id and remote then
-			remote:FireServer(id)
+		if id then
+			sendBuy(r, id)
 		end
 	end)
 	for id, card in r.cards do
-		card.button.Activated:Connect(function()
+		card.root.Activated:Connect(function()
 			onCardTapped(r, id)
 		end)
 	end

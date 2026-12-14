@@ -1,6 +1,7 @@
 --!strict
 -- Contador de monedas: solo muestra; no manda nada al servidor.
--- Lee el atributo Coins del jugador (lo pone el servidor) y, cuando sube, enseña un "+N".
+-- Lee el atributo Coins del jugador (lo pone el servidor). Es una píldora arriba al centro
+-- (en la fila que comparte con la tarjeta de la fase); cuando sube, un "+N" vuela hacia ella.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -10,147 +11,152 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
 local HudText = require(Shared:WaitForChild("HudText"))
 
-local COIN_COLOR = Color3.fromRGB(255, 205, 60)
-local TEXT_COLOR = Color3.new(1, 1, 1)
-local BACKGROUND_COLOR = Color3.fromRGB(20, 20, 28)
-local BACKGROUND_TRANSPARENCY = 0.35
--- Debajo del texto de fase del HudController (que ocupa de 0.03 a 0.12 del alto).
-local PILL_POSITION = UDim2.fromScale(0.98, 0.13)
-local PILL_SIZE = UDim2.fromScale(0.2, 0.065)
-local PILL_MIN_SIZE = Vector2.new(110, 40)
-local PILL_MAX_SIZE = Vector2.new(220, 64)
-local TEXT_MIN_SIZE = 16
-local TEXT_MAX_SIZE = 36
-local GAIN_TWEEN = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local UiIcons = require(script.Parent.Parent.UiIcons)
+local UiTheme = require(script.Parent.Parent.UiTheme)
+
+local Colors = UiTheme.Colors
+
+local PILL_ORDER = 2 -- a la derecha de la tarjeta de la fase
+local PILL_SIZE = UDim2.fromScale(0.16, 1) -- fracción de la fila de arriba
+local PILL_MIN_SIZE = Vector2.new(108, 0)
+local PILL_MAX_SIZE = Vector2.new(200, math.huge)
+local GAIN_DROP = 2.6 -- el "+N" sale a esta cantidad de "altos de fila" por debajo
+local GAIN_SIZE = UDim2.fromOffset(140, 46)
+local GAIN_RISE = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local GAIN_FLY = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local GAIN_HOLD = 0.35 -- segundos que el "+N" se queda quieto antes de volar
+local COUNT_TWEEN = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local CoinsController = {}
 
-local gui: ScreenGui? = nil
 local pill: Frame? = nil
+local pillScale: UIScale? = nil
 local amountLabel: TextLabel? = nil
 local lastCoins: number? = nil -- último valor conocido; nil hasta la primera lectura
+local shown = Instance.new("NumberValue") -- número que se ve (sube poco a poco)
 
-local function createText(name: string): TextLabel
-	local text = Instance.new("TextLabel")
-	text.Name = name
-	text.BackgroundTransparency = 1
-	text.TextScaled = true
-	text.Font = Enum.Font.BuilderSansBold
-	text.Text = ""
-
-	local sizeConstraint = Instance.new("UITextSizeConstraint")
-	sizeConstraint.MinTextSize = TEXT_MIN_SIZE
-	sizeConstraint.MaxTextSize = TEXT_MAX_SIZE
-	sizeConstraint.Parent = text
-	return text
+local function setShown(value: number)
+	local label = amountLabel
+	if label then
+		label.Text = HudText.formatCoins(value)
+	end
 end
 
--- "+N" bajo la píldora: sube, se desvanece y se destruye.
+-- El número sube contando hasta el valor real.
+local function countTo(value: number)
+	UiTheme.play(shown, COUNT_TWEEN, { Value = value })
+end
+
+-- "+N" que aparece debajo, se queda un momento y vuela hasta la píldora.
 local function showGain(delta: number)
-	local parent = pill
-	if not parent then
+	local target = pill
+	local scale = pillScale
+	if not target or not scale then
 		return
 	end
-	local gain = createText("CoinGain")
-	gain.AnchorPoint = Vector2.new(0.5, 0)
-	gain.Position = UDim2.fromScale(0.5, 1.6)
-	gain.Size = UDim2.fromScale(1, 0.8)
-	gain.TextColor3 = COIN_COLOR
-	gain.TextStrokeTransparency = 0.3
-	gain.Text = HudText.coinGain(delta)
-	gain.Parent = parent
+	local gui = UiTheme.topScreenGui()
+	local row = UiTheme.topRow()
 
-	local tween = TweenService:Create(gain, GAIN_TWEEN, {
-		Position = UDim2.fromScale(0.5, 1),
-		TextTransparency = 1,
-		TextStrokeTransparency = 1,
-	})
-	tween.Completed:Once(function()
-		gain:Destroy()
+	local gain = UiTheme.label("CoinGain", HudText.coinGain(delta), Colors.Gold, 44)
+	gain.AnchorPoint = Vector2.new(0.5, 0.5)
+	gain.Size = GAIN_SIZE
+	-- La fila está en la misma ScreenGui: se convierte su posición a píxeles de la ScreenGui.
+	local origin = gui.AbsolutePosition
+	local rowCenter = row.AbsolutePosition - origin + row.AbsoluteSize / 2
+	gain.Position = UDim2.fromOffset(rowCenter.X, rowCenter.Y + row.AbsoluteSize.Y * GAIN_DROP)
+	UiTheme.textOutline(gain, Colors.Outline, 3)
+	local gainScale = Instance.new("UIScale")
+	gainScale.Scale = 0.4
+	gainScale.Parent = gain
+	gain.Parent = gui
+
+	TweenService:Create(gainScale, GAIN_RISE, { Scale = 1 }):Play()
+	task.delay(GAIN_HOLD, function()
+		if not gain.Parent then
+			return
+		end
+		local goal = target.AbsolutePosition - origin + target.AbsoluteSize / 2
+		local fly = TweenService:Create(gain, GAIN_FLY, {
+			Position = UDim2.fromOffset(goal.X, goal.Y),
+			TextTransparency = 0.4,
+		})
+		TweenService:Create(gainScale, GAIN_FLY, { Scale = 0.5 }):Play()
+		fly.Completed:Once(function()
+			gain:Destroy()
+			UiTheme.bounce(scale, 1.18)
+			countTo(lastCoins or 0) -- siempre el valor más nuevo
+		end)
+		fly:Play()
 	end)
-	tween:Play()
 end
 
 local function refresh()
 	local value = Players.LocalPlayer:GetAttribute(Attributes.COINS)
-	local screenGui = gui
-	local label = amountLabel
-	if typeof(value) ~= "number" or not screenGui or not label then
+	local frame = pill
+	if typeof(value) ~= "number" or not frame then
 		return
 	end
 
-	screenGui.Enabled = true
-	label.Text = HudText.formatCoins(value)
+	frame.Visible = true
 	-- La primera lectura no es una ganancia: solo se muestra "+N" si ya había un valor.
 	local previous = lastCoins
 	lastCoins = value
 	if previous and value > previous then
 		showGain(value - previous)
+	elseif previous then
+		countTo(value) -- gasto: baja contando
+	else
+		shown.Value = value
 	end
 end
 
 function CoinsController.Init()
-	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+	local row = UiTheme.topRow()
 
-	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "CoinsHud"
-	screenGui.ResetOnSpawn = false
-	screenGui.Enabled = false -- se enciende cuando llegan las monedas
+	local root = Instance.new("Frame")
+	root.Name = "CoinsPill"
+	root.LayoutOrder = PILL_ORDER
+	root.Size = PILL_SIZE
+	root.BackgroundTransparency = 1
+	root.Visible = false -- se enciende cuando llegan las monedas
+	UiTheme.sizeLimit(root, PILL_MIN_SIZE, PILL_MAX_SIZE)
+	local scale = Instance.new("UIScale")
+	scale.Parent = root
 
-	local frame = Instance.new("Frame")
-	frame.Name = "CoinsPill"
-	frame.AnchorPoint = Vector2.new(1, 0)
-	frame.Position = PILL_POSITION
-	frame.Size = PILL_SIZE
-	frame.BackgroundColor3 = BACKGROUND_COLOR
-	frame.BackgroundTransparency = BACKGROUND_TRANSPARENCY
-	frame.BorderSizePixel = 0
-	frame.Parent = screenGui
+	UiTheme.shadow(root, UiTheme.Radius.Pill)
+	local face = Instance.new("Frame")
+	face.Name = "Face"
+	face.Size = UDim2.fromScale(1, 1)
+	face.BackgroundColor3 = Colors.Panel
+	face.BackgroundTransparency = UiTheme.PANEL_TRANSPARENCY
+	face.BorderSizePixel = 0
+	UiTheme.corner(face, UiTheme.Radius.Pill)
+	UiTheme.stroke(face, Colors.GoldDark, UiTheme.STROKE)
+	face.Parent = root
 
-	local limits = Instance.new("UISizeConstraint")
-	limits.MinSize = PILL_MIN_SIZE
-	limits.MaxSize = PILL_MAX_SIZE
-	limits.Parent = frame
-
-	local frameCorner = Instance.new("UICorner")
-	frameCorner.CornerRadius = UDim.new(0.5, 0)
-	frameCorner.Parent = frame
-
-	-- La moneda: un cuadrado (proporción 1) redondeado hasta ser un círculo.
-	local coin = Instance.new("Frame")
-	coin.Name = "CoinIcon"
+	-- La moneda asoma un poco por la izquierda, como en los juegos populares.
+	local coin = UiIcons.coin()
 	coin.AnchorPoint = Vector2.new(0, 0.5)
-	coin.Position = UDim2.fromScale(0.07, 0.5)
-	coin.Size = UDim2.fromScale(0.7, 0.7)
-	coin.BackgroundColor3 = COIN_COLOR
-	coin.BorderSizePixel = 0
-	coin.Parent = frame
+	coin.Position = UDim2.new(0, -6, 0.5, 0)
+	coin.Size = UDim2.fromScale(1.15, 1.15)
+	coin.Parent = face
 
-	local aspect = Instance.new("UIAspectRatioConstraint")
-	aspect.AspectRatio = 1
-	aspect.DominantAxis = Enum.DominantAxis.Height
-	aspect.AspectType = Enum.AspectType.ScaleWithParentSize
-	aspect.Parent = coin
-
-	local coinCorner = Instance.new("UICorner")
-	coinCorner.CornerRadius = UDim.new(1, 0)
-	coinCorner.Parent = coin
-
-	local text = createText("AmountLabel")
+	local text = UiTheme.label("AmountLabel", "0", Colors.White, 36)
 	text.AnchorPoint = Vector2.new(1, 0.5)
 	text.Position = UDim2.fromScale(0.92, 0.5)
-	text.Size = UDim2.fromScale(0.6, 0.8)
-	text.TextColor3 = TEXT_COLOR
+	text.Size = UDim2.fromScale(0.6, 0.78)
 	text.TextXAlignment = Enum.TextXAlignment.Right
-	text.Parent = frame
+	UiTheme.textOutline(text, Colors.Outline, 2.5)
+	text.Parent = face
 
-	screenGui.Parent = playerGui
-	gui = screenGui
-	pill = frame
+	root.Parent = row
+	pill = root
+	pillScale = scale
 	amountLabel = text
 end
 
 function CoinsController.Start()
+	shown.Changed:Connect(setShown)
 	Players.LocalPlayer:GetAttributeChangedSignal(Attributes.COINS):Connect(refresh)
 	refresh() -- por si el servidor puso las monedas antes de conectar
 end

@@ -1,5 +1,5 @@
 --!strict
--- Estampida en pantalla: silbato, cartel del cruce y flecha sobre la zona destino.
+-- Estampida en pantalla: silbato, aviso del cruce y flecha sobre la zona destino.
 -- Este controlador solo muestra; no manda nada al servidor. Todo llega por atributos
 -- que pone el servidor, y no hace trabajo por cuadro.
 
@@ -13,6 +13,9 @@ local Config = require(Shared:WaitForChild("Config"))
 local HudText = require(Shared:WaitForChild("HudText"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 
+local HudController = require(script.Parent.HudController)
+local UiTheme = require(script.Parent.Parent.UiTheme)
+
 -- Colores de las zonas (los mismos del piso del mapa).
 local ZONE_COLORS: { [string]: Color3 } = {
 	ZonaA = Color3.fromRGB(90, 170, 230), -- azul
@@ -23,9 +26,6 @@ local ARROW_SIZE = UDim2.fromOffset(160, 130) -- píxeles: se ve igual de grande
 local ARROW_TIP_SIZE = 44 -- lado del cuadrado girado que hace de punta (píxeles)
 
 local StampedeController = {}
-
-local banner: TextLabel? = nil
-local bannerCount = 0 -- cuántos carteles van: así uno viejo no esconde al nuevo
 
 local arrowAttachment: Attachment? = nil
 local arrowGui: BillboardGui? = nil
@@ -40,34 +40,6 @@ local function readTarget(): string
 		return value
 	end
 	return ""
-end
-
-local function createBanner(playerGui: Instance)
-	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "StampedeHud"
-	screenGui.ResetOnSpawn = false
-
-	local text = Instance.new("TextLabel")
-	text.Name = "Banner"
-	text.AnchorPoint = Vector2.new(0.5, 0.5)
-	text.Position = UDim2.fromScale(0.5, 0.28)
-	text.Size = UDim2.fromScale(0.85, 0.12)
-	text.BackgroundTransparency = 1
-	text.TextScaled = true
-	text.Font = Enum.Font.BuilderSansExtraBold
-	text.TextColor3 = Color3.new(1, 1, 1)
-	text.TextStrokeTransparency = 0
-	text.Text = ""
-	text.Visible = false
-	text.Parent = screenGui
-
-	local sizeConstraint = Instance.new("UITextSizeConstraint")
-	sizeConstraint.MinTextSize = 18
-	sizeConstraint.MaxTextSize = 64
-	sizeConstraint.Parent = text
-
-	screenGui.Parent = playerGui
-	banner = text
 end
 
 local function createArrow(playerGui: Instance)
@@ -90,9 +62,9 @@ local function createArrow(playerGui: Instance)
 	text.Size = UDim2.new(1, 0, 0, 50)
 	text.BackgroundTransparency = 1
 	text.TextScaled = true
-	text.Font = Enum.Font.BuilderSansExtraBold
-	text.TextStrokeTransparency = 0
+	text.Font = UiTheme.Fonts.Title
 	text.Text = "¡AQUÍ!"
+	UiTheme.textOutline(text, UiTheme.Colors.Outline, 3)
 	text.Parent = billboard
 
 	-- Punta de la flecha: un cuadrado girado 45 grados.
@@ -103,6 +75,8 @@ local function createArrow(playerGui: Instance)
 	tip.Size = UDim2.fromOffset(ARROW_TIP_SIZE, ARROW_TIP_SIZE)
 	tip.Rotation = 45
 	tip.BorderSizePixel = 0
+	UiTheme.corner(tip, UiTheme.Radius.Small)
+	UiTheme.stroke(tip, UiTheme.Colors.Outline, UiTheme.STROKE)
 	tip.Parent = billboard
 
 	billboard.Parent = playerGui
@@ -132,30 +106,26 @@ local function updateArrow()
 	billboard.Enabled = true
 end
 
--- Silbato y cartel al empezar un cruce (el servidor pone el destino antes que el número).
+-- Silbato y aviso grande al empezar un cruce (el servidor pone el destino antes que el número).
+-- El aviso lo dibuja el HudController: así nunca se encima con otros avisos.
 local function onCrossNumberChanged()
-	local current = banner
-	local zone = HudText.zoneLabel(readTarget())
-	if not current or zone == "" then
+	local target = readTarget()
+	local zone = HudText.zoneLabel(target)
+	if zone == "" then
 		return
 	end
 	if whistle then
 		SoundService:PlayLocalSound(whistle)
 	end
-	bannerCount += 1
-	local myBanner = bannerCount
-	current.Text = `¡SILBATO! ¡A la zona {zone}!`
-	current.Visible = true
-	task.delay(Config.CROSS_BANNER_TIME, function()
-		if bannerCount == myBanner then
-			current.Visible = false
-		end
-	end)
+	HudController.announce(
+		`¡SILBATO! ¡A la zona {zone}!`,
+		ZONE_COLORS[target],
+		Config.CROSS_BANNER_TIME
+	)
 end
 
 function StampedeController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-	createBanner(playerGui)
 	createArrow(playerGui)
 
 	local info = Sounds.Whistle

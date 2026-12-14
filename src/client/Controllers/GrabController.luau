@@ -15,6 +15,7 @@ local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("T
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
 local ConversionBar = require(script.Parent.Parent.ConversionBar)
+local UiTheme = require(script.Parent.Parent.UiTheme)
 
 type TroveObject = typeof(Trove.new())
 
@@ -24,11 +25,14 @@ local BUTTON_TITLE = "¡FORCEJEAR!"
 local HINT_TEXT = "¡Te atraparon! Forcejea"
 local BUTTON_SCREEN_FRACTION = 0.28 -- lado del botón táctil = fracción del alto de la pantalla
 
--- Barra arriba al centro de la pantalla (todo en escala).
+-- Barra arriba al centro, en píxeles fijos JUSTO debajo de la fila de arriba (fase y
+-- monedas: 6 px de margen + 72 px de alto máximo), para que nunca la tapen en teléfonos bajos.
+local BAR_TOP = 6 + 72 + 12
+local BAR_HEIGHT = 18
 local SCREEN_STYLE: ConversionBar.Style = {
 	anchorPoint = Vector2.new(0.5, 0),
-	position = UDim2.fromScale(0.5, 0.14),
-	size = UDim2.fromScale(0.6, 0.04),
+	position = UDim2.new(0.5, 0, 0, BAR_TOP),
+	size = UDim2.new(0.6, 0, 0, BAR_HEIGHT),
 }
 
 local GrabController = {}
@@ -110,19 +114,17 @@ end
 function GrabController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "GrabHud"
-	screenGui.ResetOnSpawn = false
+	local screenGui = UiTheme.screenGui("GrabHud", 1)
 	screenGui.Enabled = false
 
 	local hint = Instance.new("TextLabel")
 	hint.Name = "Hint"
 	hint.AnchorPoint = Vector2.new(0.5, 0)
-	hint.Position = UDim2.fromScale(0.5, 0.19)
-	hint.Size = UDim2.fromScale(0.8, 0.06)
+	hint.Position = UDim2.new(0.5, 0, 0, BAR_TOP + BAR_HEIGHT + 8) -- debajo de la barra
+	hint.Size = UDim2.new(0.8, 0, 0, 30)
 	hint.BackgroundTransparency = 1
 	hint.TextScaled = true
-	hint.Font = Enum.Font.BuilderSansBold
+	hint.Font = UiTheme.Fonts.Title
 	hint.TextColor3 = Color3.new(1, 1, 1)
 	hint.TextStrokeTransparency = 0.3
 	hint.Text = HINT_TEXT
