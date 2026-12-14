@@ -41,6 +41,8 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   └── Dev/               herramientas solo de desarrollo (SelfTests); nadie las carga al arrancar
 ├── src/client/        ───────────────► StarterPlayer.StarterPlayerScripts.Client
 │   ├── init.client.luau   ARRANQUE ÚNICO del cliente
+│   ├── UiTheme.luau       tema visual común: colores, fuentes, bordes, sombras, botones y animaciones (pantalla v2)
+│   ├── UiIcons.luau       íconos dibujados con Frames (moneda, bolsa, personas, habilidades)
 │   ├── ActionButton.luau  botón de acción común (FORCEJEAR y RESCATAR)
 │   ├── ConversionBar.luau barra con tween
 │   ├── GrabEffects.luau   dibujos y sonidos de los efectos
@@ -108,7 +110,7 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `RoundService` | existe | 2.2 | Ciclo de fases (Lobby → Intermission → HeadStart → Round → Results), lista de participantes, atributos de ronda en `ReplicatedStorage` |
 | `MapService` | existe (pasivo) | 2.2 / 2.4 | Puntos de aparición y teletransporte (`PivotTo`), volver al lobby (`LoadCharacter`) |
 | `InfectionService` | existe (pasivo) | 2.3 | Atributo `Rol` (Humano/Zombie), brillo del zombie, conversión (`convert` devuelve si convirtió). Ya no convierte por cercanía: la conversión la pide `GrabService` |
-| `HudController` (cliente) | existe | 2.2 | Texto de fase, tiempo y ganador |
+| `HudController` (cliente) | existe | 2.2 / v2 | Tarjeta arriba al centro (fase, tiempo, humanos y zombies, con `HudText.card`) y avisos grandes centrados (`HudController.announce`, también para el silbato de la Estampida) |
 | `Net` (servidor) + `RemoteNames` (shared) | existe | 3.3 | Crear **todos** los remotes desde una sola lista y pasar cada mensaje por la validación común (frecuencia, tipo) |
 | `PlayerStateService` | existe | 3.2 | Atributo `State` (Libre, Agarrando, Atrapado, Aturdido, Inmune) y sus transiciones permitidas |
 | `MovementService` | existe | 3.2 | **Única** que escribe `WalkSpeed` y `JumpHeight`; los demás piden `add`/`remove` modificadores con id (y `setBase` para la base) |
@@ -132,10 +134,11 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `GrabFxController` | existe | 3.5 | Barras sobre la cabeza de cada atrapado, efectos y sonidos; solo lee `State`, `Rol` y `GrabEndsAt` |
 | `AwardsController` | existe | 3.6 | Dibuja los premios con `AwardsPanel`; oculta el texto del HUD mientras se ve el panel |
 | `SkillController` | existe | 4.8 | Botón de habilidad con recarga visible; solo pide (`RequestSkill`) y muestra. Ya no tiene "cambiar": la habilidad se elige en la tienda (4.6) |
-| `StampedeController` (cliente) | existe | 5.2 | Cartel del cruce y flecha "¡AQUÍ!" (solo humanos); solo lee `CrossNumber`, `CrossTarget` y `CrossTargetPosition` y muestra |
-| `CoinsController` (cliente) | existe | 4.5 | Contador de monedas arriba a la derecha; solo lee el atributo `Coins` |
+| `StampedeController` (cliente) | existe | 5.2 | Silbato, aviso del cruce (con `HudController.announce`) y flecha "¡AQUÍ!" (solo humanos); solo lee `CrossNumber`, `CrossTarget` y `CrossTargetPosition` y muestra |
+| `CoinsController` (cliente) | existe | 4.5 / v2 | Píldora de monedas arriba al centro (fila compartida `UiTheme.topRow`), con "+N" que vuela hacia ella; solo lee el atributo `Coins` |
 | `ShopController` | existe | 4.6 | Muestra la tienda y pide comprar o equipar (`RequestBuyItem`, `RequestEquipItem`); solo pide y muestra |
-| `ShopPanel` (módulo de apoyo del cliente) | existe | 4.6 | Dibuja el botón TIENDA, las tarjetas y la confirmación "COMPRAR" / "CANCELAR"; no decide nada de juego |
+| `ShopPanel` (módulo de apoyo del cliente) | existe | 4.6 / v2 | Dibuja el botón TIENDA (con brillo si alcanza para algo nuevo), pestañas Habilidades/Skins, tarjetas en cuadrícula adaptable (2 a 4 columnas) y la confirmación; no decide nada de juego |
+| `UiTheme` / `UiIcons` (módulos de apoyo del cliente) | existe | v2 | Tema visual común y íconos hechos con Frames. **Toda UI nueva los usa**; todas las ScreenGui se crean con `UiTheme.screenGui` (`ScreenInsets = CoreUISafeInsets`, respeta la barra de Roblox) |
 
 **Flujo de la Estampida (5.2):** `RoundService ──► StampedeService ──► GrabService, InfectionService, PlayerStateService, RoundStatsService, MapService`. `RoundService` guarda el atributo `Mode` y decide el modo; `StampedeService` lleva los cruces. `GrabService.setSafeArea` recibe la regla de zona segura (ningún agarre empieza dentro de una zona). `MapService.getZones` lee `Mapa.Zonas` y `MapService.teleportTo` manda a un jugador a su zona. **Sin remotes nuevos:** la Estampida usa solo atributos replicados.
 

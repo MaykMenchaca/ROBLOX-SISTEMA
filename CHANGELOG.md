@@ -37,6 +37,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Skins hechas con colores y piezas simples; los zombies conservan las manos verdes y el resplandor.
 
 ### Cambiado
+- Pantalla v2 con estilo de caricatura: tienda con pestañas y tarjetas grandes, monedas y fase arriba al centro, botón TIENDA que brilla si alcanza para algo, botón de habilidad redondo con anillo de recarga y avisos grandes en el centro.
 - El botón "cambiar" de habilidad desaparece: la habilidad se elige en la tienda (no se cambia durante la ronda).
 - En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.
 - Plan por fases v2 ajustado con la investigación: metas en números, herramientas y reglas de la Fase 1, tiempos de ronda, diseño técnico del agarre, monetización inicial y reglas de Roblox.
