@@ -16,6 +16,7 @@ local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
+local UiTheme = require(script.Parent.Parent.UiTheme)
 
 type TroveObject = typeof(Trove.new())
 
@@ -182,9 +183,7 @@ end
 function RescueController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "RescueHud"
-	screenGui.ResetOnSpawn = false
+	local screenGui = UiTheme.screenGui("RescueHud", 1)
 	screenGui.Enabled = false
 
 	-- Botón ¡RESCATAR! grande y cuadrado a la derecha, POR ENCIMA del botón de saltar.

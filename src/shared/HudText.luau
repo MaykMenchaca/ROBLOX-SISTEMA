@@ -79,7 +79,7 @@ function HudText.card(state: HudState): (string, string, boolean)
 			if zone == "" then
 				return "DESCANSO", time, true
 			end
-			return `CRUCE {state.crossNumber}/{state.maxCrosses} · ZONA {zone}`, time, true
+			return `CRUCE {state.crossNumber}/{state.maxCrosses} → {zone}`, time, true
 		end
 		return "¡SOBREVIVE!", time, true
 	elseif phase == "Results" then

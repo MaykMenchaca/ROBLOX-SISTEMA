@@ -29,6 +29,7 @@ local pendingId: string? = nil -- artículo que espera confirmación
 local buyingId: string? = nil -- compra enviada que espera respuesta del servidor
 local statusToken = 0 -- para que un aviso viejo no borre uno nuevo
 local currentTab: ShopPanel.Tab = "Skill"
+local hiddenByAwards = false -- true mientras se ve el panel de premios
 
 -- Aviso de abajo. Con `sticky` no se borra solo (lo reemplaza el siguiente aviso).
 local function setStatus(r: ShopPanel.Refs, text: string, color: Color3?, sticky: boolean?)
@@ -130,7 +131,7 @@ local function refresh()
 	local phase = ReplicatedStorage:GetAttribute(Attributes.PHASE)
 	local open = ShopRules.isShopOpen(phase) and coins ~= nil
 	local owned = getOwned()
-	r.openButton.Visible = open and not r.panel.Visible
+	r.openButton.Visible = open and not r.panel.Visible and not hiddenByAwards
 	ShopPanel.setGlow(r, open and coins ~= nil and canAffordSomethingNew(owned, coins))
 	if not open then
 		buyingId = nil
@@ -216,6 +217,12 @@ local function sendBuy(r: ShopPanel.Refs, id: string)
 			end
 		end
 	end)
+end
+
+-- Esconde el botón TIENDA mientras se ven los premios (lo llama AwardsController).
+function ShopController.setHiddenByAwards(hidden: boolean)
+	hiddenByAwards = hidden
+	refresh()
 end
 
 function ShopController.Init()

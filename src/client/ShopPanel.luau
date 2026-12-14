@@ -254,7 +254,7 @@ local function createOpenButton(gui: ScreenGui): (TextButton, Frame, Frame, Twee
 	root.BackgroundTransparency = 1
 	root.Text = ""
 	root.AnchorPoint = Vector2.new(0, 0.5)
-	root.Position = UDim2.fromScale(0.02, 0.5)
+	root.Position = UDim2.fromScale(0.02, 0.35)
 	root.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	root.Size = UDim2.fromScale(0.21, 0.24)
 	UiTheme.sizeLimit(root, Vector2.new(78, 88), Vector2.new(130, 148))

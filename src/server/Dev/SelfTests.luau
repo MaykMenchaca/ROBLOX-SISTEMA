@@ -952,7 +952,7 @@ function SelfTests.run(): (number, number)
 	checkCard(
 		"cruce",
 		{ crossNumber = 2, crossTarget = "ZonaB", timeLeft = 11 },
-		"CRUCE 2/8 · ZONA NARANJA",
+		"CRUCE 2/8 → NARANJA",
 		"0:11",
 		true
 	)

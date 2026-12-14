@@ -5,7 +5,6 @@
 
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
@@ -121,7 +120,7 @@ function ActionButton.bind(
 		local bounceScale = button:FindFirstChild("BounceScale")
 		if bounceScale and bounceScale:IsA("UIScale") then
 			bounceScale.Scale = BOUNCE_SCALE
-			TweenService:Create(bounceScale, BOUNCE_TWEEN_INFO, { Scale = 1 }):Play()
+			UiTheme.play(bounceScale, BOUNCE_TWEEN_INFO, { Scale = 1 })
 		end
 		onPress()
 	end

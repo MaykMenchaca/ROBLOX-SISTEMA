@@ -255,6 +255,13 @@ function UiTheme.bindPress(button: GuiButton, scale: UIScale)
 	end)
 	button.MouseButton1Up:Connect(settle)
 	button.Activated:Connect(settle)
+	-- Si el dedo se suelta fuera del botón, MouseButton1Up no llega: vuelve igual.
+	button.InputEnded:Connect(function(input: InputObject)
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 then
+			settle()
+		end
+	end)
 end
 
 -- Botón tipo píldora: color con brillo arriba, borde oscuro, sombra y texto con contorno.

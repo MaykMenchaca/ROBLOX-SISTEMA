@@ -14,6 +14,8 @@ local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("T
 
 local AwardsPanel = require(script.Parent.Parent.AwardsPanel)
 local HudController = require(script.Parent.HudController)
+local ShopController = require(script.Parent.ShopController)
+local UiTheme = require(script.Parent.Parent.UiTheme)
 
 type TroveObject = typeof(Trove.new())
 
@@ -43,6 +45,7 @@ local function close()
 		trove:Destroy()
 	end
 	HudController.setResultsHidden(false)
+	ShopController.setHiddenByAwards(false)
 end
 
 local function show(payload: unknown)
@@ -94,6 +97,7 @@ local function show(payload: unknown)
 		return
 	end
 	HudController.setResultsHidden(true)
+	ShopController.setHiddenByAwards(true)
 end
 
 -- Al volver al lobby o al intermedio, el panel ya no debe verse.
@@ -107,11 +111,8 @@ end
 function AwardsController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "Awards"
-	screenGui.ResetOnSpawn = false
-	screenGui.DisplayOrder = 10 -- por encima del HUD y de los botones
-	screenGui.IgnoreGuiInset = false
+	-- Por encima del HUD y de los botones; respeta la barra de Roblox.
+	local screenGui = UiTheme.screenGui("Awards", 10)
 	screenGui.Parent = playerGui
 	screen = screenGui
 end
