@@ -1,166 +1,492 @@
 --!strict
--- Interfaz de la tienda (4.4/4.6): solo CREA la UI, no sabe nada del juego.
--- El ShopController la dibuja y la conecta. El arranque no carga este módulo.
+-- Interfaz de la tienda (4.4/4.6, pantalla v2): solo CREA y DIBUJA la UI; no sabe nada del juego.
+-- El ShopController decide qué mostrar y conecta los toques. El arranque no carga este módulo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HudText = require(Shared:WaitForChild("HudText"))
 local ShopRules = require(Shared:WaitForChild("ShopRules"))
 
-export type Card = { button: TextButton, action: TextLabel, stroke: UIStroke }
+local UiIcons = require(script.Parent.UiIcons)
+local UiTheme = require(script.Parent.UiTheme)
+
+local Colors = UiTheme.Colors
+
+export type Tab = ShopRules.ItemKind
+export type Card = {
+	root: TextButton,
+	face: Frame,
+	stroke: UIStroke,
+	scale: UIScale,
+	action: TextLabel,
+	actionFace: Frame,
+	price: Frame,
+	priceText: TextLabel,
+	kind: ShopRules.ItemKind,
+}
 export type Refs = {
 	gui: ScreenGui,
 	openButton: TextButton,
+	openGlow: Frame,
+	openBadge: Frame,
+	glowTween: Tween,
 	panel: Frame,
+	panelScale: UIScale,
 	coins: TextLabel,
 	status: TextLabel,
 	close: TextButton,
+	tabs: { [Tab]: UiTheme.Button },
+	scroll: ScrollingFrame,
 	cards: { [string]: Card },
-	confirm: Frame,
 	blocker: TextButton,
+	confirm: Frame,
+	confirmScale: UIScale,
+	confirmSlot: Frame,
 	confirmText: TextLabel,
+	confirmPrice: TextLabel,
 	confirmBuy: TextButton,
 	confirmCancel: TextButton,
 }
 
--- Colores y tamaños (RGB y fracciones de pantalla).
-local FONT = Enum.Font.BuilderSansBold
-local OPEN_COLOR = Color3.fromRGB(255, 205, 60)
-local DARK_TEXT = Color3.fromRGB(40, 30, 10)
-local PANEL_COLOR = Color3.fromRGB(28, 30, 44)
-local CARD_COLOR = Color3.fromRGB(46, 50, 70)
-local ACTION_COLOR = Color3.fromRGB(30, 33, 48)
-local GOLD = Color3.fromRGB(255, 205, 60)
-local WHITE = Color3.new(1, 1, 1)
-local BUY_COLOR = Color3.fromRGB(60, 190, 90)
-local CANCEL_COLOR = Color3.fromRGB(110, 115, 130)
-local CLOSE_COLOR = Color3.fromRGB(215, 70, 70)
-local TEXT_MIN = 12
-local TEXT_MAX = 28
-local CONFIRM_Z = 20
+-- Descripción corta de cada habilidad (en la tarjeta).
+local SKILL_TEXT: { [string]: string } = {
+	Water = "Chorro que empuja a los zombies",
+	Pusher = "Golpe inflable que empuja fuerte",
+	Leap = "Salto largo para atrapar",
+	Roar = "Grito que frena a los humanos",
+}
+
+-- Cuadrícula: ancho deseado de cada tarjeta (píxeles) y de 2 a 4 columnas.
+local CARD_TARGET_WIDTH = 200
+local MIN_COLUMNS = 2
+local MAX_COLUMNS = 4
+local GRID_GAP = 10 -- espacio entre tarjetas (píxeles)
+local GRID_PAD = 8 -- margen dentro de la lista (píxeles)
+local SCROLLBAR = 8 -- grosor de la barra de desplazamiento (píxeles)
+local CARD_MIN_HEIGHT = 140
+local CARD_MAX_HEIGHT = 250
+local CARD_RATIO = 1.05 -- alto = ancho × esto (si cabe)
+
+-- Capas (ZIndex entre hermanos de la ScreenGui).
+local PANEL_Z = 1
+local BLOCKER_Z = 5
+local CONFIRM_Z = 6
 
 local ShopPanel = {}
 
--- Tamaños de las ventanas (los usa el controlador para animarlas).
-ShopPanel.PANEL_OPEN_SIZE = UDim2.fromScale(0.92, 0.86)
-ShopPanel.PANEL_START_SIZE = UDim2.fromScale(0.7, 0.6)
-ShopPanel.CONFIRM_OPEN_SIZE = UDim2.fromScale(0.7, 0.5)
-ShopPanel.CONFIRM_START_SIZE = UDim2.fromScale(0.5, 0.3)
-
-local function corner(parent: GuiObject, radius: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(radius, 0)
-	c.Parent = parent
+local function sideColor(side: ShopRules.Side): Color3
+	return if side == "Humano" then Colors.Human else Colors.Zombie
 end
 
-local function sizeLimit(parent: GuiObject, minSize: Vector2?, maxSize: Vector2?)
-	local limit = Instance.new("UISizeConstraint")
-	if minSize then
-		limit.MinSize = minSize
+-- Ícono grande de un artículo: el dibujo de la habilidad o la silueta de la skin.
+function ShopPanel.buildItemIcon(id: string, item: ShopRules.ItemInfo): Frame
+	if item.kind == "Skill" then
+		return UiIcons.skill(id)
 	end
-	if maxSize then
-		limit.MaxSize = maxSize
+	return UiIcons.person(UiTheme.darken(item.color, 0.15), item.side == "Zombie")
+end
+
+-- Fila "moneda + número".
+local function coinRow(name: string, text: string, maxText: number): (Frame, TextLabel)
+	return UiTheme.iconLabel(name, text, Colors.Gold, maxText, function(slot: Frame)
+		UiIcons.coin().Parent = slot
+	end)
+end
+
+local function createCard(
+	id: string,
+	item: ShopRules.ItemInfo,
+	order: number,
+	parent: Instance
+): Card
+	local root = Instance.new("TextButton")
+	root.Name = id
+	root.LayoutOrder = order
+	root.AutoButtonColor = false
+	root.BackgroundTransparency = 1
+	root.Text = ""
+
+	local scale = Instance.new("UIScale")
+	scale.Name = "PressScale"
+	scale.Parent = root
+
+	UiTheme.shadow(root, UiTheme.Radius.Medium)
+
+	local face = Instance.new("Frame")
+	face.Name = "Face"
+	face.Size = UDim2.fromScale(1, 1)
+	face.BackgroundColor3 = Colors.Card
+	face.BorderSizePixel = 0
+	face.ZIndex = 1
+	UiTheme.corner(face, UiTheme.Radius.Medium)
+	local stroke = UiTheme.stroke(face)
+	UiTheme.gradient(face, Color3.new(1, 1, 1), Color3.fromRGB(180, 185, 205))
+	face.Parent = root
+
+	-- Vista del artículo: fondo del color del artículo con su dibujo.
+	local view = Instance.new("Frame")
+	view.Name = "View"
+	view.AnchorPoint = Vector2.new(0.5, 0)
+	view.Position = UDim2.fromScale(0.5, 0.05)
+	view.Size = UDim2.fromScale(0.9, 0.46)
+	view.BackgroundColor3 = if item.kind == "Skin"
+		then item.color
+		else UiTheme.darken(item.color, 0.35)
+	view.BorderSizePixel = 0
+	UiTheme.corner(view, UiTheme.Radius.Small)
+	UiTheme.gradient(view, Color3.new(1, 1, 1), Color3.fromRGB(150, 150, 170))
+	view.Parent = face
+
+	local icon = ShopPanel.buildItemIcon(id, item)
+	icon.Size = UDim2.fromScale(0.8, 0.8)
+	icon.Position = UDim2.fromScale(0.5, 0.55)
+	icon.Parent = view
+
+	-- Etiqueta del bando, arriba a la izquierda.
+	local chip = Instance.new("Frame")
+	chip.Name = "SideChip"
+	chip.Position = UDim2.fromScale(0.04, 0.06)
+	chip.Size = UDim2.fromScale(0.46, 0.24)
+	chip.BackgroundColor3 = sideColor(item.side)
+	chip.BorderSizePixel = 0
+	UiTheme.corner(chip, UiTheme.Radius.Pill)
+	UiTheme.stroke(chip, Colors.Outline, 2)
+	chip.Parent = view
+	local chipText = UiTheme.label(
+		"Text",
+		if item.side == "Humano" then "HUMANO" else "ZOMBIE",
+		Colors.White,
+		16
+	)
+	chipText.AnchorPoint = Vector2.new(0.5, 0.5)
+	chipText.Position = UDim2.fromScale(0.5, 0.5)
+	chipText.Size = UDim2.fromScale(0.86, 0.8)
+	UiTheme.textOutline(chipText, Colors.Outline, 1.5)
+	chipText.Parent = chip
+
+	-- Precio con moneda, arriba a la derecha (se oculta si ya es tuyo).
+	local priceHolder = Instance.new("Frame")
+	priceHolder.Name = "Price"
+	priceHolder.AnchorPoint = Vector2.new(1, 0)
+	priceHolder.Position = UDim2.fromScale(0.96, 0.06)
+	priceHolder.Size = UDim2.fromScale(0.44, 0.24)
+	priceHolder.BackgroundColor3 = Colors.Outline
+	priceHolder.BackgroundTransparency = 0.35
+	priceHolder.BorderSizePixel = 0
+	UiTheme.corner(priceHolder, UiTheme.Radius.Pill)
+	priceHolder.Parent = view
+	local priceRow, priceText = coinRow("Row", HudText.formatCoins(item.price), 18)
+	priceRow.AnchorPoint = Vector2.new(0.5, 0.5)
+	priceRow.Position = UDim2.fromScale(0.5, 0.5)
+	priceRow.Size = UDim2.fromScale(0.86, 0.86)
+	priceRow.Parent = priceHolder
+
+	local name = UiTheme.label("Name", item.label, Colors.White, 24)
+	name.AnchorPoint = Vector2.new(0.5, 0)
+	name.Position = UDim2.fromScale(0.5, 0.53)
+	name.Size = UDim2.fromScale(0.92, 0.13)
+	UiTheme.textOutline(name)
+	name.Parent = face
+
+	local descText = SKILL_TEXT[id]
+		or (if item.side == "Humano" then "Aspecto de humano" else "Aspecto de zombie")
+	local desc = UiTheme.label("Desc", descText, Colors.Muted, 16, UiTheme.Fonts.Body)
+	desc.AnchorPoint = Vector2.new(0.5, 0)
+	desc.Position = UDim2.fromScale(0.5, 0.665)
+	desc.Size = UDim2.fromScale(0.92, 0.11)
+	desc.Parent = face
+
+	-- Botón de acción (Comprar, Equipar, Equipada ✓, Falta N).
+	local actionFace = Instance.new("Frame")
+	actionFace.Name = "Action"
+	actionFace.AnchorPoint = Vector2.new(0.5, 1)
+	actionFace.Position = UDim2.fromScale(0.5, 0.95)
+	actionFace.Size = UDim2.fromScale(0.86, 0.15)
+	actionFace.BackgroundColor3 = Colors.Green
+	actionFace.BorderSizePixel = 0
+	UiTheme.corner(actionFace, UiTheme.Radius.Pill)
+	UiTheme.stroke(actionFace, Colors.Outline, 2)
+	UiTheme.shade(actionFace)
+	actionFace.Parent = face
+	local action = UiTheme.label("Text", "", Colors.White, 20)
+	action.AnchorPoint = Vector2.new(0.5, 0.5)
+	action.Position = UDim2.fromScale(0.5, 0.5)
+	action.Size = UDim2.fromScale(0.9, 0.78)
+	UiTheme.textOutline(action, Colors.Outline, 1.5)
+	action.Parent = actionFace
+
+	UiTheme.bindPress(root, scale)
+	root.Parent = parent
+	return {
+		root = root,
+		face = face,
+		stroke = stroke,
+		scale = scale,
+		action = action,
+		actionFace = actionFace,
+		price = priceHolder,
+		priceText = priceText,
+		kind = item.kind,
+	}
+end
+
+-- Elige columnas y tamaño de tarjeta según el ancho real (2 en teléfono, 3-4 en PC).
+local function fitGrid(scroll: ScrollingFrame, grid: UIGridLayout)
+	local width = scroll.AbsoluteSize.X - GRID_PAD * 2 - SCROLLBAR
+	local height = scroll.AbsoluteSize.Y - GRID_PAD * 2
+	if width <= 0 or height <= 0 then
+		return
 	end
-	limit.Parent = parent
+	local columns = math.clamp(math.floor(width / CARD_TARGET_WIDTH), MIN_COLUMNS, MAX_COLUMNS)
+	local cellWidth = math.floor((width - GRID_GAP * (columns - 1)) / columns)
+	local cellHeight = math.floor(
+		math.clamp(math.min(cellWidth * CARD_RATIO, height), CARD_MIN_HEIGHT, CARD_MAX_HEIGHT)
+	)
+	grid.CellSize = UDim2.fromOffset(cellWidth, cellHeight)
 end
 
-local function textLimit(parent: GuiObject, minSize: number, maxSize: number)
-	local limit = Instance.new("UITextSizeConstraint")
-	limit.MinTextSize = minSize
-	limit.MaxTextSize = maxSize
-	limit.Parent = parent
+local function createOpenButton(gui: ScreenGui): (TextButton, Frame, Frame, Tween)
+	local root = Instance.new("TextButton")
+	root.Name = "OpenButton"
+	root.AutoButtonColor = false
+	root.BackgroundTransparency = 1
+	root.Text = ""
+	root.AnchorPoint = Vector2.new(0, 0.5)
+	root.Position = UDim2.fromScale(0.02, 0.5)
+	root.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	root.Size = UDim2.fromScale(0.21, 0.24)
+	UiTheme.sizeLimit(root, Vector2.new(78, 88), Vector2.new(130, 148))
+
+	local scale = Instance.new("UIScale")
+	scale.Name = "PressScale"
+	scale.Parent = root
+
+	-- Brillo que late detrás cuando alcanza para algo nuevo.
+	local glow = Instance.new("Frame")
+	glow.Name = "Glow"
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.new(1, 16, 1, 16)
+	glow.BackgroundColor3 = Colors.Yellow
+	glow.BackgroundTransparency = 1
+	glow.BorderSizePixel = 0
+	glow.ZIndex = 0 -- detrás de la sombra (1) y de la cara (2)
+	glow.Visible = false
+	UiTheme.corner(glow, UiTheme.Radius.Large)
+	glow.Parent = root
+	local glowTween =
+		TweenService:Create(glow, UiTheme.Tweens.Pulse, { BackgroundTransparency = 0.85 })
+
+	local shadow = UiTheme.shadow(root, UiTheme.Radius.Large)
+	shadow.ZIndex = 1
+
+	local face = Instance.new("Frame")
+	face.Name = "Face"
+	face.Size = UDim2.fromScale(1, 1)
+	face.BackgroundColor3 = Colors.Orange
+	face.BorderSizePixel = 0
+	face.ZIndex = 2
+	UiTheme.corner(face, UiTheme.Radius.Large)
+	UiTheme.stroke(face)
+	UiTheme.shade(face)
+	-- Brillo claro en la parte de arriba.
+	local shine = Instance.new("Frame")
+	shine.Name = "Shine"
+	shine.AnchorPoint = Vector2.new(0.5, 0)
+	shine.Position = UDim2.fromScale(0.5, 0.05)
+	shine.Size = UDim2.fromScale(0.88, 0.4)
+	shine.BackgroundColor3 = Colors.White
+	shine.BackgroundTransparency = 0.8
+	shine.BorderSizePixel = 0
+	UiTheme.corner(shine, UiTheme.Radius.Medium)
+	shine.Parent = face
+	face.Parent = root
+
+	local bag = UiIcons.bag()
+	bag.AnchorPoint = Vector2.new(0.5, 0)
+	bag.Position = UDim2.fromScale(0.5, 0.08)
+	bag.Size = UDim2.fromScale(0.7, 0.58)
+	bag.Parent = face
+
+	local text = UiTheme.label("Label", "TIENDA", Colors.White, 26)
+	text.AnchorPoint = Vector2.new(0.5, 1)
+	text.Position = UDim2.fromScale(0.5, 0.95)
+	text.Size = UDim2.fromScale(0.92, 0.28)
+	UiTheme.textOutline(text)
+	text.Parent = face
+
+	-- Globito "!" en la esquina (solo cuando late el brillo).
+	local badge = Instance.new("Frame")
+	badge.Name = "Badge"
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.Position = UDim2.fromScale(0.95, 0.05)
+	badge.Size = UDim2.fromScale(0.32, 0.32)
+	badge.BackgroundColor3 = Colors.Red
+	badge.BorderSizePixel = 0
+	badge.Visible = false
+	badge.ZIndex = 3 -- encima de la bolsa y del brillo
+	UiTheme.aspect(badge, 1)
+	UiTheme.corner(badge, UiTheme.Radius.Round)
+	UiTheme.stroke(badge, Colors.White, 2)
+	badge.Parent = face
+	local mark = UiTheme.label("Mark", "!", Colors.White, 28)
+	mark.Size = UDim2.fromScale(1, 1)
+	mark.Parent = badge
+
+	UiTheme.bindPress(root, scale)
+	root.Parent = gui
+	return root, glow, badge, glowTween
 end
 
--- Texto escalado con límites (se lee en teléfono y no se pasa en pantallas grandes).
-local function makeLabel(name: string, text: string, color: Color3): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.BackgroundTransparency = 1
-	label.Font = FONT
-	label.TextScaled = true
-	label.Text = text
-	label.TextColor3 = color
-	textLimit(label, TEXT_MIN, TEXT_MAX)
-	return label
+local function createHeader(face: Frame): (TextLabel, TextButton)
+	local header = Instance.new("Frame")
+	header.Name = "Header"
+	header.Position = UDim2.fromScale(0.025, 0.025)
+	header.Size = UDim2.fromScale(0.95, 0.14)
+	header.BackgroundTransparency = 1
+	header.Parent = face
+
+	-- Bolsa + "TIENDA", alineados con una lista horizontal.
+	local titleGroup = Instance.new("Frame")
+	titleGroup.Name = "TitleGroup"
+	titleGroup.Size = UDim2.fromScale(0.5, 1)
+	titleGroup.BackgroundTransparency = 1
+	titleGroup.Parent = header
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Padding = UDim.new(0, 8)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = titleGroup
+
+	local bag = UiIcons.bag()
+	bag.LayoutOrder = 1
+	bag.Parent = titleGroup
+	local title = UiTheme.label("Title", "TIENDA", Colors.Yellow, 44)
+	title.LayoutOrder = 2
+	title.Size = UDim2.fromScale(0.6, 0.85)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	UiTheme.textOutline(title, Colors.Outline, 3)
+	title.Parent = titleGroup
+
+	-- Saldo: píldora con moneda.
+	local balance = Instance.new("Frame")
+	balance.Name = "Balance"
+	balance.AnchorPoint = Vector2.new(1, 0.5)
+	balance.Position = UDim2.new(0.86, -8, 0.5, 0)
+	balance.Size = UDim2.fromScale(0.26, 0.78)
+	balance.BackgroundColor3 = Colors.Outline
+	balance.BackgroundTransparency = 0.3
+	balance.BorderSizePixel = 0
+	UiTheme.sizeLimit(balance, Vector2.new(110, 34), nil)
+	UiTheme.corner(balance, UiTheme.Radius.Pill)
+	UiTheme.stroke(balance, Colors.GoldDark, 2)
+	balance.Parent = header
+	local row, coins = coinRow("Row", "0", 32)
+	row.AnchorPoint = Vector2.new(0.5, 0.5)
+	row.Position = UDim2.fromScale(0.5, 0.5)
+	row.Size = UDim2.fromScale(0.86, 0.84)
+	row.Parent = balance
+
+	-- Botón X redondo (mínimo 44 px).
+	local close = UiTheme.pillButton("Close", "X", Colors.Red, Colors.White, 30)
+	close.root.AnchorPoint = Vector2.new(1, 0.5)
+	close.root.Position = UDim2.fromScale(1, 0.5)
+	close.root.Size = UDim2.fromScale(0.2, 0.92)
+	UiTheme.aspect(close.root, 1)
+	UiTheme.sizeLimit(close.root, Vector2.new(44, 44), nil)
+	close.root.Parent = header
+	return coins, close.root
 end
 
-local function makeButton(name: string, text: string, bg: Color3, textColor: Color3): TextButton
-	local button = Instance.new("TextButton")
-	button.Name = name
-	button.AutoButtonColor = true
-	button.BackgroundColor3 = bg
-	button.BorderSizePixel = 0
-	button.Font = FONT
-	button.Text = text
-	button.TextColor3 = textColor
-	button.TextScaled = true
-	textLimit(button, TEXT_MIN, TEXT_MAX)
-	corner(button, 0.2)
-	return button
+local function createTabs(face: Frame): { [Tab]: UiTheme.Button }
+	local row = Instance.new("Frame")
+	row.Name = "Tabs"
+	row.Position = UDim2.fromScale(0.025, 0.185)
+	row.Size = UDim2.fromScale(0.95, 0.1)
+	row.BackgroundTransparency = 1
+	row.Parent = face
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.Padding = UDim.new(0, 10)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = row
+
+	local tabs: { [Tab]: UiTheme.Button } = {}
+	for index, info in
+		{ { kind = "Skill", text = "HABILIDADES" }, { kind = "Skin", text = "SKINS" } }
+	do
+		local tab =
+			UiTheme.pillButton(`Tab{info.kind}`, info.text, Colors.PanelLight, Colors.White, 24)
+		tab.root.LayoutOrder = index
+		tab.root.Size = UDim2.fromScale(0.24, 1)
+		UiTheme.sizeLimit(tab.root, Vector2.new(120, 32), nil)
+		tab.root.Parent = row
+		tabs[info.kind :: Tab] = tab
+	end
+	return tabs
 end
 
-local function createCard(id: string, item: ShopRules.ItemInfo, order: number, parent: Frame): Card
-	local button = Instance.new("TextButton")
-	button.Name = id
-	button.LayoutOrder = order
-	button.Text = ""
-	button.AutoButtonColor = true
-	button.BackgroundColor3 = CARD_COLOR
-	button.BorderSizePixel = 0
-	corner(button, 0.1)
+local function createConfirm(
+	gui: ScreenGui
+): (Frame, UIScale, Frame, TextLabel, TextLabel, TextButton, TextButton)
+	local confirm = UiTheme.panel("Confirm", Colors.Panel, 0.02)
+	local root = confirm.root
+	root.Visible = false
+	root.Active = true -- tocar el texto no cancela la compra
+	root.AnchorPoint = Vector2.new(0.5, 0.5)
+	root.Position = UDim2.fromScale(0.5, 0.5)
+	root.Size = UDim2.fromScale(0.62, 0.66)
+	root.ZIndex = CONFIRM_Z
+	UiTheme.sizeLimit(root, Vector2.new(300, 200), Vector2.new(470, 300))
+	local scale = Instance.new("UIScale")
+	scale.Parent = root
+	root.Parent = gui
+	local face = confirm.face
 
-	-- Borde dorado: se ve solo cuando la tarjeta está equipada.
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = GOLD
-	stroke.Thickness = 3
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Enabled = false
-	stroke.Parent = button
+	local title = UiTheme.label("Title", "¿COMPRAR?", Colors.Yellow, 36)
+	title.Position = UDim2.fromScale(0.05, 0.05)
+	title.Size = UDim2.fromScale(0.9, 0.18)
+	UiTheme.textOutline(title, Colors.Outline, 3)
+	title.Parent = face
 
-	-- Franja de color del artículo, con el bando y el tipo.
-	local strip = Instance.new("Frame")
-	strip.Name = "Strip"
-	strip.BackgroundColor3 = item.color
-	strip.BorderSizePixel = 0
-	strip.Size = UDim2.fromScale(1, 0.34)
-	strip.Parent = button
-	corner(strip, 0.2)
+	-- Hueco del ícono del artículo (lo llena showConfirm).
+	local slot = Instance.new("Frame")
+	slot.Name = "ItemSlot"
+	slot.Position = UDim2.fromScale(0.06, 0.28)
+	slot.Size = UDim2.fromScale(0.3, 0.42)
+	slot.BackgroundColor3 = Colors.Card
+	slot.BorderSizePixel = 0
+	UiTheme.aspect(slot, 1)
+	UiTheme.corner(slot, UiTheme.Radius.Medium)
+	UiTheme.stroke(slot, Colors.Outline, 2)
+	slot.Parent = face
 
-	-- Las esquinas de abajo de la franja quedan rectas: se tapan con una tira del mismo color.
-	local stripFill = Instance.new("Frame")
-	stripFill.Name = "StripFill"
-	stripFill.BackgroundColor3 = item.color
-	stripFill.BorderSizePixel = 0
-	stripFill.Position = UDim2.fromScale(0, 0.5)
-	stripFill.Size = UDim2.fromScale(1, 0.5)
-	stripFill.Parent = strip
+	local text = UiTheme.label("Text", "", Colors.White, 30)
+	text.Position = UDim2.fromScale(0.4, 0.3)
+	text.Size = UDim2.fromScale(0.55, 0.2)
+	text.TextXAlignment = Enum.TextXAlignment.Left
+	UiTheme.textOutline(text)
+	text.Parent = face
 
-	local sideText = if item.side == "Humano" then "HUMANO" else "ZOMBIE"
-	local kindText = if item.kind == "Skin" then "SKIN" else "HABILIDAD"
-	local tag = makeLabel("Tag", `{sideText} · {kindText}`, WHITE)
-	tag.AnchorPoint = Vector2.new(0.5, 0.5)
-	tag.Position = UDim2.fromScale(0.5, 0.5)
-	tag.Size = UDim2.fromScale(0.9, 0.55)
-	tag.TextStrokeTransparency = 0.4
-	tag.ZIndex = 2
-	tag.Parent = strip
+	local priceRow, priceText = coinRow("Price", "0", 30)
+	priceRow.Position = UDim2.fromScale(0.4, 0.52)
+	priceRow.Size = UDim2.fromScale(0.4, 0.16)
+	priceRow.Parent = face
 
-	local name = makeLabel("Name", item.label, WHITE)
-	name.Position = UDim2.fromScale(0.05, 0.38)
-	name.Size = UDim2.fromScale(0.9, 0.26)
-	name.Parent = button
+	local buy = UiTheme.pillButton("Buy", "COMPRAR", Colors.Green, Colors.White, 28)
+	buy.root.Position = UDim2.fromScale(0.06, 0.76)
+	buy.root.Size = UDim2.fromScale(0.42, 0.18)
+	buy.root.Parent = face
 
-	-- Precio o acción, dentro de una píldora oscura.
-	local action = makeLabel("Action", "", WHITE)
-	action.BackgroundTransparency = 0
-	action.BackgroundColor3 = ACTION_COLOR
-	action.Position = UDim2.fromScale(0.08, 0.69)
-	action.Size = UDim2.fromScale(0.84, 0.25)
-	corner(action, 0.3)
-	action.Parent = button
+	local cancel = UiTheme.pillButton("Cancel", "CANCELAR", Colors.Gray, Colors.White, 28)
+	cancel.root.Position = UDim2.fromScale(0.52, 0.76)
+	cancel.root.Size = UDim2.fromScale(0.42, 0.18)
+	cancel.root.Parent = face
 
-	button.Parent = parent
-	return { button = button, action = action, stroke = stroke }
+	return root, scale, slot, text, priceText, buy.root, cancel.root
 end
 
 function ShopPanel.create(
@@ -168,159 +494,198 @@ function ShopPanel.create(
 	order: { string },
 	items: { [string]: ShopRules.ItemInfo }
 ): Refs
-	local gui = Instance.new("ScreenGui")
-	gui.Name = "ShopHud"
-	gui.ResetOnSpawn = false
+	-- Por encima del HUD (DisplayOrder 2) y por debajo de los premios (10).
+	local gui = UiTheme.screenGui("ShopHud", 5)
 
-	-- Botón TIENDA: a la izquierda, encima del joystick y lejos de los botones de la derecha.
-	local openButton = makeButton("OpenButton", "TIENDA", OPEN_COLOR, DARK_TEXT)
-	openButton.AnchorPoint = Vector2.new(0, 0.5)
-	openButton.Position = UDim2.fromScale(0.015, 0.45)
-	openButton.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	openButton.Size = UDim2.fromScale(0.2, 0.11)
-	sizeLimit(openButton, Vector2.new(96, 48), nil)
-	local openStroke = Instance.new("UIStroke")
-	openStroke.Color = Color3.fromRGB(150, 100, 20)
-	openStroke.Thickness = 3
-	openStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	openStroke.Parent = openButton
-	openButton.Parent = gui
+	local openButton, openGlow, openBadge, glowTween = createOpenButton(gui)
 
-	-- Panel principal.
-	local panel = Instance.new("Frame")
-	panel.Name = "Panel"
+	-- Panel principal: casi toda la pantalla en teléfono, con tope en PC.
+	local main = UiTheme.panel("Panel", Colors.Panel, 0.04)
+	local panel = main.root
 	panel.Visible = false
 	panel.Active = true -- absorbe toques y arrastres: no mueven la cámara detrás
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = ShopPanel.PANEL_OPEN_SIZE
-	panel.BackgroundColor3 = PANEL_COLOR
-	panel.BorderSizePixel = 0
-	sizeLimit(panel, nil, Vector2.new(900, 560))
-	corner(panel, 0.04)
-	local panelStroke = Instance.new("UIStroke")
-	panelStroke.Color = GOLD
-	panelStroke.Thickness = 3
-	panelStroke.Parent = panel
+	panel.Size = UDim2.fromScale(0.95, 0.95)
+	panel.ZIndex = PANEL_Z
+	UiTheme.sizeLimit(panel, nil, Vector2.new(920, 600))
+	local panelScale = Instance.new("UIScale")
+	panelScale.Parent = panel
 	panel.Parent = gui
+	local face = main.face
 
-	local title = makeLabel("Title", "TIENDA", GOLD)
-	title.TextXAlignment = Enum.TextXAlignment.Left
-	title.Position = UDim2.fromScale(0.03, 0.025)
-	title.Size = UDim2.fromScale(0.3, 0.13)
-	title.Parent = panel
+	local coins, close = createHeader(face)
+	local tabs = createTabs(face)
 
-	local coins = makeLabel("Coins", "0", GOLD)
-	coins.AnchorPoint = Vector2.new(1, 0)
-	coins.BackgroundTransparency = 0.3
-	coins.BackgroundColor3 = ACTION_COLOR
-	coins.Position = UDim2.fromScale(0.86, 0.03)
-	coins.Size = UDim2.fromScale(0.3, 0.12)
-	corner(coins, 0.4)
-	coins.Parent = panel
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Cards"
+	scroll.Position = UDim2.fromScale(0.02, 0.3)
+	scroll.Size = UDim2.fromScale(0.96, 0.6)
+	scroll.BackgroundColor3 = Colors.Outline
+	scroll.BackgroundTransparency = 0.6
+	scroll.BorderSizePixel = 0
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.ScrollBarThickness = SCROLLBAR
+	scroll.ScrollBarImageColor3 = Colors.Yellow
+	scroll.CanvasSize = UDim2.new()
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	UiTheme.corner(scroll, UiTheme.Radius.Medium)
+	scroll.Parent = face
 
-	-- Botón X cuadrado (mínimo 48 px).
-	local close = makeButton("Close", "X", CLOSE_COLOR, WHITE)
-	close.AnchorPoint = Vector2.new(1, 0)
-	close.Position = UDim2.fromScale(0.985, 0.025)
-	close.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	close.Size = UDim2.fromScale(0.13, 0.13)
-	sizeLimit(close, Vector2.new(48, 48), nil)
-	close.Parent = panel
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0, GRID_PAD)
+	padding.PaddingBottom = UDim.new(0, GRID_PAD + UiTheme.SHADOW_OFFSET)
+	padding.PaddingLeft = UDim.new(0, GRID_PAD)
+	padding.PaddingRight = UDim.new(0, GRID_PAD + SCROLLBAR)
+	padding.Parent = scroll
 
-	-- Cuadrícula de 4 columnas x 3 filas.
-	local grid = Instance.new("Frame")
-	grid.Name = "Grid"
-	grid.BackgroundTransparency = 1
-	grid.Position = UDim2.fromScale(0.03, 0.18)
-	grid.Size = UDim2.fromScale(0.94, 0.64)
-	grid.Parent = panel
-
-	local layout = Instance.new("UIGridLayout")
-	layout.CellSize = UDim2.fromScale(0.235, 0.31)
-	layout.CellPadding = UDim2.fromScale(0.02, 0.035)
-	layout.FillDirection = Enum.FillDirection.Horizontal
-	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = grid
+	local grid = Instance.new("UIGridLayout")
+	grid.CellPadding = UDim2.fromOffset(GRID_GAP, GRID_GAP + UiTheme.SHADOW_OFFSET)
+	grid.FillDirection = Enum.FillDirection.Horizontal
+	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = scroll
+	scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		fitGrid(scroll, grid)
+	end)
+	fitGrid(scroll, grid)
 
 	local cards: { [string]: Card } = {}
 	for index, id in order do
 		local item = items[id]
 		if item then
-			cards[id] = createCard(id, item, index, grid)
+			cards[id] = createCard(id, item, index, scroll)
 		end
 	end
 
-	local status = makeLabel("Status", "", WHITE)
-	status.Position = UDim2.fromScale(0.03, 0.85)
-	status.Size = UDim2.fromScale(0.94, 0.11)
-	status.Parent = panel
+	local status = UiTheme.label("Status", "", Colors.White, 26, UiTheme.Fonts.Heavy)
+	status.Position = UDim2.fromScale(0.03, 0.91)
+	status.Size = UDim2.fromScale(0.94, 0.075)
+	UiTheme.textOutline(status)
+	status.Parent = face
 
-	-- Capa transparente detrás de la confirmación: frena los toques a las tarjetas.
+	-- Capa oscura detrás de la confirmación: frena los toques a las tarjetas.
 	local blocker = Instance.new("TextButton")
 	blocker.Name = "Blocker"
 	blocker.Visible = false
 	blocker.Active = true
 	blocker.AutoButtonColor = false
 	blocker.Text = ""
-	blocker.BackgroundTransparency = 1
+	blocker.BackgroundColor3 = Color3.new(0, 0, 0)
+	blocker.BackgroundTransparency = 0.45
 	blocker.BorderSizePixel = 0
 	blocker.Size = UDim2.fromScale(1, 1)
-	blocker.ZIndex = CONFIRM_Z - 1
+	blocker.ZIndex = BLOCKER_Z
 	blocker.Parent = gui
 
-	-- Confirmación de compra, encima de todo.
-	local confirm = Instance.new("Frame")
-	confirm.Name = "Confirm"
-	confirm.Visible = false
-	confirm.Active = true -- tocar el texto no cancela la compra
-	confirm.AnchorPoint = Vector2.new(0.5, 0.5)
-	confirm.Position = UDim2.fromScale(0.5, 0.5)
-	confirm.Size = ShopPanel.CONFIRM_OPEN_SIZE
-	confirm.BackgroundColor3 = PANEL_COLOR
-	confirm.BorderSizePixel = 0
-	confirm.ZIndex = CONFIRM_Z
-	sizeLimit(confirm, Vector2.new(300, 170), Vector2.new(560, 320))
-	corner(confirm, 0.08)
-	local confirmStroke = Instance.new("UIStroke")
-	confirmStroke.Color = GOLD
-	confirmStroke.Thickness = 3
-	confirmStroke.Parent = confirm
-	confirm.Parent = gui
-
-	local confirmText = makeLabel("Text", "", WHITE)
-	confirmText.Position = UDim2.fromScale(0.05, 0.08)
-	confirmText.Size = UDim2.fromScale(0.9, 0.46)
-	confirmText.ZIndex = CONFIRM_Z + 1
-	confirmText.Parent = confirm
-
-	local confirmBuy = makeButton("Buy", "COMPRAR", BUY_COLOR, WHITE)
-	confirmBuy.Position = UDim2.fromScale(0.05, 0.62)
-	confirmBuy.Size = UDim2.fromScale(0.42, 0.3)
-	confirmBuy.ZIndex = CONFIRM_Z + 1
-	confirmBuy.Parent = confirm
-
-	local confirmCancel = makeButton("Cancel", "CANCELAR", CANCEL_COLOR, WHITE)
-	confirmCancel.Position = UDim2.fromScale(0.53, 0.62)
-	confirmCancel.Size = UDim2.fromScale(0.42, 0.3)
-	confirmCancel.ZIndex = CONFIRM_Z + 1
-	confirmCancel.Parent = confirm
+	local confirm, confirmScale, confirmSlot, confirmText, confirmPrice, confirmBuy, confirmCancel =
+		createConfirm(gui)
 
 	gui.Parent = parent
 	return {
 		gui = gui,
 		openButton = openButton,
+		openGlow = openGlow,
+		openBadge = openBadge,
+		glowTween = glowTween,
 		panel = panel,
+		panelScale = panelScale,
 		coins = coins,
 		status = status,
 		close = close,
+		tabs = tabs,
+		scroll = scroll,
 		cards = cards,
-		confirm = confirm,
 		blocker = blocker,
+		confirm = confirm,
+		confirmScale = confirmScale,
+		confirmSlot = confirmSlot,
 		confirmText = confirmText,
+		confirmPrice = confirmPrice,
 		confirmBuy = confirmBuy,
 		confirmCancel = confirmCancel,
 	}
+end
+
+-- Muestra solo las tarjetas de una pestaña y resalta la pestaña elegida.
+function ShopPanel.setTab(refs: Refs, tab: Tab)
+	for kind, button in refs.tabs do
+		if kind == tab then
+			UiTheme.setButtonColor(button, Colors.Yellow, Colors.DarkText)
+		else
+			UiTheme.setButtonColor(button, Colors.PanelLight, Colors.White)
+		end
+	end
+	for _, card in refs.cards do
+		card.root.Visible = card.kind == tab
+	end
+	refs.scroll.CanvasPosition = Vector2.zero
+end
+
+-- Dibuja el estado de una tarjeta. `missing` = monedas que faltan (solo en CantAfford).
+function ShopPanel.drawCard(card: Card, state: ShopRules.CardState, missing: number)
+	local text: string
+	local color: Color3
+	if state == "Buy" then
+		text = "COMPRAR"
+		color = Colors.Green
+	elseif state == "CantAfford" then
+		text = `FALTAN {HudText.formatCoins(missing)}`
+		color = Colors.Gray
+	elseif state == "Equip" then
+		text = "EQUIPAR"
+		color = Colors.Turquoise
+	elseif state == "Equipped" then
+		text = "EQUIPADA ✓"
+		color = Colors.Gold
+	else
+		text = "QUITAR"
+		color = Colors.Orange
+	end
+	if card.action.Text ~= text then
+		card.action.Text = text
+	end
+	card.actionFace.BackgroundColor3 = color
+	local owned = state == "Equip" or state == "Equipped" or state == "Unequip"
+	card.price.Visible = not owned
+	card.priceText.TextColor3 = if state == "CantAfford" then Colors.Red else Colors.Gold
+	local equipped = state == "Equipped" or state == "Unequip"
+	card.stroke.Color = if equipped then Colors.Gold else Colors.Outline
+	card.stroke.Thickness = if equipped then 4 else UiTheme.STROKE
+	card.face.BackgroundColor3 = if state == "CantAfford" then Colors.PanelLight else Colors.Card
+end
+
+-- Llena la ventana de confirmación con el artículo.
+function ShopPanel.showConfirm(refs: Refs, id: string, item: ShopRules.ItemInfo)
+	-- Borra solo el dibujo anterior (los Frames); el borde y la proporción se quedan.
+	for _, child in refs.confirmSlot:GetChildren() do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	refs.confirmSlot.BackgroundColor3 = if item.kind == "Skin"
+		then item.color
+		else UiTheme.darken(item.color, 0.35)
+	local icon = ShopPanel.buildItemIcon(id, item)
+	icon.Size = UDim2.fromScale(0.8, 0.8)
+	icon.Parent = refs.confirmSlot
+	refs.confirmText.Text = item.label
+	refs.confirmPrice.Text = HudText.formatCoins(item.price)
+end
+
+-- Enciende o apaga el brillo que late en el botón TIENDA.
+function ShopPanel.setGlow(refs: Refs, on: boolean)
+	if refs.openGlow.Visible == on then
+		return
+	end
+	refs.openGlow.Visible = on
+	refs.openBadge.Visible = on
+	if on then
+		refs.openGlow.BackgroundTransparency = 0.35
+		refs.glowTween:Play()
+	else
+		refs.glowTween:Cancel()
+	end
 end
 
 return ShopPanel
