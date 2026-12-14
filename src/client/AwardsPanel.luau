@@ -9,6 +9,8 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AwardRules = require(Shared:WaitForChild("AwardRules"))
 
+local UiTheme = require(script.Parent.UiTheme)
+
 -- Color de fondo de cada premio.
 local COLORS: { [AwardRules.AwardKind]: Color3 } = table.freeze({
 	Hero = Color3.fromRGB(40, 120, 220),
@@ -24,8 +26,8 @@ local ICONS: { [AwardRules.AwardKind]: string } = table.freeze({
 	Survivors = "🎉",
 })
 
-local PANEL_COLOR = Color3.fromRGB(20, 20, 30)
-local GOLD = Color3.fromRGB(255, 200, 40)
+local PANEL_COLOR = UiTheme.Colors.Panel
+local GOLD = UiTheme.Colors.Gold
 local WIN_TEXT = "¡Ganaste este premio!"
 
 -- Tamaños del texto: nunca tan chico que no se lea en un teléfono, ni gigante en PC.
@@ -40,8 +42,7 @@ local POP_FROM = 0.6
 local AwardsPanel = {}
 
 local function addCorner(parent: GuiObject)
-	local corner = Instance.new("UICorner")
-	corner.Parent = parent
+	UiTheme.corner(parent, UiTheme.Radius.Large)
 end
 
 -- Crea un texto con el estilo común; "top" y "height" son fracciones del alto del padre.
@@ -58,10 +59,10 @@ local function addText(
 	label.Position = UDim2.fromScale(0.03, top)
 	label.Size = UDim2.fromScale(0.94, height)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.BuilderSansBold
+	label.Font = UiTheme.Fonts.Title
 	label.TextScaled = true
 	label.TextColor3 = Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
+	UiTheme.textOutline(label)
 	label.Text = text
 
 	local sizeConstraint = Instance.new("UITextSizeConstraint")
@@ -80,6 +81,7 @@ local function buildCard(card: AwardRules.AwardCard, localUserId: number): Frame
 	frame.Name = `Card_{card.kind}`
 	frame.BackgroundColor3 = COLORS[card.kind]
 	addCorner(frame)
+	UiTheme.shade(frame)
 
 	addText(frame, "Icon", ICONS[card.kind], 0, 0.22, MAX_TEXT_SIZE)
 	addText(frame, "AwardTitle", AwardRules.title(card.kind), 0.22, 0.18, MAX_TEXT_SIZE)
@@ -90,12 +92,11 @@ local function buildCard(card: AwardRules.AwardCard, localUserId: number): Frame
 	local banner = addText(frame, "Banner", WIN_TEXT, 0.82, 0.16, MAX_TEXT_SIZE)
 	banner.Visible = won
 
-	-- Borde dorado solo en las tarjetas que ganó este jugador.
+	-- Borde oscuro de caricatura; dorado y más grueso en las tarjetas que ganó este jugador.
 	if won then
-		local stroke = Instance.new("UIStroke")
-		stroke.Color = GOLD
-		stroke.Thickness = 4
-		stroke.Parent = frame
+		UiTheme.stroke(frame, GOLD, 5)
+	else
+		UiTheme.stroke(frame)
 	end
 
 	return frame
@@ -137,6 +138,7 @@ function AwardsPanel.build(
 	panel.BackgroundTransparency = 0.15
 	panel.Active = false -- no bloquea los toques del juego
 	addCorner(panel)
+	UiTheme.stroke(panel)
 
 	addText(panel, "Title", AwardRules.winnerTitle(awards.winner), 0, 0.18, MAX_TITLE_SIZE)
 

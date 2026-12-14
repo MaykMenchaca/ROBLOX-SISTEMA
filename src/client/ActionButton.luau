@@ -10,6 +10,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
+local UiTheme = require(script.Parent.UiTheme)
+
 type TroveObject = typeof(Trove.new())
 
 export type Options = {
@@ -50,15 +52,16 @@ function ActionButton.create(parent: ScreenGui, options: Options): TextButton
 	button.BorderSizePixel = 0
 	button.AutoButtonColor = true
 	button.TextScaled = true
-	button.Font = Enum.Font.BuilderSansBold
+	button.Font = UiTheme.Fonts.Title
 	button.TextColor3 = Color3.new(1, 1, 1)
 	button.TextStrokeTransparency = 0.3
 	button.Text = options.title
 	button.Visible = if options.touchOnly then UserInputService.TouchEnabled else true
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.2, 0)
-	corner.Parent = button
+	-- Estilo de la pantalla v2: esquinas, borde oscuro y brillo arriba.
+	UiTheme.corner(button, UDim.new(0.2, 0))
+	UiTheme.stroke(button)
+	UiTheme.shade(button)
 
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio = 1
@@ -92,7 +95,7 @@ function ActionButton.create(parent: ScreenGui, options: Options): TextButton
 		keyHint.Size = UDim2.fromScale(0.22, 0.22)
 		keyHint.BackgroundTransparency = 1
 		keyHint.TextScaled = true
-		keyHint.Font = Enum.Font.BuilderSansBold
+		keyHint.Font = UiTheme.Fonts.Title
 		keyHint.TextColor3 = Color3.new(1, 1, 1)
 		keyHint.TextStrokeTransparency = 0.3
 		keyHint.Text = keyHintText
