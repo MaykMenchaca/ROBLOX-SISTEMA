@@ -919,12 +919,6 @@ end
 for i, z in ipairs({ -104, -84, -64, -44, 44, 64, 84, 104 }) do
 	tube("MuralGlobo", "X", 7, 0.2, v(129.9, if i % 2 == 0 then 11 else 8, z), color(i), "Deco")
 end
-for i = 1, 6 do
-	local x = -130 + i * 37
-	box("MuralCuadro", x - 4, x + 4, 5, 12, -115, -114.8, color(i), "Deco")
-	box("MuralCuadro", x - 4, x + 4, 5, 12, 114.8, 115, color(i + 3), "Deco")
-end
-
 -- 3.2 Norte: salones de dos pisos ----------------------------------------------------------------
 -- Tres salones (40 de ancho) entre Z -98 y -68. Arriba, un balcón con torre del reloj.
 
@@ -1089,7 +1083,7 @@ wall("X", 98, -50, 50, 1, 18, CREMA, {
 }, ROJO, 1)
 wall("Z", -50, 64, 98, 1, 18, MENTA, { { 80, 92, 1, 14 } }, AMARILLO, -1)
 wall("Z", 50, 64, 98, 1, 18, MENTA, { { 80, 92, 1, 14 } }, AMARILLO, 1)
-for _, x in ipairs({ -48, -24, 0, 24, 48 }) do
+for _, x in ipairs({ -48, -30, -14, 14, 30, 48 }) do
 	column(x, 64, 1, 18, CREMA)
 end
 
@@ -1179,7 +1173,7 @@ box("LineaCancha", -0.2, 0.2, 1, 1.15, -22, 22, BLANCO, "Deco")
 disc("CirculoCentral", 14, 0, 1.1, 1.14, 0, BLANCO)
 disc("CirculoCentral", 13.4, 0, 1.14, 1.18, 0, CANCHA)
 
-for _, x in ipairs({ -36, 0, 36 }) do
+for _, x in ipairs({ -36, -14, 14, 36 }) do
 	for _, z in ipairs({ -24, 24 }) do
 		column(x, z, 1, 29, if z < 0 then ROJO else AZUL)
 	end
@@ -1188,7 +1182,7 @@ box("CanchaTecho", -39, 39, 29, 30, -27, 27, METAL)
 for _, z in ipairs({ -24, 24 }) do
 	box("CanchaViga", -39, 39, 27.4, 29, z - 0.8, z + 0.8, GRIS, "Deco")
 end
-for _, x in ipairs({ -36, 0, 36 }) do
+for _, x in ipairs({ -36, -14, 14, 36 }) do
 	box("CanchaViga", x - 0.8, x + 0.8, 27.4, 29, -27, 27, GRIS, "Deco")
 end
 for i = 0, 2 do
@@ -1233,23 +1227,35 @@ for _, side in ipairs({ -1, 1 }) do
 		"Deco"
 	)
 end
-for _, side in ipairs({ -1, 1 }) do
-	local z = side * 19
-	pole("AroPoste", 0.8, 0, 1, 11, z + side * 1.4, GRIS)
-	box(
-		"AroTablero",
-		-3.2,
-		3.2,
-		10,
-		14.2,
-		z + side * 0.7 - 0.15,
-		z + side * 0.7 + 0.15,
-		BLANCO,
-		"Deco"
-	)
-	box("AroMarco", -1.4, 1.4, 11, 12.6, z + side * 0.5 - 0.2, z + side * 0.5 - 0.05, ROJO, "Deco")
-	disc("Aro", 3, 0, 10, 10.25, z - side * 0.6, NARANJA)
-	disc("AroRed", 2, 0, 8.4, 10, z - side * 0.6, ESPUMA)
+for _, ax in ipairs({ -25, 25 }) do
+	for _, side in ipairs({ -1, 1 }) do
+		local z = side * 19
+		pole("AroPoste", 0.8, ax, 1, 11, z + side * 1.4, GRIS)
+		box(
+			"AroTablero",
+			ax - 3.2,
+			ax + 3.2,
+			10,
+			14.2,
+			z + side * 0.7 - 0.15,
+			z + side * 0.7 + 0.15,
+			BLANCO,
+			"Deco"
+		)
+		box(
+			"AroMarco",
+			ax - 1.4,
+			ax + 1.4,
+			11,
+			12.6,
+			z + side * 0.5 - 0.2,
+			z + side * 0.5 - 0.05,
+			ROJO,
+			"Deco"
+		)
+		disc("Aro", 3, ax, 10, 10.25, z - side * 0.6, NARANJA)
+		disc("AroRed", 2, ax, 8.4, 10, z - side * 0.6, ESPUMA)
+	end
 end
 -- Bancas para mirar el juego, pegadas a los bordes de la cancha
 for _, x in ipairs({ -18, 18 }) do
@@ -1442,6 +1448,284 @@ for i, spot in ipairs({
 		spot[2] - 1.5,
 		spot[2] + 1.5,
 		color(i),
+		"Deco"
+	)
+end
+
+-- 3.8b Piso con vida: pintura plana de 0.1 de alto (sin choque, sin sombra) ---------------------------------
+-- Capas: 1.0 a 1.1 baldosas y franjas, 1.1 a 1.2 juegos y marcas, 1.2 a 1.3 sombras suaves.
+
+local function flat(name: string, x1: number, x2: number, z1: number, z2: number, y: number, paint)
+	return box(name, x1, x2, y, y + 0.1, z1, z2, paint, "Deco")
+end
+
+local function flatDisc(name: string, diameter: number, x: number, z: number, y: number, paint)
+	return disc(name, diameter, x, y, y + 0.1, z, paint)
+end
+
+-- Sombra suave pintada (más baja que las marcas)
+local function shade(x: number, z: number, diameter: number)
+	flatDisc("SombraSuave", diameter, x, z, 1.2, SOMBRA)
+end
+
+-- Baldosas a cuadros de un solo tono extra (el tono base ya es el de la plaza)
+local function tiles(x1: number, x2: number, z1: number, z2: number, size: number, paint)
+	local cols = math.floor((x2 - x1) / size)
+	local rows = math.floor((z2 - z1) / size)
+	for ix = 0, cols - 1 do
+		for iz = 0, rows - 1 do
+			if (ix + iz) % 2 == 0 then
+				flat(
+					"Baldosa",
+					x1 + ix * size,
+					x1 + (ix + 1) * size,
+					z1 + iz * size,
+					z1 + (iz + 1) * size,
+					1.05,
+					paint
+				)
+			end
+		end
+	end
+end
+
+-- Flecha pintada: punta en (x, z) mirando a +X (dir = 1) o -X (dir = -1)
+local function arrow(x: number, z: number, dir: number, paint)
+	flat(
+		"FlechaCuerpo",
+		math.min(x, x - dir * 12),
+		math.max(x, x - dir * 12),
+		z - 0.9,
+		z + 0.9,
+		1.1,
+		paint
+	)
+	for _, s in ipairs({ -1, 1 }) do
+		local arm =
+			add("FlechaPunta", v(8, 0.1, 1.8), v(x - dir * 2.8, 1.15, z + s * 2.8), paint, "Deco")
+		arm.rotation = v(0, math.deg(math.atan2(s, dir)), 0)
+	end
+end
+
+-- Baldosas por área (cada plaza con su color)
+tiles(-70, 70, -64, -32, 8, look(168, 156, 140, Enum.Material.Concrete))
+tiles(-56, 56, 32, 56, 8, look(196, 178, 150, Enum.Material.Concrete))
+tiles(-104, -66, 26, 54, 8, look(206, 186, 140, Enum.Material.Concrete))
+-- Felpudos de colores frente a cada puerta de los salones y bajo cada hueco del comedor
+for i, c in ipairs({ -40, 0, 40 }) do
+	flat("Felpudo", c - 6, c + 6, -66.5, -62, 1.1, ({ ROJO, AZUL, MORADO })[i])
+	flat("FelpudoBorde", c - 5, c + 5, -65.8, -62.7, 1.15, PAPEL)
+end
+for i, x in ipairs({ -39, -22, 0, 22, 39 }) do
+	flat("Felpudo", x - 5, x + 5, 58, 63, 1.1, color(i + 3))
+end
+
+-- Caminos de otro tono (arena): del patio a cada puerta, al castillo y a la fuente
+for _, c in ipairs({ -40, 0, 40 }) do
+	flat("CaminoArena", c - 7, c + 7, -62, -26, 1.08, ARENA)
+	flat("CaminoArenaBorde", c - 7, c - 6.4, -62, -26, 1.12, JUNTA)
+	flat("CaminoArenaBorde", c + 6.4, c + 7, -62, -26, 1.12, JUNTA)
+end
+flat("CaminoArena", CX - 7, CX + 7, 24, 44, 1.08, ARENA)
+-- Aro de ladrillo alrededor de la fuente
+flatDisc("FuenteAnillo", 36, FX, 0, 1.2, LADRILLO)
+flatDisc("FuenteAnillo", 33, FX, 0, 1.3, CREMA)
+
+-- Pasto en franjas: pegado a los edificios y a las bardas
+flat("PastoFranja", -60, 60, -68, -65, 1.1, PASTO)
+flat("PastoFranja", -50, 50, 61, 64, 1.1, PASTO)
+flat("PastoFranja", -72, 72, -115, -112.4, 1.1, PASTO)
+flat("PastoFranja", -72, 72, 112.4, 115, 1.1, PASTO)
+flat("PastoFranja", -106, -104, -115, 115, 1.1, PASTO)
+flat("PastoFranja", 104, 106, -115, 115, 1.1, PASTO)
+
+-- Zonas seguras: flechas hacia el patio, letra grande y rayas de carril
+for _, zone in ipairs({ { -1, "A", 1 }, { 1, "B", -1 } }) do
+	local side, letter, dir = zone[1], zone[2], zone[3]
+	for _, z in ipairs({ -96, -62, -14, 14, 62, 96 }) do
+		arrow(side * 108, z, dir, BLANCO)
+	end
+	flat("ZonaMarca", side * 112 - 7, side * 112 + 7, -7, 7, 1.12, BLANCO)
+	local mark = flat(
+		"ZonaLetra",
+		side * 112 - 6,
+		side * 112 + 6,
+		-6,
+		6,
+		1.2,
+		side == -1 and AZUL or NARANJA
+	)
+	mark.text, mark.face = letter, "Top"
+	mark.ink = Color3.fromRGB(250, 250, 245)
+	for i = -4, 4 do
+		flat("ZonaRaya", side * 124 - 0.3, side * 124 + 0.3, i * 24 - 5, i * 24 + 5, 1.12, BLANCO)
+	end
+end
+
+-- Pistas de carreras en los callejones traseros: tres carriles con meta de cuadros
+for _, edge in ipairs({ { -1, -1 }, { 1, 1 } }) do
+	local sz, dz = edge[1], edge[2]
+	local z0 = sz * 99.5
+	flat(
+		"PistaAsfalto",
+		-72,
+		72,
+		math.min(z0, z0 + dz * 12.6),
+		math.max(z0, z0 + dz * 12.6),
+		1.1,
+		look(96, 100, 112, Enum.Material.Concrete)
+	)
+	for lane = 0, 3 do
+		local z = z0 + dz * (0.3 + lane * 4.2)
+		flat("PistaLinea", -72, 72, z - 0.2, z + 0.2, 1.2, BLANCO)
+	end
+	for n = 0, 3 do
+		for m = 0, 1 do
+			local z = z0 + dz * (0.3 + n * 3.15)
+			flat(
+				"PistaMeta",
+				60 + m * 2,
+				62 + m * 2,
+				math.min(z, z + dz * 3.15),
+				math.max(z, z + dz * 3.15),
+				1.2,
+				if (n + m) % 2 == 0 then NEGRO else BLANCO
+			)
+		end
+	end
+	for lane = 0, 2 do
+		local z = z0 + dz * (2.4 + lane * 4.2)
+		local number = flat(
+			"PistaNumero",
+			-68,
+			-64,
+			z - 1.4,
+			z + 1.4,
+			1.2,
+			look(96, 100, 112, Enum.Material.Concrete)
+		)
+		number.text, number.face = tostring(lane + 1), "Top"
+		number.ink = Color3.fromRGB(255, 255, 255)
+	end
+end
+
+-- Juegos pintados en las plazas
+-- Tres en raya (plaza del norte, oeste)
+for _, o in ipairs({ -4, 4 }) do
+	flat("TresEnRaya", -48 + o - 0.3, -48 + o + 0.3, -57, -39, 1.2, BLANCO)
+	flat("TresEnRaya", -57, -39, -48 + o - 0.3, -48 + o + 0.3, 1.2, BLANCO)
+end
+for i, spot in ipairs({ { -8, -8 }, { 0, 0 }, { 8, 8 }, { 8, -8 } }) do
+	local mx, mz = -48 + spot[1], -48 + spot[2]
+	if i % 2 == 1 then
+		flatDisc("TresX", 5, mx, mz, 1.3, ROJO)
+		flatDisc("TresXHueco", 3.4, mx, mz, 1.35, SUELO_CLARO)
+	else
+		flat("TresO", mx - 3, mx + 3, mz - 0.5, mz + 0.5, 1.3, AZUL)
+		flat("TresO", mx - 0.5, mx + 0.5, mz - 3, mz + 3, 1.3, AZUL)
+	end
+end
+-- Diana de círculos (plaza del norte, este)
+for i, d in ipairs({ 18, 14, 10, 6, 2.6 }) do
+	flatDisc("Diana", d, 48, -48, 1.1 + i * 0.03, if i % 2 == 1 then ROJO else BLANCO)
+end
+-- Rayuela del norte y círculos de salto en la plaza del sur
+for i = 1, 6 do
+	flat("Rayuela", -2, 2, -60 + i * 3.6, -57 + i * 3.6, 1.2, color(i))
+end
+for i, spot in ipairs({ { -48, 44 }, { -36, 52 }, { 36, 52 }, { 48, 44 } }) do
+	flatDisc("CirculoSalto", 8, spot[1], spot[2], 1.2, color(i + 1))
+	flatDisc("CirculoSalto", 5, spot[1], spot[2], 1.3, BLANCO)
+	flatDisc("CirculoSalto", 2.2, spot[1], spot[2], 1.4, color(i + 1))
+end
+-- Flechas que apuntan a cada zona segura
+arrow(-96, -48, -1, AMARILLO)
+arrow(-96, 48, -1, AMARILLO)
+arrow(96, -48, 1, AMARILLO)
+arrow(96, 48, 1, AMARILLO)
+-- Huellas de pies por el camino central
+for i = 0, 7 do
+	flatDisc("Huella", 1.8, -90 + i * 20, if i % 2 == 0 then -2 else 2, 1.2, ROSA)
+end
+
+-- Sombras suaves: bajo la cancha, a los pies de los edificios y de los árboles de las esquinas
+flat("SombraSuave", -39, 39, -27, 27, 1.22, SOMBRA)
+flat("SombraSuave", -60, 60, -67, -62, 1.22, SOMBRA)
+flat("SombraSuave", -52, 52, 62, 66, 1.22, SOMBRA)
+for _, sx in ipairs({ -1, 1 }) do
+	for _, sz in ipairs({ -1, 1 }) do
+		shade(sx * 98 + 4, sz * 105 + 3, 20)
+		shade(sx * 83 + 4, sz * 106 + 3, 16)
+		shade(sx * 94 + 4, sz * 88 + 3, 16)
+	end
+end
+
+-- Murales grandes en las bardas
+-- Norte: ciudad de colores (se ve desde el callejón y las esquinas)
+local CIUDAD = { ROJO, AZUL, AMARILLO, VERDE, MORADO, NARANJA, TURQUESA, ROSA }
+for i = 0, 11 do
+	local x = -100 + i * 17
+	local h = 7 + (i * 5) % 7
+	local paint = CIUDAD[i % 8 + 1]
+	box("MuralEdificio", x - 7, x + 7, 1, 1 + h, -114.9, -114.85, paint, "Deco")
+	box("MuralEdificioTecho", x - 7.4, x + 7.4, 1 + h, 1.7 + h, -114.9, -114.85, GRIS, "Deco")
+	for row = 0, math.floor(h / 4) - 1 do
+		for col = 0, 2 do
+			box(
+				"MuralVentana",
+				x - 4.5 + col * 3.6,
+				x - 2.7 + col * 3.6,
+				3 + row * 3.4,
+				4.8 + row * 3.4,
+				-114.85,
+				-114.8,
+				LUZ,
+				"Deco"
+			)
+		end
+	end
+end
+tube("MuralSolGrande", "Z", 12, 0.1, v(80, 14, -114.8), AMARILLO, "Deco")
+-- Sur: bosque con montañas
+for i, x in ipairs({ -80, -30, 30, 80 }) do
+	tube(
+		"MuralMontana",
+		"Z",
+		34,
+		0.1,
+		v(x, 1, 114.9),
+		if i % 2 == 0 then GRIS_CLARO else PIEDRA,
+		"Deco"
+	)
+end
+for i = 0, 10 do
+	local x = -96 + i * 19
+	box("MuralTronco", x - 0.7, x + 0.7, 1, 6, 114.85, 114.9, TRONCO, "Deco")
+	tube("MuralCopa", "Z", 8, 0.1, v(x, 9, 114.8), if i % 2 == 0 then HOJA else SETO, "Deco")
+end
+-- Oeste: planetas junto al arcoíris; este: ondas y peces
+for i, spot in ipairs({ { -100, 9, 14 }, { -84, 7, 10 }, { 46, 10, 12 } }) do
+	tube("MuralPlaneta", "X", spot[3], 0.1, v(-129.85, spot[2], spot[1]), color(i * 2 + 1), "Deco")
+	tube(
+		"MuralPlanetaAnillo",
+		"X",
+		spot[3] * 0.4,
+		0.15,
+		v(-129.8, spot[2], spot[1]),
+		color(i * 2 + 2),
+		"Deco"
+	)
+end
+for i = 0, 7 do
+	box(
+		"MuralOla",
+		129.8,
+		129.9,
+		1 + (i % 2) * 0.6,
+		3 + (i % 2) * 0.6,
+		-112 + i * 16,
+		-98 + i * 16,
+		AZUL,
 		"Deco"
 	)
 end
