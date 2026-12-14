@@ -1,7 +1,7 @@
 --!strict
 --[[
-	Construye el mapa "Patio de la escuela" v2 (patio-2).
-	Zonas y áreas: docs/mapas/patio.md.
+	Construye el mapa "Patio de la escuela" v3 (patio-3), el doble de grande que el v2.
+	Zonas, áreas y reglas de distribución: docs/mapas/patio.md.
 
 	Cómo usarlo: en Studio, en modo EDICIÓN (sin darle a Play), guarda antes una versión
 	del lugar y ejecuta este archivo UNA vez (barra de comandos o execute_luau).
@@ -26,9 +26,9 @@ local Workspace = game:GetService("Workspace")
 
 assert(not RunService:IsRunning(), "Ejecuta este script en modo edición, no durante una prueba.")
 
-local VERSION = "patio-2"
+local VERSION = "patio-3"
 local CENTER_X = 300
-local MAX_PIECES = 3500
+local MAX_PIECES = 4000
 local TRAMPOLINE_TAG = "Trampoline"
 
 ----------------------------------------------------------------------------------------------
@@ -50,7 +50,6 @@ local SUELO_OSCURO = look(157, 146, 134, Enum.Material.Concrete)
 local JUNTA = look(128, 118, 108, Enum.Material.Concrete)
 local CEMENTO = look(172, 164, 152, Enum.Material.Concrete)
 local LADRILLO = look(172, 108, 86, Enum.Material.Brick)
-local LADRILLO_OSCURO = look(142, 86, 72, Enum.Material.Brick)
 local TEJA = look(178, 92, 66, Enum.Material.Slate)
 local TEJA_CLARA = look(196, 112, 78, Enum.Material.Slate)
 local CREMA = look(224, 205, 160)
@@ -483,11 +482,6 @@ local function stone(x: number, z: number, size: number)
 	ball("Piedra", size, x, 1, z, PIEDRA)
 end
 
-local function tuft(x: number, z: number)
-	beam("Brizna", v(x, 1, z), v(x - 0.45, 2, z), 0.2, HOJA_CLARA)
-	beam("Brizna", v(x, 1, z), v(x + 0.45, 1.9, z - 0.2), 0.2, HOJA)
-end
-
 -- Tierra, raíces, piedras y flores al pie de un árbol.
 local function treeBase(x: number, z: number)
 	shadow(x, z, 10)
@@ -560,27 +554,6 @@ local function flowerTree(x: number, z: number)
 	for i, o in ipairs({ { 3.6, 12, 1 }, { -3.2, 12.2, -1 }, { 1, 13.4, 2.2 }, { -1, 9, -3 } }) do
 		ball("Follaje", 1.8, x + o[1], o[2], z + o[3], if i % 2 == 0 then deep else mid)
 	end
-end
-
-local function palmTree(x: number, z: number)
-	treeBase(x, z)
-	pole("Tronco", 1.6, x, 1, 7, z, TRONCO)
-	pole("Tronco", 1.3, x + 0.3, 7, 14, z, TRONCO)
-	for i = 1, 6 do
-		disc("Anillo", 1.95, x + 0.1, i * 2, i * 2 + 0.35, z, MADERA_CLARA)
-	end
-	local top = v(x + 0.3, 14.2, z)
-	for i = 0, 7 do
-		local a = i * math.pi / 4
-		local mid = v(top.X + math.cos(a) * 2.6, 14.9, top.Z + math.sin(a) * 2.6)
-		local tip = v(top.X + math.cos(a) * 5, 13.2, top.Z + math.sin(a) * 5)
-		local paint = if i % 2 == 0 then HOJA else HOJA_CLARA
-		beam("Palma", top, mid, 0.9, paint)
-		beam("Palma", mid, tip, 0.6, paint)
-	end
-	ball("Coco", 1.3, x + 1, 13.4, z, TRONCO)
-	ball("Coco", 1.3, x - 0.3, 13.3, z + 0.7, TRONCO)
-	ball("Coco", 1.2, x - 0.2, 13.4, z - 0.7, TRONCO)
 end
 
 -- Banca de tablones con patas de fierro. "back" (1 o -1) es el lado del respaldo.
@@ -749,36 +722,6 @@ local function planter(x: number, z: number, floorY: number, paint)
 	ball("Flor", 0.6, x - 0.8, floorY + 3.2, z - 0.7, paint)
 end
 
-local function backpack(x: number, z: number, floorY: number, appearance)
-	deco("Mochila", x - 0.9, x + 0.9, floorY, floorY + 1.8, z - 0.55, z + 0.55, appearance)
-	tube("MochilaTapa", "X", 1.1, 1.8, v(x, floorY + 1.8, z), appearance, "Deco")
-	deco(
-		"MochilaBolsa",
-		x - 0.65,
-		x + 0.65,
-		floorY + 0.2,
-		floorY + 1.1,
-		z + 0.55,
-		z + 0.9,
-		AMARILLO
-	)
-	deco("Cierre", x - 0.55, x + 0.55, floorY + 0.95, floorY + 1.02, z + 0.9, z + 0.95, NEGRO)
-	for _, dx in ipairs({ -0.6, 0.6 }) do
-		deco(
-			"Asa",
-			x + dx - 0.12,
-			x + dx + 0.12,
-			floorY + 0.3,
-			floorY + 1.9,
-			z - 0.85,
-			z - 0.6,
-			NEGRO
-		)
-	end
-	deco("AsaMano", x - 0.35, x + 0.35, floorY + 2.35, floorY + 2.6, z - 0.15, z + 0.15, NEGRO)
-	ball("Llavero", 0.35, x + 0.9, floorY + 0.9, z + 0.7, ROJO)
-end
-
 -- Trampolín: base sólida, lona etiquetada (la lee TrampolineController), resortes y patas.
 local function trampoline(x: number, z: number, power: number)
 	shadow(x, z, 11.5)
@@ -852,845 +795,1023 @@ end
 ----------------------------------------------------------------------------------------------
 -- 3. Áreas del patio
 ----------------------------------------------------------------------------------------------
+-- Regla de diseño: pocas áreas grandes, plazas abiertas entre ellas y los adornos pegados
+-- a muros y esquinas. Medidas relativas al centro (X = 0 es el 300 del mundo).
+--   Interior: X de -130 a 130 y Z de -115 a 115 (260 x 230). Norte = Z negativa.
 
--- 3.1 Suelo, bardas y zonas seguras -----------------------------------------------------------
-
-box("Suelo", -94, 94, 0, 1, -82, 82, SUELO)
-
-for _, z in ipairs({ -81, 81 }) do
-	box("Barda", -94, 94, 1, 17, z - 1, z + 1, LADRILLO)
-	box("BardaRemate", -94, 94, 17, 17.8, z - 1.3, z + 1.3, CREMA, "Deco")
-	box("Barrera", -94, 94, 17, 60, z - 1, z + 1, INVISIBLE)
-end
-box("Barda", -94, -92, 1, 17, -80, 80, LADRILLO)
-box("BardaRemate", -94.3, -91.7, 17, 17.8, -80, 80, CREMA, "Deco")
-box("Barrera", -94, -92, 17, 60, -80, 80, INVISIBLE)
-
--- Barda este con reja en medio, para ver la calle y el autobús
-for _, range in ipairs({ { -80, -26 }, { 26, 80 } }) do
-	box("Barda", 92, 94, 1, 17, range[1], range[2], LADRILLO)
-	box("BardaRemate", 91.7, 94.3, 17, 17.8, range[1], range[2], CREMA, "Deco")
-end
-box("Barrera", 92, 94, 17, 60, -80, 80, INVISIBLE)
-box("Barrera", 92.5, 93.5, 1, 17, -26, 26, INVISIBLE)
-box("RejaBase", 92, 94, 1, 3, -26, 26, CREMA)
-for i = 0, 8 do
-	pole("RejaBarrote", 0.7, 93, 3, 15, -24 + i * 6, AZUL, "Deco")
-end
-box("RejaRiel", 92.6, 93.4, 14, 15, -26, 26, AZUL, "Deco")
-for _, z in ipairs({ -26, 26 }) do
-	pole("RejaColumna", 3, 93, 1, 19, z, AMARILLO, "Deco")
-	ball("RejaBola", 3.5, 93, 20, z, ROJO)
+-- Columna sencilla con base y capitel. Choca solo el fuste.
+local function column(x: number, z: number, y1: number, y2: number, paint)
+	pole("Columna", 2.4, x, y1, y2, z, paint)
+	deco("ColumnaBase", x - 1.7, x + 1.7, y1, y1 + 0.8, z - 1.7, z + 1.7, GRIS_CLARO)
+	deco("ColumnaCapitel", x - 1.9, x + 1.9, y2 - 0.9, y2, z - 1.9, z + 1.9, PAPEL)
 end
 
--- Zonas seguras: 20 de fondo, despejadas. Los pisos se ven; las zonas son invisibles.
+-- Seto bajo con flores encima. Va de (x1,z1) a (x2,z2), alineado a un eje.
+local function hedge(x1: number, x2: number, z1: number, z2: number, paint)
+	box("Seto", x1, x2, 1, 4.6, z1, z2, SETO)
+	deco("SetoTop", x1 - 0.2, x2 + 0.2, 4.6, 5.2, z1 - 0.2, z2 + 0.2, HOJA)
+	local horizontal = math.abs(x2 - x1) > math.abs(z2 - z1)
+	local long = math.max(math.abs(x2 - x1), math.abs(z2 - z1))
+	for i = 0, math.floor(long / 5) - 1 do
+		local t = 2.5 + i * 5
+		local fx = (x1 + x2) / 2
+		local fz = (z1 + z2) / 2
+		if horizontal then
+			fx = math.min(x1, x2) + t
+		else
+			fz = math.min(z1, z2) + t
+		end
+		ball("SetoFlor", 1.1, fx, 5.2, fz, paint)
+	end
+end
+
+-- 3.1 Suelo, bardas, zonas seguras y piso pintado ------------------------------------------------
+
+box("Suelo", -132, 132, 0, 1, -117, 117, SUELO)
+
+for _, z in ipairs({ -116, 116 }) do
+	box("Barda", -132, 132, 1, 17, z - 1, z + 1, LADRILLO)
+	box("BardaRemate", -132.3, 132.3, 17, 17.8, z - 1.3, z + 1.3, CREMA, "Deco")
+	box("Barrera", -132, 132, 17, 60, z - 1, z + 1, INVISIBLE)
+end
+box("Barda", -132, -130, 1, 17, -115, 115, LADRILLO)
+box("BardaRemate", -132.3, -129.7, 17, 17.8, -115, 115, CREMA, "Deco")
+box("Barrera", -132, -130, 17, 60, -115, 115, INVISIBLE)
+
+-- Barda este con una reja en medio para ver la calle y el autobús
+for _, range in ipairs({ { -115, -30 }, { 30, 115 } }) do
+	box("Barda", 130, 132, 1, 17, range[1], range[2], LADRILLO)
+	box("BardaRemate", 129.7, 132.3, 17, 17.8, range[1], range[2], CREMA, "Deco")
+end
+box("Barrera", 130, 132, 17, 60, -115, 115, INVISIBLE)
+box("Barrera", 130.5, 131.5, 1, 17, -30, 30, INVISIBLE)
+box("RejaBase", 130, 132, 1, 3, -30, 30, CREMA)
+for i = 0, 9 do
+	pole("RejaBarrote", 0.7, 131, 3, 15, -27 + i * 6, AZUL, "Deco")
+end
+box("RejaRiel", 130.6, 131.4, 14, 15, -30, 30, AZUL, "Deco")
+for _, z in ipairs({ -30, 30 }) do
+	pole("RejaColumna", 3, 131.6, 1, 19, z, AMARILLO, "Deco")
+	ball("RejaBola", 3.5, 131.6, 20, z, ROJO)
+end
+
+-- Zonas seguras: 24 de fondo, despejadas. Los pisos se ven; las zonas son invisibles.
 for _, zone in ipairs({ { "A", -1, AZUL }, { "B", 1, NARANJA } }) do
 	local letter, side, paint = zone[1], zone[2], zone[3]
-	box("PisoZona" .. letter, side * 72, side * 92, 1, 1.1, -80, 80, paint, "Deco")
-	box("LineaZona" .. letter, side * 71, side * 72, 1, 1.15, -80, 80, BLANCO, "Deco")
-	box("Zona" .. letter, side * 72, side * 92, 1, 13, -80, 80, INVISIBLE, "Zone")
+	box("PisoZona" .. letter, side * 106, side * 130, 1, 1.1, -115, 115, paint, "Deco")
+	box("LineaZona" .. letter, side * 105, side * 106, 1, 1.15, -115, 115, BLANCO, "Deco")
+	box("Zona" .. letter, side * 106, side * 130, 1, 13, -115, 115, INVISIBLE, "Zone")
+end
+
+-- Plazas de concreto claro con borde de junta (pintura plana, no estorban)
+local function plaza(x1: number, x2: number, z1: number, z2: number)
+	box("Plaza", x1, x2, 1, 1.05, z1, z2, SUELO_CLARO, "Deco")
+	box("PlazaBorde", x1, x2, 1, 1.08, z1, z1 + 0.6, JUNTA, "Deco")
+	box("PlazaBorde", x1, x2, 1, 1.08, z2 - 0.6, z2, JUNTA, "Deco")
+	box("PlazaBorde", x1, x1 + 0.6, 1, 1.08, z1, z2, JUNTA, "Deco")
+	box("PlazaBorde", x2 - 0.6, x2, 1, 1.08, z1, z2, JUNTA, "Deco")
+end
+plaza(-70, 70, -64, -32) -- frente a los salones
+plaza(-58, 58, 32, 60) -- frente al comedor
+plaza(-104, -66, 26, 54) -- bajo el castillo
+-- Camino central de este a oeste (cruza la cancha y la fuente)
+box("Camino", -104, 104, 1, 1.05, -7, 7, SUELO_OSCURO, "Deco")
+for i = -8, 8 do
+	box("CaminoRaya", i * 12 - 2, i * 12 + 2, 1, 1.08, -0.3, 0.3, JUNTA, "Deco")
+end
+
+-- Pasto en las cuatro esquinas, junto a las bardas (ahí van los árboles)
+for _, sx in ipairs({ -1, 1 }) do
+	for _, sz in ipairs({ -1, 1 }) do
+		box("Pasto", sx * 74, sx * 104, 1, 1.08, sz * 77, sz * 113, PASTO, "Deco")
+		box("PastoBorde", sx * 74, sx * 104, 1, 1.12, sz * 77, sz * 77 + sz * 0.5, CEMENTO, "Deco")
+	end
 end
 
 -- Murales (pintura plana sobre las bardas)
--- Oeste: sol, colinas y arcoíris
-tube("MuralSol", "X", 9, 0.2, Vector3.new(-91.9, 11, -48), AMARILLO, "Deco")
-tube("MuralSolCentro", "X", 6, 0.2, Vector3.new(-91.8, 11, -48), NARANJA, "Deco")
+tube("MuralSol", "X", 12, 0.2, v(-129.9, 11, -62), AMARILLO, "Deco")
+tube("MuralSolCentro", "X", 8, 0.2, v(-129.8, 11, -62), NARANJA, "Deco")
 for i, paint in ipairs({ ROJO, NARANJA, AMARILLO, VERDE, AZUL, MORADO }) do
-	local half = 22 - i * 2.6
-	box("MuralArcoiris", -92, -91.8, 13.6 - i * 1.5, 15.1 - i * 1.5, -half, half, paint, "Deco")
+	local half = 36 - i * 4.5
+	box(
+		"MuralArcoiris",
+		-130,
+		-129.8,
+		14.6 - i * 1.5,
+		16.1 - i * 1.5,
+		5 - half,
+		5 + half,
+		paint,
+		"Deco"
+	)
 end
-for i, z in ipairs({ 34, 46, 60 }) do
+for i, z in ipairs({ 60, 80, 98 }) do
 	tube(
 		"MuralColina",
 		"X",
-		11 + i,
+		14 + i * 2,
 		0.15 + i * 0.05,
-		Vector3.new(-91.9, 1, z),
+		v(-129.9, 1, z),
 		if i % 2 == 0 then VERDE else SETO,
 		"Deco"
 	)
 end
--- Este (partes sólidas): globos de colores
-for i, z in ipairs({ -66, -50, -36, 36, 50, 66 }) do
-	local y = if i % 2 == 0 then 11 else 8
-	tube("MuralGlobo", "X", 6, 0.2, Vector3.new(91.9, y, z), color(i), "Deco")
+for i, z in ipairs({ -104, -84, -64, -44, 44, 64, 84, 104 }) do
+	tube("MuralGlobo", "X", 7, 0.2, v(129.9, if i % 2 == 0 then 11 else 8, z), color(i), "Deco")
 end
--- Norte y sur (se ven desde los callejones): franjas de cuadros
-for i = 1, 3 do
-	local x = -96 + i * 48
-	box("MuralCuadro", x - 3, x + 3, 5, 11, -80, -79.8, color(i), "Deco")
-	box("MuralCuadro", x - 3, x + 3, 5, 11, 79.8, 80, color(i + 3), "Deco")
-end
+-- 3.2 Norte: salones de dos pisos ----------------------------------------------------------------
+-- Tres salones (40 de ancho) entre Z -98 y -68. Arriba, un balcón con torre del reloj.
 
--- 3.2 Norte: salones (planta baja) y balcón (arriba) ------------------------------------------
+local FRONT_N, BACK_N = -68, -98
 
-for i, c in ipairs({ -32, 0, 32 }) do
+for i, c in ipairs({ -40, 0, 40 }) do
 	local paint = ({ CREMA, MENTA, DURAZNO })[i]
 	local trim = ({ ROJO, AZUL, MORADO })[i]
-	box(
-		"SalonPiso",
-		c - 15.5,
-		c + 15.5,
-		1,
-		1.05,
-		-71,
-		-47,
-		({
-			look(200, 150, 100, Enum.Material.WoodPlanks),
-			look(160, 200, 240),
-			look(240, 200, 120),
-		})[i],
-		"Deco"
-	)
-	-- Frente (al patio): puerta a la izquierda y ventana baja a la derecha
-	wall("X", -46.5, c - 16, c + 16, 1, 15, paint, {
-		{ c - 12.5, c - 3.5, 1, 12 },
-		{ c + 4, c + 12, 4, 11 },
-	}, trim, 1)
-	-- Atrás (al callejón): ventana a la izquierda y puerta a la derecha
-	wall("X", -71.5, c - 16, c + 16, 1, 15, paint, {
-		{ c - 12, c - 4, 4, 11 },
-		{ c + 3.5, c + 12.5, 1, 12 },
-	}, trim, -1)
-	sign("SALÓN " .. i, c + 8, 13.2, -45.7, 9, "Back", BLANCO)
+	local x1, x2 = c - 20, c + 20
+	local floorLook = ({
+		look(200, 150, 100, Enum.Material.WoodPlanks),
+		look(160, 200, 240),
+		look(240, 200, 120),
+	})[i]
+	box("SalonPiso", x1 + 0.5, x2 - 0.5, 1, 1.05, BACK_N + 0.5, FRONT_N - 0.5, floorLook, "Deco")
 
-	-- Pizarrón en la pared oeste de cada salón, con marco, repisa, gises y texto
-	local westX = c - 15.4
-	deco("Pizarron", westX, westX + 0.15, 4, 10, -70.6, -60.9, PIZARRON)
-	deco("PizarronMarco", westX, westX + 0.35, 10, 10.45, -71, -60.5, MADERA_CLARA)
-	deco("PizarronMarco", westX, westX + 0.35, 3.55, 4, -71, -60.5, MADERA_CLARA)
-	deco("PizarronMarco", westX, westX + 0.35, 4, 10, -71, -70.6, MADERA_CLARA)
-	deco("PizarronMarco", westX, westX + 0.35, 4, 10, -60.9, -60.5, MADERA_CLARA)
-	deco("PizarronRepisa", westX, westX + 0.9, 3.3, 3.55, -70.6, -60.9, MADERA)
-	for n, z in ipairs({ -68.5, -67.4, -66.3 }) do
-		deco(
-			"Gis",
-			westX + 0.45,
-			westX + 0.65,
-			3.55,
-			3.75,
-			z,
-			z + 0.7,
-			({ PAPEL, AMARILLO, ROSA })[n]
-		)
+	-- Frente (al patio) y fondo (al callejón): ventana, puerta de 12 y ventana
+	wall("X", FRONT_N, x1, x2, 1, 18, paint, {
+		{ c - 17, c - 9, 5, 13 },
+		{ c - 6, c + 6, 1, 14 },
+		{ c + 9, c + 17, 5, 13 },
+	}, trim, 1)
+	wall("X", BACK_N, x1, x2, 1, 18, paint, {
+		{ c - 17, c - 9, 5, 13 },
+		{ c - 6, c + 6, 1, 14 },
+		{ c + 9, c + 17, 5, 13 },
+	}, trim, -1)
+	sign("SALÓN " .. i, c, 15.9, FRONT_N + 0.8, 12, "Back", BLANCO)
+
+	-- Pizarrón en la pared oeste, con marco, repisa, gises y texto
+	local bx = c - 19.4
+	deco("Pizarron", bx, bx + 0.15, 4, 10, -96.5, -87.5, PIZARRON)
+	deco("PizarronMarco", bx, bx + 0.35, 10, 10.45, -97, -87, MADERA_CLARA)
+	deco("PizarronMarco", bx, bx + 0.35, 3.55, 4, -97, -87, MADERA_CLARA)
+	deco("PizarronMarco", bx, bx + 0.35, 4, 10, -97, -96.5, MADERA_CLARA)
+	deco("PizarronMarco", bx, bx + 0.35, 4, 10, -87.5, -87, MADERA_CLARA)
+	deco("PizarronRepisa", bx, bx + 0.9, 3.3, 3.55, -96.5, -87.5, MADERA)
+	for n, z in ipairs({ -95, -93.9, -92.8 }) do
+		deco("Gis", bx + 0.45, bx + 0.65, 3.55, 3.75, z, z + 0.7, ({ PAPEL, AMARILLO, ROSA })[n])
 	end
-	deco("Borrador", westX + 0.3, westX + 0.85, 3.55, 3.95, -63.5, -62.2, AZUL)
-	local lesson = deco("Leccion", westX + 0.16, westX + 0.22, 4.5, 9.5, -70, -61.5, PIZARRON)
+	local lesson = deco("Leccion", bx + 0.16, bx + 0.22, 4.5, 9.5, -96, -88, PIZARRON)
 	lesson.text = ({ "2 + 2 = 4", "A  E  I  O  U", "¡RECREO!" })[i]
 	lesson.face = "Right"
 	lesson.ink = Color3.fromRGB(235, 240, 230)
 
-	-- Casilleros en la pared este
-	local eastX = c + 15.5
+	-- Casilleros en la pared este (al fondo, lejos de las puertas)
+	local ex = c + 19.5
 	for n = 0, 3 do
-		local z = -70.8 + n * 2.3
-		local door = color(i + n + 2)
-		box("Casillero", eastX - 1.3, eastX, 1, 9, z, z + 2.2, GRIS_CLARO)
-		deco("CasilleroPuerta", eastX - 1.45, eastX - 1.3, 1.3, 8.7, z + 0.15, z + 2.05, door)
-		deco("Rejilla", eastX - 1.52, eastX - 1.45, 7.4, 7.9, z + 0.5, z + 1.7, NEGRO)
-		deco("CasilleroManija", eastX - 1.65, eastX - 1.45, 4.6, 5.4, z + 1.65, z + 1.9, METAL)
-		deco("CasilleroNumero", eastX - 1.52, eastX - 1.45, 6.4, 6.9, z + 0.8, z + 1.4, PAPEL)
-	end
-	-- Reloj de pared con manecillas
-	local clockX = eastX - 0.2
-	tube("RelojAro", "X", 3, 0.3, v(clockX, 11.6, -66), NEGRO, "Deco")
-	tube("RelojCara", "X", 2.6, 0.3, v(clockX - 0.1, 11.6, -66), PAPEL, "Deco")
-	beam("RelojHora", v(clockX - 0.3, 11.6, -66), v(clockX - 0.3, 12.4, -66), 0.16, NEGRO)
-	beam("RelojMinuto", v(clockX - 0.3, 11.6, -66), v(clockX - 0.3, 11.9, -65), 0.12, ROJO)
-
-	-- Carteles en la pared del frente
-	for n, poster in ipairs({ { c - 1.8, "¡LEE!" }, { c + 1.9, "RECICLA" } }) do
-		local x = poster[1]
-		deco("CartelMarco", x - 1.6, x + 1.6, 5.3, 9.7, -47.15, -47, color(i + n * 3))
-		local sheet = deco("Cartel", x - 1.3, x + 1.3, 5.6, 9.4, -47.25, -47.15, PAPEL)
-		sheet.text = poster[2]
-		sheet.face = "Front"
-		ball("Chinche", 0.3, x, 9.5, -47.25, ROJO)
+		local z = -97.2 + n * 2.3
+		box("Casillero", ex - 1.3, ex, 1, 9, z, z + 2.2, GRIS_CLARO)
+		deco("CasilleroPuerta", ex - 1.45, ex - 1.3, 1.3, 8.7, z + 0.15, z + 2.05, color(i + n + 2))
+		deco("Rejilla", ex - 1.52, ex - 1.45, 7.4, 7.9, z + 0.5, z + 1.7, NEGRO)
+		deco("CasilleroManija", ex - 1.65, ex - 1.45, 4.6, 5.4, z + 1.65, z + 1.9, METAL)
 	end
 
-	desk(c - 6, -64.5, color(i + 1))
-	desk(c - 6, -55, color(i + 3))
-	desk(c + 3, -64.5, color(i + 5))
-	desk(c + 3, -55, color(i + 7))
-	box("LamparaSalon", c - 3, c + 3, 14.6, 15, -60, -58, LUZ, "Deco").light = 22
-	backpack(c + 13, -50, 1, color(i + 4))
+	-- Cuatro pupitres a los lados: el pasillo del centro queda libre
+	desk(c - 15, -91, color(i + 1))
+	desk(c - 15, -77, color(i + 3))
+	desk(c + 9, -91, color(i + 5))
+	desk(c + 9, -77, color(i + 7))
+	box("LamparaSalon", c - 3, c + 3, 17.4, 17.8, -84, -82, LUZ, "Deco").light = 24
 end
 
--- Paredes laterales y divisiones con puerta: se puede correr de salón en salón
-wall("Z", -47.5, -72, -46, 1, 15, LILA, {})
-wall("Z", 47.5, -72, -46, 1, 15, LILA, {})
-for _, x in ipairs({ -16, 16 }) do
-	wall("Z", x, -71, -47, 1, 15, BLANCO, { { -59.5, -49.5, 1, 12 } }, AMARILLO, 1)
+-- Paredes de los extremos y divisiones con puerta de 12: se corre de salón en salón
+wall("Z", -60, BACK_N, FRONT_N, 1, 18, LILA, {})
+wall("Z", 60, BACK_N, FRONT_N, 1, 18, LILA, {})
+for _, x in ipairs({ -20, 20 }) do
+	wall("Z", x, BACK_N, FRONT_N, 1, 18, BLANCO, { { -85, -73, 1, 14 } }, AMARILLO, 1)
 end
 
--- Techo de los salones = piso del balcón (cara de arriba en Y=16)
-box("BalconPiso", -48, 48, 15, 16, -72, -46, CEMENTO)
-box("BalconFaja", -48, 48, 14.6, 16.05, -46.05, -45.8, ROJO, "Deco")
-for i = -1, 1 do
-	box("BalconLoseta", i * 28 - 5, i * 28 + 5, 16, 16.05, -63, -55, color(i + 5), "Deco")
+-- Balcón (techo de los salones): su cara de arriba queda en Y = 19
+box("BalconPiso", -62, 62, 18, 19, -99, -64, CEMENTO)
+box("BalconFaja", -62, 62, 17.5, 19.05, -64.05, -63.8, ROJO, "Deco")
+rail("X", -64.4, -62, 62, 19, {}, GRIS)
+rail("Z", -61.7, -82, -64, 19, { { -76, -66 } }, GRIS)
+rail("Z", 61.7, -82, -64, 19, { { -76, -66 } }, GRIS)
+-- Segundo piso: fondo con ventanas grandes, extremos con ventana y techo sobre la mitad de atrás
+wall("X", BACK_N, -60, 60, 19, 36, CREMA, {
+	{ -54, -42, 22, 32 },
+	{ -30, -18, 22, 32 },
+	{ -6, 6, 22, 32 },
+	{ 18, 30, 22, 32 },
+	{ 42, 54, 22, 32 },
+}, AZUL, -1)
+wall("Z", -60, BACK_N, -82, 19, 36, LILA, { { -95, -85, 22, 32 } }, BLANCO, -1)
+wall("Z", 60, BACK_N, -82, 19, 36, LILA, { { -95, -85, 22, 32 } }, BLANCO, 1)
+box("TechoBalcon", -63, 63, 36, 37, -101, -80, TEJA)
+box("TechoRemate", -63.5, 63.5, 37, 37.8, -101.5, -100.5, CREMA, "Deco")
+box("TechoRemate", -63.5, 63.5, 37, 37.8, -80.5, -79.5, CREMA, "Deco")
+box("TechoViga", -63, 63, 34.6, 36, -80.6, -79.4, CREMA, "Deco")
+for _, z in ipairs({ -97, -91, -85 }) do
+	box("TechoTeja", -62, 62, 37, 37.25, z - 0.4, z + 0.4, TEJA_CLARA, "Deco")
 end
-rail("X", -46.4, -48, 48, 16, { { -19.6, -12.4 }, { 11, 21 } }, ROJO)
-rail("X", -71.6, -48, 48, 16, {}, ROJO)
-rail("Z", -47.6, -71.3, -46.7, 16, { { -64, -56 } }, ROJO)
-rail("Z", 47.6, -71.3, -46.7, 16, { { -64, -56 } }, ROJO)
-
--- Dos escaleras, una en cada extremo
-stairs("X", -66.75, -48, -64, -56, 15, AZUL, TURQUESA)
-stairs("X", 66.75, 48, -64, -56, 15, AZUL, TURQUESA)
-
--- Tobogán de tubo del balcón al patio, con aros de colores
-slide(-19, -13, -46, 16, -24, 1, TURQUESA, AZUL)
-for i = 1, 3 do
-	local z = -46 + i * 6
-	local y = 16 - i * 6 * 15 / 22
-	for _, x in ipairs({ -19.8, -12.2 }) do
-		box("AroLado", x - 0.4, x + 0.4, y, y + 8, z - 0.5, z + 0.5, color(i * 2), "Deco")
-	end
-	tube("AroArriba", "X", 1.4, 8.4, Vector3.new(-16, y + 8.3, z), color(i * 2), "Deco")
+for _, x in ipairs({ -60, -30, 0, 30, 60 }) do
+	pole("PosteBalcon", 2, x, 19, 36, -80, CREMA)
 end
+local escuela = box("LetreroEscuela", -16, 16, 36.4, 40.4, -80.3, -79.9, ROJO, "Deco")
+escuela.text, escuela.face = "ESCUELA", "Front"
+escuela.ink = Color3.fromRGB(250, 246, 230)
 
--- Torre del reloj en el balcón
-box("TorreReloj", -7, 7, 16, 23, -71.3, -69.3, CREMA)
-box("TorreTecho", -8, 8, 23, 24.2, -71.3, -69, ROJO)
-ball("TorreBola", 2.5, 0, 25.4, -70.2, AMARILLO)
-tube("RelojAro", "Z", 6, 0.3, Vector3.new(0, 19.8, -69.15), NEGRO, "Deco")
-tube("RelojCara", "Z", 5, 0.3, Vector3.new(0, 19.8, -69), BLANCO, "Deco")
-box("RelojHora", -0.2, 0.2, 19.8, 21.4, -68.85, -68.75, NEGRO, "Deco")
-box("RelojMinuto", 0, 2, 19.65, 19.95, -68.85, -68.75, ROJO, "Deco")
-sign("ESCUELA PRIMARIA", 0, 16.2 + 1.2, -69.1, 13, "Back", AMARILLO)
+-- Escaleras de 12 de ancho en los dos extremos (suben de Z -36 a Z -72)
+stairs("Z", -36, -72, 60, 72, 18, CEMENTO, GRIS_CLARO)
+stairs("Z", -36, -72, -72, -60, 18, CEMENTO, GRIS_CLARO)
 
-for i, x in ipairs({ -40, -28, 28, 40 }) do
-	planter(x, -68, 16, color(i * 2))
-end
-bench(-34, -68.5, "X", AMARILLO)
-bench(34, -68.5, "X", TURQUESA)
-backpack(-25, -60, 16, MORADO)
-
--- 3.3 Sur: comedor (abierto al norte y al oeste) y cooperativa --------------------------------
-
-box("ComedorPiso", -48, 14, 1, 1.05, 46, 72, look(245, 235, 200), "Deco")
-for _, x in ipairs({ -47, -30, -15, 0 }) do
-	pole("ComedorColumna", 2, x, 1, 15, 47, AMARILLO)
-end
-pole("ComedorColumna", 2, -47, 1, 15, 61, AMARILLO)
-
-wall("X", 71.5, -48, 14, 1, 15, DURAZNO, {
-	{ -42, -34, 4, 11 },
-	{ -25, -16, 1, 12 },
-	{ -8, 4, 4, 11 },
-}, TURQUESA, -1)
-for _, x in ipairs({ -36, -18, -1 }) do
-	diningTable(x, 54)
-	diningTable(x, 65.5)
-	box("LamparaComedor", x - 2, x + 2, 14.6, 15, 59, 61, LUZ, "Deco").light = 20
-end
-box("BarraComida", 9, 13.5, 1, 4, 60, 70, MADERA)
-for i, z in ipairs({ 62, 65, 68 }) do
-	pole("Olla", 2.2, 11, 4, 5.4, z, color(i * 3))
-end
-
--- Cooperativa: tres entradas (patio, comedor y lado este)
-wall("X", 46.5, 14, 48, 1, 15, MENTA, {
-	{ 17, 26, 1, 12 },
-	{ 30, 44, 4, 11 },
-}, ROJO, -1)
-wall("Z", 14.5, 47, 71, 1, 15, MENTA, { { 48, 57, 1, 12 } }, ROJO, -1)
-wall("Z", 47.5, 47, 71, 1, 15, MENTA, { { 61, 70, 1, 12 } }, ROJO, 1)
-wall("X", 71.5, 14, 48, 1, 15, MENTA, { { 26, 36, 4, 11 } }, ROJO, -1)
-box("CoopPiso", 15, 47, 1, 1.05, 47, 71, look(180, 220, 255), "Deco")
-box("Mostrador", 30, 44, 1, 4, 55, 57, ROJO)
-box("MostradorTapa", 29.5, 44.5, 4, 4.4, 54.6, 57.4, BLANCO)
-for i = 1, 4 do
-	ball("Dulce", 1.2, 29.5 + i * 2.9, 5, 56, color(i))
-end
-box("Repisa", 30, 46, 6, 6.4, 69.5, 71, MADERA, "Deco")
-box("Repisa", 30, 46, 9.5, 9.9, 69.5, 71, MADERA, "Deco")
-for i = 1, 4 do
-	box("Caja", 28 + i * 3.6, 30 + i * 3.6, 6.4, 8.4, 69.7, 71, color(i + 2), "Deco")
-	pole("Refresco", 1, 29 + i * 3.6, 9.9, 11.8, 70.2, color(i + 5), "Deco")
-end
-box("Refrigerador", 16, 20, 1, 9, 66, 70.5, BLANCO)
-box("RefrigeradorPuerta", 16.5, 19.5, 2, 8.5, 65.8, 66, VIDRIO, "Deco")
-box("LamparaCoop", 28, 34, 14.6, 15, 58, 60, LUZ, "Deco").light = 24
-
--- Toldo de rayas y letreros
-for i = 0, 4 do
-	local paint = if i % 2 == 0 then ROJO else BLANCO
-	box("Toldo", 30 + i * 2.8, 32.8 + i * 2.8, 11.8, 12.4, 43.5, 46, paint, "Deco")
-end
-sign("COOPERATIVA", 31, 13.6, 45.6, 16, "Front", AMARILLO)
-sign("COMEDOR", -22.5, 13.6, 45.6, 13, "Front", BLANCO)
-
--- Azotea transitable (cara de arriba en Y=16)
-box("AzoteaPiso", -48, 48, 15, 16, 46, 72, CEMENTO)
-box("AzoteaFaja", -48, 48, 14.6, 16.05, 45.8, 46.05, AZUL, "Deco")
-rail("X", 46.4, -48, 48, 16, { { -36, -24 }, { 6, 14 } }, AZUL)
-rail("X", 71.6, -48, 48, 16, {}, AZUL)
-rail("Z", -47.6, 46.7, 71.3, 16, { { 50, 58 } }, AZUL)
-rail("Z", 47.6, 46.7, 71.3, 16, { { 50, 58 } }, AZUL)
-stairs("X", -66.75, -48, 50, 58, 15, MORADO, ROSA)
-stairs("X", 66.75, 48, 50, 58, 15, MORADO, ROSA)
-
--- Tinaco, mesas con sombrilla y aire acondicionado
-pole("Tinaco", 8, 38, 17, 23, 65, NEGRO)
-pole("TinacoTapa", 3, 38, 23, 24, 65, NEGRO)
-pole("TinacoBase", 6, 38, 16, 17, 65, GRIS)
-for i, x in ipairs({ -30, -6, 18 }) do
-	pole("SombrillaPalo", 0.6, x, 16, 24, 62, METAL, "Deco")
-	pole("Sombrilla", 9, x, 24, 24.6, 62, color(i * 2), "Deco")
-	pole("SombrillaPunta", 4, x, 24.6, 25.4, 62, BLANCO, "Deco")
-	pole("MesaRedonda", 4.5, x, 18.4, 19, 62, BLANCO)
-	pole("MesaRedondaPata", 1, x, 16, 18.4, 62, GRIS)
-end
-box("Aire", 8, 14, 16, 18.5, 66, 70, METAL)
-box("Aire", -44, -38, 16, 18.5, 66, 70, METAL)
-planter(44, 50, 16, ROJO)
-planter(-44, 68, 16, AMARILLO)
-
--- 3.4 Centro: cancha techada -------------------------------------------------------------------
-
-box("CanchaPiso", -30, 30, 1, 1.05, -20, 20, look(70, 170, 210), "Deco")
-box("CanchaArea", -30, -18, 1, 1.08, -10, 10, NARANJA, "Deco")
-box("CanchaArea", 18, 30, 1, 1.08, -10, 10, NARANJA, "Deco")
-pole("CanchaCirculo", 13, 0, 1, 1.1, 0, BLANCO, "Deco")
-pole("CanchaCirculoDentro", 11.8, 0, 1, 1.12, 0, AMARILLO, "Deco")
-for _, z in ipairs({ -20, 20 }) do
-	box("LineaCancha", -30, 30, 1, 1.15, z - 0.3, z + 0.3, BLANCO, "Deco")
-end
-for _, x in ipairs({ -30, 0, 30 }) do
-	box("LineaCancha", x - 0.3, x + 0.3, 1, 1.15, -20, 20, BLANCO, "Deco")
-end
-
-for _, side in ipairs({ -1, 1 }) do
-	-- Portería
-	for _, z in ipairs({ -6, 6 }) do
-		pole("PorteriaPoste", 0.8, side * 28, 1, 8, z, BLANCO)
-	end
-	tube("PorteriaTravesano", "Z", 0.8, 12.8, Vector3.new(side * 28, 8.2, 0), BLANCO)
-	-- Red de la portería hecha de hilos
-	local back = side * 30
-	for n = 0, 4 do
-		local z = -6 + n * 3
-		deco("Red", back - 0.06, back + 0.06, 1, 7.4, z - 0.06, z + 0.06, PAPEL)
-		beam("Red", v(side * 28, 8.2, z), v(back, 7.4, z), 0.12, PAPEL)
-	end
-	for n = 1, 3 do
-		local y = 1 + n * 2
-		deco("Red", back - 0.06, back + 0.06, y, y + 0.12, -6, 6, PAPEL)
-		for _, z in ipairs({ -6, 6 }) do
-			beam("Red", v(side * 28, y, z), v(back, y, z), 0.12, PAPEL)
-		end
-	end
-	disc("PosteBase", 1.6, side * 28, 1, 1.5, -6, GRIS)
-	disc("PosteBase", 1.6, side * 28, 1, 1.5, 6, GRIS)
-	-- Canasta
-	pole("CanastaPoste", 1.2, side * 31, 1, 12, 0, AZUL)
-	box("Tablero", side * 30 - 0.25, side * 30 + 0.25, 10, 14, -4, 4, BLANCO)
-	box(
-		"TableroCuadro",
-		side * 29.7 - 0.05,
-		side * 29.7 + 0.05,
-		10.8,
-		12.4,
-		-1.4,
-		1.4,
-		ROJO,
-		"Deco"
-	)
-	-- Aro redondo y red de hilos
-	local hoopX = side * 28.3
-	for n = 0, 7 do
-		local a1, a2 = n * math.pi / 4, (n + 1) * math.pi / 4
-		beam(
-			"Aro",
-			v(hoopX + math.cos(a1) * 1.4, 10.7, math.sin(a1) * 1.4),
-			v(hoopX + math.cos(a2) * 1.4, 10.7, math.sin(a2) * 1.4),
-			0.25,
-			NARANJA
-		)
-		beam(
-			"RedCanasta",
-			v(hoopX + math.cos(a1) * 1.4, 10.6, math.sin(a1) * 1.4),
-			v(hoopX + math.cos(a2) * 0.8, 8.8, math.sin(a2) * 0.8),
-			0.1,
-			PAPEL
-		)
-	end
-	deco("AroSoporte", side * 28.6, side * 29.7, 10.5, 10.9, -0.3, 0.3, NARANJA)
-	for _, z in ipairs({ -4, 4 }) do
-		deco("TableroMarco", side * 29.65, side * 30.3, 10, 14, z - 0.2, z + 0.2, ROJO)
-	end
-	deco("TableroMarco", side * 29.65, side * 30.3, 13.8, 14.2, -4.2, 4.2, ROJO)
-	disc("CanastaColchon", 2.2, side * 31, 1, 4.5, 0, AZUL)
-end
-
--- Postes y techo a dos aguas (muy alto, para no estorbar la cámara)
-for _, x in ipairs({ -32, 0, 32 }) do
-	for _, z in ipairs({ -22, 22 }) do
-		pole("TechoPoste", 1.6, x, 1, 27, z, METAL)
-		pole("TechoPosteBase", 2.6, x, 1, 3, z, ROJO)
-	end
-end
-for _, z in ipairs({ -22, 22 }) do
-	tube("TechoViga", "X", 1.4, 66, Vector3.new(0, 27, z), AZUL, "Deco")
-end
-for i = 0, 5 do
-	local paint = if i % 2 == 0 then AZUL else BLANCO
-	box("Techo", -33 + i * 11, -22 + i * 11, 27.6, 28.6, -24, 24, paint)
-end
-tube("TechoCumbrera", "X", 3, 67, Vector3.new(0, 29, 0), AMARILLO, "Deco")
-for i = 1, 4 do
-	ball("Banderin", 2, -40 + i * 16, 26, 24, color(i))
-	ball("Banderin", 2, -40 + i * 16, 26, -24, color(i + 2))
-end
-for _, x in ipairs({ -16, 16 }) do
-	pole("LamparaCancha", 4, x, 27, 27.6, 0, LUZ, "Deco").light = 30
-end
-
--- 3.5 Oeste: zona de juegos --------------------------------------------------------------------
-
--- Castillo: dos plataformas (piso en Y=11) unidas por un puente
-for index, z in ipairs({ -16, 12 }) do
-	box("CastilloPiso", -59, -49, 10, 11, z - 5, z + 5, if index == 1 then ROSA else MORADO)
-	for _, x in ipairs({ -58.4, -49.6 }) do
-		for _, dz in ipairs({ -4.4, 4.4 }) do
-			pole("CastilloPata", 1.2, x, 1, 10, z + dz, AMARILLO)
-			pole("CastilloPalo", 0.8, x, 11, 23, z + dz, AZUL)
-			box("Almena", x - 0.8, x + 0.8, 14.1, 15.4, z + dz - 0.8, z + dz + 0.8, ROJO, "Deco")
-		end
-	end
-	pole("CastilloTecho", 14, -54, 23, 24, z, ROJO)
-	pole("CastilloTecho", 10, -54, 24, 25.5, z, NARANJA, "Deco")
-	pole("CastilloTecho", 6, -54, 25.5, 27, z, AMARILLO, "Deco")
-
-	pole("CastilloAsta", 0.3, -54, 28.5, 32, z, METAL, "Deco")
-	box(
-		"CastilloBandera",
-		-54,
-		-51,
-		30.2,
-		32,
-		z - 0.1,
-		z + 0.1,
-		if index == 1 then AZUL else ROSA,
-		"Deco"
-	)
-end
-rail("X", -20.7, -59, -49, 11, { { -57.5, -50.5 } }, TURQUESA)
-rail("X", -11.3, -59, -49, 11, { { -57, -51 } }, TURQUESA)
-rail("Z", -58.7, -20.4, -11.6, 11, {}, TURQUESA)
-rail("Z", -49.3, -20.4, -11.6, 11, {}, TURQUESA)
-rail("X", 7.3, -59, -49, 11, { { -57, -51 } }, TURQUESA)
-rail("X", 16.7, -59, -49, 11, { { -57.5, -50.5 } }, TURQUESA)
-rail("Z", -58.7, 7.6, 16.4, 11, {}, TURQUESA)
-rail("Z", -49.3, 7.6, 16.4, 11, { { 8, 16 } }, TURQUESA)
-
-box("Puente", -57, -51, 10.2, 11, -11, 7, MADERA)
-for i = 0, 3 do
-	box("PuenteTabla", -57, -51, 11, 11.05, -9.5 + i * 4.5, -8 + i * 4.5, TRONCO, "Deco")
-end
-rail("Z", -56.7, -11, 7, 11, {}, NARANJA)
-rail("Z", -51.3, -11, 7, 11, {}, NARANJA)
-
-stairs("Z", -33, -21, -57, -51, 10, VERDE, HOJA_CLARA)
-slide(-57, -51, 17, 11, 33, 1, AMARILLO, ROJO) -- resbaladilla grande
-trampoline(-43, 15, 75) -- sube a la segunda plataforma
-
--- Dos túneles de tubo (paso interior de 8 x 8)
-local function tunnel(axis: string, x: number, z: number, length: number, appearance, ring)
-	local half = length / 2
+-- Torre del reloj (punto de referencia que se ve desde todo el patio)
+deco("Torre", -7, 7, 37, 52, -96.5, -83.5, CREMA)
+deco("TorreBanda", -7.6, 7.6, 47.6, 48.6, -97.1, -82.9, ROJO)
+deco("TorreBanda", -7.6, 7.6, 37, 38.4, -97.1, -82.9, GRIS_CLARO)
+-- Relojes en las cuatro caras: aro, cara y marca central
+for _, face in ipairs({
+	{ 0, -83.3, "Z", 1 },
+	{ 0, -96.7, "Z", -1 },
+	{ 7.2, -90, "X", 1 },
+	{ -7.2, -90, "X", -1 },
+}) do
+	local px, pz, axis, out = face[1], face[2], face[3], face[4]
+	local dx, dz = 0, 0
 	if axis == "X" then
-		for _, s in ipairs({ -1, 1 }) do
-			box("TunelPared", x - half, x + half, 1, 9, z + s * 4, z + s * 5, appearance)
-			tube("TunelCurva", "X", 2.6, length, Vector3.new(x, 9, z + s * 4), appearance, "Deco")
-		end
-		box("TunelTecho", x - half, x + half, 9, 10, z - 4, z + 4, appearance)
-		for i = -1, 1, 2 do
-			box(
-				"TunelAro",
-				x + i * (half - 0.6) - 0.6,
-				x + i * (half - 0.6) + 0.6,
-				10,
-				10.8,
-				z - 4.8,
-				z + 4.8,
-				ring,
-				"Deco"
-			)
-			for _, s in ipairs({ -1, 1 }) do
-				box(
-					"TunelAroLado",
-					x + i * (half - 0.6) - 0.6,
-					x + i * (half - 0.6) + 0.6,
-					1,
-					10,
-					z + s * 5,
-					z + s * 5.5,
-					ring,
-					"Deco"
-				)
-			end
-		end
+		dx = 0.12 * out
 	else
-		for _, s in ipairs({ -1, 1 }) do
-			box("TunelPared", x + s * 4, x + s * 5, 1, 9, z - half, z + half, appearance)
-			tube("TunelCurva", "Z", 2.6, length, Vector3.new(x + s * 4, 9, z), appearance, "Deco")
+		dz = 0.12 * out
+	end
+	tube("RelojAro", axis, 9.6, 0.5, v(px, 43, pz), NEGRO, "Deco")
+	tube("RelojCara", axis, 8.6, 0.5, v(px + dx, 43, pz + dz), PAPEL, "Deco")
+	ball("RelojCentro", 0.8, px + dx * 3, 43, pz + dz * 3, NEGRO)
+end
+beam("RelojHora", v(0, 43, -83.1), v(0, 46.4, -83.1), 0.3, NEGRO)
+beam("RelojMinuto", v(0, 43, -83.1), v(2.8, 42, -83.1), 0.22, ROJO)
+for i, level in ipairs({ { 6.5, 53, 56 }, { 4.8, 56, 59 }, { 3.2, 59, 62 }, { 1.6, 62, 64.5 } }) do
+	deco(
+		"TorreTecho",
+		-level[1],
+		level[1],
+		level[2],
+		level[3],
+		-90 - level[1],
+		-90 + level[1],
+		if i % 2 == 0 then TEJA_CLARA else TEJA
+	)
+end
+deco("TorreAlero", -8.4, 8.4, 52, 53, -98.4, -81.6, CREMA)
+pole("Asta", 0.4, 0, 64.5, 72, -90, METAL, "Deco")
+ball("AstaPunta", 0.9, 0, 72.2, -90, DORADO)
+deco("Bandera", 0.2, 5.2, 68.5, 71.5, -90.15, -89.85, ROJO)
+
+-- Trampolín que sube al balcón (la fuerza alcanza para llegar a Y = 19)
+trampoline(28, -56, 90)
+
+-- 3.3 Sur: comedor con cooperativa y azotea -----------------------------------------------------
+-- Entre Z 64 y 98 (34 de fondo). Abierto al norte con columnas; puertas de 12 al fondo y a los lados.
+
+box("ComedorPiso", -49.5, 49.5, 1, 1.05, 64, 97.5, look(236, 214, 170), "Deco")
+for i = -3, 3 do
+	box("ComedorFranja", i * 14 - 3, i * 14 + 3, 1, 1.08, 64, 97.5, look(226, 200, 152), "Deco")
+end
+wall("X", 98, -50, 50, 1, 18, CREMA, {
+	{ -46, -34, 1, 14 },
+	{ -28, -16, 5, 13 },
+	{ -8, 8, 5, 13 },
+	{ 16, 28, 5, 13 },
+	{ 34, 46, 1, 14 },
+}, ROJO, 1)
+wall("Z", -50, 64, 98, 1, 18, MENTA, { { 80, 92, 1, 14 } }, AMARILLO, -1)
+wall("Z", 50, 64, 98, 1, 18, MENTA, { { 80, 92, 1, 14 } }, AMARILLO, 1)
+for _, x in ipairs({ -48, -30, -14, 14, 30, 48 }) do
+	column(x, 64, 1, 18, CREMA)
+end
+
+-- Techo = azotea (cara de arriba en Y = 19)
+box("AzoteaPiso", -52, 52, 18, 19, 62, 100, CEMENTO)
+box("AzoteaFaja", -52, 52, 17.5, 19.05, 61.95, 62.2, AZUL, "Deco")
+rail("X", 62.3, -52, 52, 19, {}, METAL)
+rail("X", 99.7, -52, 52, 19, {}, METAL)
+rail("Z", -51.7, 62, 100, 19, { { 70, 80 } }, METAL)
+rail("Z", 51.7, 62, 100, 19, { { 70, 80 } }, METAL)
+stairs("Z", 40, 76, 52, 64, 18, CEMENTO, GRIS_CLARO)
+stairs("Z", 40, 76, -64, -52, 18, CEMENTO, GRIS_CLARO)
+trampoline(-28, 54, 90) -- sube a la azotea
+
+-- Letrero colgado entre las columnas
+local comedorSign = box("LetreroComedor", -10, 10, 14.6, 17.4, 63.5, 63.9, AMARILLO, "Deco")
+comedorSign.text, comedorSign.face = "COMEDOR", "Front"
+for _, x in ipairs({ -8, 8 }) do
+	beam("LetreroCadena", v(x, 17.4, 63.7), v(x, 18, 63.7), 0.25, NEGRO)
+end
+
+-- Cuatro mesas con espacio entre ellas
+for _, x in ipairs({ -36, -12, 12, 36 }) do
+	diningTable(x, 74)
+end
+
+-- Cooperativa: mostrador al fondo con toldo de rayas
+box("Mostrador", -30, 30, 1, 4.2, 92, 95.4, MADERA)
+deco("MostradorTapa", -30.4, 30.4, 4.2, 4.6, 91.6, 95.8, MADERA_CLARA)
+deco("MostradorFrente", -29, 29, 1.4, 4, 91.5, 91.6, ROJO)
+for n = 0, 9 do
+	local toldo = add(
+		"Toldo",
+		v(6, 0.4, 8),
+		v(-27 + n * 6, 10.4, 92),
+		if n % 2 == 0 then ROJO else BLANCO,
+		"Deco"
+	)
+	toldo.rotation = v(-18, 0, 0)
+end
+for _, x in ipairs({ -29.5, 29.5 }) do
+	pole("ToldoPoste", 0.5, x, 4.6, 10, 91.6, METAL, "Deco")
+end
+sign("COOPERATIVA", 0, 15.4, 97.2, 24, "Front", AMARILLO)
+deco("CajaRegistradora", -3, 3, 4.6, 6.4, 93, 95, GRIS)
+deco("CajaRegistradoraPantalla", -2, 2, 6.4, 7.8, 94, 94.4, VERDE)
+for i, x in ipairs({ -22, -14, 14, 22 }) do
+	ball("Fruta", 1.2, x, 5.2, 93.6, color(i + 1))
+	disc("FrutaPlato", 2.6, x, 4.6, 4.8, 93.6, PAPEL)
+end
+-- Refrigerador y máquina expendedora, pegados a los muros de los lados
+box("Refri", -49.4, -45.6, 1, 9, 93, 97, BLANCO)
+deco("RefriPuerta", -45.6, -45.4, 1.4, 8.6, 93.2, 96.8, GRIS_CLARO)
+deco("RefriManija", -45.5, -45.2, 3, 6, 93.4, 93.7, METAL)
+box("Expendedora", 45.6, 49.4, 1, 9, 93, 97, ROJO)
+deco("ExpendedoraVidrio", 45.3, 45.6, 3.5, 8, 93.4, 95.6, VIDRIO)
+deco("ExpendedoraBotones", 45.3, 45.6, 4, 7, 95.9, 96.6, AMARILLO)
+deco("ExpendedoraSalida", 45.3, 45.6, 1.6, 2.8, 93.6, 96.4, NEGRO)
+box("LamparaComedor", -3, 3, 17.4, 17.8, 78, 80, LUZ, "Deco").light = 26
+
+-- Azotea: tinaco, dos mesas con sombrilla y macetas
+pole("TinacoPata", 5.2, -40, 19, 21, 90, GRIS)
+pole("Tinaco", 5.4, -40, 21, 28, 90, AZUL)
+disc("TinacoTapa", 5.8, -40, 28, 28.5, 90, GRIS_CLARO)
+for n, x in ipairs({ 6, 30 }) do
+	pole("MesaAzotea", 1, x, 19, 22.4, 84, GRIS)
+	disc("MesaAzoteaTapa", 7, x, 22.4, 22.9, 84, color(n + 4))
+	pole("Sombrilla", 0.4, x, 22.9, 33, 84, GRIS, "Deco")
+	disc("SombrillaTela", 15, x, 33, 33.4, 84, color(n + 1))
+end
+planter(-12, 96, 19, ROSA)
+planter(12, 96, 19, AMARILLO)
+
+-- 3.4 Centro: cancha techada ----------------------------------------------------------------------
+-- Abierta por los cuatro lados: se puede cruzar corriendo entre las columnas. Techo en Y 29.
+
+local CANCHA = look(96, 150, 196, Enum.Material.Concrete)
+local CANCHA_ZONA = look(214, 120, 96, Enum.Material.Concrete)
+box("CanchaPiso", -35, 35, 1, 1.1, -22, 22, CANCHA, "Deco")
+box("CanchaZona", -35, -23, 1, 1.12, -12, 12, CANCHA_ZONA, "Deco")
+box("CanchaZona", 23, 35, 1, 1.12, -12, 12, CANCHA_ZONA, "Deco")
+box("LineaCancha", -35, 35, 1, 1.15, -22, -21.6, BLANCO, "Deco")
+box("LineaCancha", -35, 35, 1, 1.15, 21.6, 22, BLANCO, "Deco")
+box("LineaCancha", -35, -34.6, 1, 1.15, -22, 22, BLANCO, "Deco")
+box("LineaCancha", 34.6, 35, 1, 1.15, -22, 22, BLANCO, "Deco")
+box("LineaCancha", -0.2, 0.2, 1, 1.15, -22, 22, BLANCO, "Deco")
+disc("CirculoCentral", 14, 0, 1.1, 1.14, 0, BLANCO)
+disc("CirculoCentral", 13.4, 0, 1.14, 1.18, 0, CANCHA)
+
+for _, x in ipairs({ -36, -14, 14, 36 }) do
+	for _, z in ipairs({ -24, 24 }) do
+		column(x, z, 1, 29, if z < 0 then ROJO else AZUL)
+	end
+end
+box("CanchaTecho", -39, 39, 29, 30, -27, 27, METAL)
+for _, z in ipairs({ -24, 24 }) do
+	box("CanchaViga", -39, 39, 27.4, 29, z - 0.8, z + 0.8, GRIS, "Deco")
+end
+for _, x in ipairs({ -36, -14, 14, 36 }) do
+	box("CanchaViga", x - 0.8, x + 0.8, 27.4, 29, -27, 27, GRIS, "Deco")
+end
+for i = 0, 2 do
+	box(
+		"CanchaTechoBanda",
+		-39,
+		39,
+		30,
+		30.3,
+		-16 + i * 16 - 3,
+		-16 + i * 16 + 3,
+		color(i * 2 + 1),
+		"Deco"
+	)
+end
+local cancha = box("CanchaLetrero", -10, 10, 30, 34, -26.6, -26.2, AMARILLO, "Deco")
+cancha.text, cancha.face = "CANCHA", "Front"
+box("LamparaCancha", -3, 3, 27, 27.4, -1, 1, LUZ, "Deco").light = 30
+-- Banderines colgando del techo
+for i = 0, 9 do
+	local x = -36 + i * 8
+	for _, z in ipairs({ -27.2, 27.2 }) do
+		box("Banderin", x - 1, x + 1, 26.4, 28.8, z - 0.1, z + 0.1, color(i + 1), "Deco")
+	end
+end
+-- Porterías (solo los postes chocan) y dos aros de basquetbol a los lados
+for _, side in ipairs({ -1, 1 }) do
+	local gx = side * 33
+	for _, z in ipairs({ -4.5, 4.5 }) do
+		pole("PorteriaPoste", 0.7, gx, 1, 9, z, BLANCO)
+	end
+	tube("PorteriaTravesano", "Z", 0.7, 9.7, v(gx, 9, 0), BLANCO, "Deco")
+	box(
+		"PorteriaRed",
+		math.min(gx, gx + side * 3),
+		math.max(gx, gx + side * 3),
+		1,
+		9,
+		-4.5,
+		4.5,
+		ESPUMA,
+		"Deco"
+	)
+end
+for _, ax in ipairs({ -25, 25 }) do
+	for _, side in ipairs({ -1, 1 }) do
+		local z = side * 19
+		pole("AroPoste", 0.8, ax, 1, 11, z + side * 1.4, GRIS)
+		box(
+			"AroTablero",
+			ax - 3.2,
+			ax + 3.2,
+			10,
+			14.2,
+			z + side * 0.7 - 0.15,
+			z + side * 0.7 + 0.15,
+			BLANCO,
+			"Deco"
+		)
+		box(
+			"AroMarco",
+			ax - 1.4,
+			ax + 1.4,
+			11,
+			12.6,
+			z + side * 0.5 - 0.2,
+			z + side * 0.5 - 0.05,
+			ROJO,
+			"Deco"
+		)
+		disc("Aro", 3, ax, 10, 10.25, z - side * 0.6, NARANJA)
+		disc("AroRed", 2, ax, 8.4, 10, z - side * 0.6, ESPUMA)
+	end
+end
+-- Bancas para mirar el juego, pegadas a los bordes de la cancha
+for _, x in ipairs({ -18, 18 }) do
+	bench(x, 29.5, "X", AZUL, 1)
+	bench(x, -29.5, "X", ROJO, -1)
+end
+
+-- 3.5 Oeste-centro: castillo de juegos -------------------------------------------------------------
+-- Base de 24 x 24 y 6 de alto, cuatro torres, escalera al sur y resbaladilla al norte.
+
+local CX = -76
+local CASTILLO = look(176, 160, 208)
+box("Castillo", CX - 12, CX + 12, 1, 7, -12, 12, CASTILLO)
+deco("CastilloZoclo", CX - 12.4, CX + 12.4, 1, 2, -12.4, 12.4, GRIS_CLARO)
+deco("CastilloBanda", CX - 12.3, CX + 12.3, 6, 7, -12.3, 12.3, CREMA)
+box("CastilloMosaico", CX - 6, CX + 6, 7, 7.08, -6, 6, ROSA, "Deco")
+box("CastilloMosaico", CX - 4, CX + 4, 7, 7.12, -4, 4, AMARILLO, "Deco")
+disc("CastilloMosaico", 4, CX, 7.1, 7.16, 0, AZUL)
+pole("CastilloMastil", 2.4, CX, 7, 11.5, 0, TURQUESA)
+ball("CastilloBola", 4.4, CX, 12.5, 0, ROJO, "Solid")
+-- Muros bajos entre las torres (la entrada sur y la salida de la resbaladilla quedan libres)
+box("CastilloMuro", CX - 12, CX - 11, 7, 9, -6, 6, CASTILLO)
+box("CastilloMuro", CX + 11, CX + 12, 7, 9, -6, 6, CASTILLO)
+box("CastilloMuro", CX - 6, CX - 3, 7, 9, -12, -11, CASTILLO)
+box("CastilloMuro", CX + 3, CX + 6, 7, 9, -12, -11, CASTILLO)
+for _, side in ipairs({ -1, 1 }) do
+	for _, z in ipairs({ -4.5, -1.5, 1.5, 4.5 }) do
+		deco(
+			"CastilloAlmena",
+			CX + side * 11.5 - 0.5,
+			CX + side * 11.5 + 0.5,
+			9,
+			10.2,
+			z - 0.7,
+			z + 0.7,
+			CASTILLO
+		)
+	end
+end
+local towerColors = { ROSA, AZUL, AMARILLO, VERDE }
+local towerIndex = 0
+for _, sx in ipairs({ -1, 1 }) do
+	for _, sz in ipairs({ -1, 1 }) do
+		towerIndex = towerIndex + 1
+		local paint = towerColors[towerIndex]
+		local tx, tz = CX + sx * 9, sz * 9
+		box("Torre", tx - 3, tx + 3, 7, 19, tz - 3, tz + 3, paint)
+		deco("TorreBanda", tx - 3.3, tx + 3.3, 16.6, 17.6, tz - 3.3, tz + 3.3, CREMA)
+		deco(
+			"TorreVentana",
+			tx + sx * 3 - 0.1,
+			tx + sx * 3 + 0.1,
+			11,
+			14.5,
+			tz - 0.9,
+			tz + 0.9,
+			NEGRO
+		)
+		deco(
+			"TorreVentana",
+			tx - 0.9,
+			tx + 0.9,
+			11,
+			14.5,
+			tz + sz * 3 - 0.1,
+			tz + sz * 3 + 0.1,
+			NEGRO
+		)
+		disc("TorreTecho", 8, tx, 19, 20, tz, ROJO)
+		disc("TorreTecho", 6.2, tx, 20, 22, tz, TEJA)
+		disc("TorreTecho", 4, tx, 22, 24, tz, ROJO)
+		disc("TorreTecho", 1.8, tx, 24, 26, tz, TEJA)
+		pole("TorreAsta", 0.3, tx, 26, 31, tz, METAL, "Deco")
+		deco("TorreBandera", tx, tx + 3, 28.4, 30.6, tz - 0.1, tz + 0.1, color(towerIndex + 4))
+	end
+end
+sign("CASTILLO", CX, 15, 11.9, 12, "Back", AMARILLO)
+slide(CX - 3, CX + 3, -12, 7, -20, 1, AMARILLO, ROJO)
+stairs("Z", 24, 12, CX - 6, CX + 6, 6, ARENA, CREMA)
+trampoline(-94, 44, 70)
+
+-- 3.6 Este-centro: jardín con fuente ---------------------------------------------------------------
+-- Fuente de 24 de ancho con una estrella (punto de referencia) y setos en las cuatro esquinas.
+
+local FX = 76
+disc("JardinPasto", 56, FX, 1, 1.1, 0, PASTO)
+disc("JardinCamino", 42, FX, 1.1, 1.14, 0, SUELO_CLARO)
+disc("JardinCaminoAnillo", 41, FX, 1.14, 1.16, 0, SUELO_OSCURO)
+disc("JardinCaminoCentro", 38, FX, 1.16, 1.18, 0, SUELO_CLARO)
+pole("FuenteBorde", 24, FX, 1, 4, 0, CEMENTO)
+disc("FuenteBordeTapa", 25, FX, 4, 4.5, 0, CREMA)
+disc("FuenteAgua", 21, FX, 4, 4.45, 0, AGUA)
+pole("FuenteColumna", 5, FX, 4, 10, 0, CREMA)
+disc("FuenteTazon", 11, FX, 9, 10.2, 0, CEMENTO)
+disc("FuenteTazonAgua", 9.6, FX, 10.2, 10.45, 0, AGUA)
+pole("FuenteTallo", 1.6, FX, 10.4, 14, 0, DORADO, "Deco")
+ball("FuenteEstrella", 5, FX, 16.4, 0, AMARILLO)
+for i = 0, 7 do
+	local a = i * math.pi / 4
+	local ca, sa = math.cos(a), math.sin(a)
+	beam("Chorro", v(FX + ca * 1.2, 14, sa * 1.2), v(FX + ca * 5.4, 10.4, sa * 5.4), 0.4, ESPUMA)
+	ball("Gota", 0.9, FX + ca * 8, 4.5, sa * 8, ESPUMA)
+end
+for _, sx in ipairs({ -1, 1 }) do
+	for _, sz in ipairs({ -1, 1 }) do
+		local x = FX + sx * 24
+		hedge(
+			math.min(x, x - sx * 10),
+			math.max(x, x - sx * 10),
+			sz * 18 - 1.2,
+			sz * 18 + 1.2,
+			color(sx + sz + 4)
+		)
+		hedge(
+			x - 1.2,
+			x + 1.2,
+			math.min(sz * 10, sz * 18),
+			math.max(sz * 10, sz * 18),
+			color(sx * 2 + sz + 4)
+		)
+		-- Maceta de flores dentro de cada esquina
+		disc("FloreroTierra", 5.5, FX + sx * 16, 1.1, 1.3, sz * 13.5, TIERRA)
+		for n = 0, 4 do
+			local a = n * math.pi * 0.4
+			flower(FX + sx * 16 + math.cos(a) * 1.8, sz * 13.5 + math.sin(a) * 1.8, color(n + 2))
 		end
-		box("TunelTecho", x - 4, x + 4, 9, 10, z - half, z + half, appearance)
-		for i = -1, 1, 2 do
-			box(
-				"TunelAro",
-				x - 4.8,
-				x + 4.8,
-				10,
-				10.8,
-				z + i * (half - 0.6) - 0.6,
-				z + i * (half - 0.6) + 0.6,
-				ring,
-				"Deco"
-			)
-			for _, s in ipairs({ -1, 1 }) do
-				box(
-					"TunelAroLado",
-					x + s * 5,
-					x + s * 5.5,
-					1,
-					10,
-					z + i * (half - 0.6) - 0.6,
-					z + i * (half - 0.6) + 0.6,
-					ring,
-					"Deco"
-				)
-			end
+	end
+end
+bench(FX + 21, 14, "Z", AMARILLO, 1)
+bench(FX + 21, -14, "Z", AMARILLO, 1)
+bench(FX - 21, 14, "Z", AMARILLO, -1)
+bench(FX - 21, -14, "Z", AMARILLO, -1)
+
+-- 3.7 Esquinas con pasto: árboles y bancas pegados a las bardas ---------------------------------------
+
+for _, sx in ipairs({ -1, 1 }) do
+	for _, sz in ipairs({ -1, 1 }) do
+		roundTree(sx * 98, sz * 105, 9, HOJA)
+		pineTree(sx * 83, sz * 106)
+		flowerTree(sx * 94, sz * 88)
+		bench(sx * 90, sz * 112, "X", MADERA, sz)
+	end
+end
+-- Floreros pintados contra las bardas de los callejones traseros (planos: no estorban el paso)
+for _, x in ipairs({ -40, 0, 40 }) do
+	for _, z in ipairs({ -113.6, 113.6 }) do
+		box("FloreroTierra", x - 5, x + 5, 1, 1.25, z - 1.2, z + 1.2, TIERRA, "Deco")
+		for n = 0, 4 do
+			flower(x - 4 + n * 2, z, color(n + 2 + (x + 40) / 40))
 		end
 	end
 end
-tunnel("X", -40, -28, 14, VERDE, AMARILLO)
-tunnel("Z", -40, 2, 16, NARANJA, MORADO)
 
--- Columpios
-for _, z in ipairs({ -7, 11 }) do
-	pole("ColumpioPoste", 1, -66, 1, 11, z, ROJO)
+-- 3.8 Detalles de pared y de piso ------------------------------------------------------------------------
+
+for _, spot in ipairs({
+	{ -52, -62 },
+	{ 52, -62 },
+	{ -36, 60 },
+	{ 36, 60 },
+	{ -44, -31 },
+	{ 44, 31 },
+	{ -98, 82 },
+	{ 98, -82 },
+}) do
+	lamp(spot[1], spot[2])
 end
-tube("ColumpioBarra", "Z", 1.2, 19, Vector3.new(-66, 11.2, 2), AZUL)
-for i, z in ipairs({ -3, 2, 7 }) do
-	local paint = color(i * 2)
-	shadow(-66, z, 3)
-	deco("ColumpioAsiento", -66.8, -65.2, 3.4, 3.7, z - 1.2, z + 1.2, paint)
-	deco("AsientoBorde", -66.9, -66.7, 3.35, 3.75, z - 1.25, z + 1.25, NEGRO)
-	deco("AsientoBorde", -65.3, -65.1, 3.35, 3.75, z - 1.25, z + 1.25, NEGRO)
-	for _, dz in ipairs({ -1, 1 }) do
-		-- cadena: eslabones alternados
-		for n = 0, 3 do
-			local y = 3.7 + n * 1.8
-			local wide = 0.12
-			if n % 2 == 0 then
-				wide = 0.36
-			end
-			deco(
-				"Cadena",
-				-66 - wide / 2,
-				-66 + wide / 2,
-				y,
-				y + 1.9,
-				z + dz - (0.48 - wide) / 2,
-				z + dz + (0.48 - wide) / 2,
-				METAL
-			)
-		end
-		disc("Argolla", 0.6, -66, 10.6, 11, z + dz, DORADO)
-		ball("Tornillo", 0.3, -66, 3.8, z + dz, DORADO)
-	end
-end
-for _, z in ipairs({ -7, 11 }) do
-	for _, dx in ipairs({ -2.2, 2.2 }) do
-		beam("ColumpioTirante", v(-66 + dx, 1, z), v(-66, 10.6, z), 0.7, ROJO)
-		disc("ColumpioPie", 1.4, -66 + dx, 1, 1.4, z, GRIS)
-	end
-	ball("ColumpioRemate", 1.5, -66, 11.6, z, AMARILLO)
-end
+trashCan(-22, -66, VERDE)
+trashCan(22, -66, AZUL)
+trashCan(-12, 61, AMARILLO)
+trashCan(12, 61, ROJO)
 
--- Arenero con cubeta y pelotas
-box("Arena", -49, -35, 1, 1.3, 23, 37, ARENA, "Deco")
-box("ArenaBorde", -49.8, -35, 1, 1.8, 22.2, 23, MADERA)
-box("ArenaBorde", -49.8, -35, 1, 1.8, 37, 37.8, MADERA)
-box("ArenaBorde", -49.8, -49, 1, 1.8, 23, 37, MADERA)
-box("ArenaBorde", -35, -34.2, 1, 1.8, 22.2, 37.8, MADERA)
-pole("Cubeta", 2, -45, 1.3, 3, 27, ROJO, "Deco")
-ball("CastilloArena", 3, -40, 1.5, 33, ARENA)
-pole("CastilloArenaTorre", 1.4, -40, 2.5, 4, 33, ARENA, "Deco")
-ball("Pelota", 2.2, -38, 2.3, 26, AZUL)
-
--- 3.6 Este: jardín y fuente --------------------------------------------------------------------
-
-box("Jardin", 36, 70, 1, 1.05, -32, 32, PASTO, "Deco")
-box("Sendero", 36, 70, 1, 1.08, -3, 3, ARENA, "Deco")
-box("Sendero", 47, 53, 1, 1.09, -32, 32, ARENA, "Deco")
-
--- Fuente: el punto de referencia del mapa
-pole("FuenteBorde", 17, 50, 1, 2.6, 0, BLANCO)
-pole("FuenteAgua", 15.5, 50, 2.6, 2.8, 0, AGUA, "Deco")
-pole("FuenteColumna", 3.5, 50, 2.6, 8, 0, TURQUESA)
-pole("FuentePlato", 9, 50, 8, 9, 0, BLANCO)
-pole("FuentePlatoAgua", 8, 50, 9, 9.2, 0, AGUA, "Deco")
-pole("FuenteColumna", 1.8, 50, 9, 13, 0, TURQUESA)
-pole("FuentePlato", 5, 50, 13, 13.7, 0, BLANCO)
-ball("FuenteEstrella", 3.5, 50, 16, 0, LUZ).light = 18
-for _, offset in ipairs({ { -5.5, 0 }, { 5.5, 0 }, { 0, -5.5 }, { 0, 5.5 } }) do
-	pole("Chorro", 0.7, 50 + offset[1], 2.8, 7, offset[2], AGUA, "Deco")
-	ball("Gota", 1.3, 50 + offset[1], 7.3, offset[2], AGUA)
-end
-
-for _, z in ipairs({ -26, 26 }) do
-	box("Seto", 37, 45, 1, 3.8, z - 1, z + 1, SETO)
-	box("Seto", 55, 63, 1, 3.8, z - 1, z + 1, SETO)
-	for i, x in ipairs({ 41, 59 }) do
-		ball("Flor", 1.8, x, 4.2, z, color(i * 2 + 1))
-	end
-end
-box("Seto", 67, 69, 1, 3.8, -18, -7, SETO)
-box("Seto", 67, 69, 1, 3.8, 7, 18, SETO)
-
-bench(50, -14, "X", ROJO)
-bench(50, 14, "X", AZUL)
-bench(63, 0, "Z", AMARILLO)
-
-roundTree(40, -18, 9, HOJA)
-pineTree(62, -18)
-flowerTree(40, 18)
-roundTree(62, 18, 10, HOJA_CLARA)
-palmTree(58, -44)
-palmTree(58, 42)
-pineTree(66, -72)
-pineTree(-66, 72)
-roundTree(-66, -74, 8, HOJA)
-flowerTree(66, 72)
-flowerTree(-66, -40)
-roundTree(-66, 28, 8, HOJA)
-
--- Flores sueltas en el pasto
-for i = 1, 4 do
-	local x = 37 + (i * 13) % 29
-	local z = (if i % 2 == 0 then 1 else -1) * (8 + (i * 5) % 16)
-	ball("Florecita", 0.8, x, 1.4, z, color(i))
-end
-
-trampoline(54, -38, 70) -- salto por diversión, junto al jardín
-
--- Asta con bandera
-pole("AstaBase", 6, 40, 1, 2.5, -40, CEMENTO)
-pole("AstaPoste", 0.8, 40, 2.5, 24, -40, METAL)
-ball("AstaBola", 1.4, 40, 24.6, -40, AMARILLO)
-local VERDE_BANDERA = look(34, 112, 76, Enum.Material.Fabric)
-local ROJO_BANDERA = look(180, 46, 52, Enum.Material.Fabric)
-local CAFE_AGUILA = look(122, 82, 46)
-deco("Bandera", 40.4, 42.8, 19.5, 23.7, -40.1, -39.9, VERDE_BANDERA)
-deco("Bandera", 42.8, 45.2, 19.5, 23.7, -40.1, -39.9, PAPEL)
-deco("Bandera", 45.2, 47.6, 19.5, 23.7, -40.1, -39.9, ROJO_BANDERA)
--- Emblema sencillo: águila sobre un nopal con ramas verdes (se ve por los dos lados)
-tube("Aguila", "Z", 0.8, 0.36, v(44, 21.8, -40), CAFE_AGUILA, "Deco")
-ball("AguilaCabeza", 0.45, 44.35, 22.35, -40, CAFE_AGUILA)
-beam("AguilaAla", v(43.9, 21.9, -40), v(43.2, 22.6, -40), 0.34, CAFE_AGUILA)
-beam("AguilaAla", v(43.7, 21.6, -40), v(43.1, 21.9, -40), 0.34, CAFE_AGUILA)
-deco("Pico", 44.5, 44.75, 22.25, 22.4, -40.2, -39.8, DORADO)
-tube("Nopal", "Z", 0.55, 0.34, v(44, 21.15, -40), VERDE_BANDERA, "Deco")
-for n = 0, 6 do
-	local a = math.pi * (1.1 + n * 0.133)
-	ball("Laurel", 0.36, 44 + math.cos(a) * 0.95, 21.75 + math.sin(a) * 0.95, -40, VERDE_BANDERA)
-end
-disc("AstaCorona", 1.6, 40, 24, 24.3, -40, DORADO)
-for n, r in ipairs({ 8, 7 }) do
-	local paint = PIEDRA
-	if n == 2 then
-		paint = GRIS_CLARO
-	end
-	disc("AstaEscalon", r, 40, 1, 1.2 + n * 0.25, -40, paint)
-end
-
--- 3.7 Trampolines a las alturas, juegos pintados y detalles ------------------------------------
-
-trampoline(-30, 39, 90) -- sube a la azotea del comedor
-trampoline(16, -39, 90) -- sube al balcón de los salones
-
--- Rayuela (avión)
-local hopscotch = {
-	{ 0, 27 },
-	{ 0, 30 },
-	{ -1.6, 33 },
-	{ 1.6, 33 },
-	{ 0, 36 },
-	{ -1.6, 39 },
-	{ 1.6, 39 },
-	{ 0, 42 },
-}
-for i, spot in ipairs(hopscotch) do
+-- Rayuela pintada en la plaza del sur
+for i, spot in ipairs({
+	{ 0, 38 },
+	{ 0, 41.4 },
+	{ -1.7, 44.8 },
+	{ 1.7, 44.8 },
+	{ 0, 48.2 },
+	{ -1.7, 51.6 },
+	{ 1.7, 51.6 },
+	{ 0, 55 },
+}) do
 	box(
 		"Rayuela",
-		spot[1] - 1.4,
-		spot[1] + 1.4,
+		spot[1] - 1.5,
+		spot[1] + 1.5,
 		1,
 		1.1,
-		spot[2] - 1.4,
-		spot[2] + 1.4,
+		spot[2] - 1.5,
+		spot[2] + 1.5,
 		color(i),
 		"Deco"
 	)
 end
--- Camino de huellas hacia el trampolín de la azotea
-for i = 1, 4 do
-	pole("Huella", 1.6, -18 - i * 2.4, 1, 1.1, 30 + i * 1.2, AMARILLO, "Deco")
+
+-- 3.8b Piso con vida: pintura plana de 0.1 de alto (sin choque, sin sombra) ---------------------------------
+-- Capas: 1.0 a 1.1 baldosas y franjas, 1.1 a 1.2 juegos y marcas, 1.2 a 1.3 sombras suaves.
+
+local function flat(name: string, x1: number, x2: number, z1: number, z2: number, y: number, paint)
+	return box(name, x1, x2, y, y + 0.1, z1, z2, paint, "Deco")
 end
 
-lamp(-34, -40)
-lamp(34, -28)
-lamp(-32, 30)
-lamp(34, 40)
-lamp(-70, -46)
-lamp(70, 46)
-
-trashCan(-45, -42, VERDE)
-trashCan(30, -42, AZUL)
-trashCan(10, 42, AMARILLO)
-trashCan(66, 45, ROJO)
-
-backpack(-12, 30, 1, ROJO)
-
-for i, spot in ipairs({
-	{ 8, -30 },
-	{ -8, 16 },
-	{ 30, 28 },
-	{ -62, -26 },
-	{ 66, -52 },
-}) do
-	ball("Pelota", 2.4, spot[1], 2.2, spot[2], color(i + 1))
+local function flatDisc(name: string, diameter: number, x: number, z: number, y: number, paint)
+	return disc(name, diameter, x, y, y + 0.1, z, paint)
 end
 
--- Cajas apiladas para esconderse (se pueden saltar)
-for i, spot in ipairs({ { 30, -34 }, { -6, -76 }, { 34, 76 }, { -54, 72 }, { 54, -72 } }) do
-	box(
-		"CajaGrande",
-		spot[1] - 2,
-		spot[1] + 2,
-		1,
-		5,
-		spot[2] - 2,
-		spot[2] + 2,
-		look(215, 160, 90, Enum.Material.WoodPlanks)
+-- Sombra suave pintada (más baja que las marcas)
+local function shade(x: number, z: number, diameter: number)
+	flatDisc("SombraSuave", diameter, x, z, 1.2, SOMBRA)
+end
+
+-- Baldosas a cuadros de un solo tono extra (el tono base ya es el de la plaza)
+local function tiles(x1: number, x2: number, z1: number, z2: number, size: number, paint)
+	local cols = math.floor((x2 - x1) / size)
+	local rows = math.floor((z2 - z1) / size)
+	for ix = 0, cols - 1 do
+		for iz = 0, rows - 1 do
+			if (ix + iz) % 2 == 0 then
+				flat(
+					"Baldosa",
+					x1 + ix * size,
+					x1 + (ix + 1) * size,
+					z1 + iz * size,
+					z1 + (iz + 1) * size,
+					1.05,
+					paint
+				)
+			end
+		end
+	end
+end
+
+-- Flecha pintada: punta en (x, z) mirando a +X (dir = 1) o -X (dir = -1)
+local function arrow(x: number, z: number, dir: number, paint)
+	flat(
+		"FlechaCuerpo",
+		math.min(x, x - dir * 12),
+		math.max(x, x - dir * 12),
+		z - 0.9,
+		z + 0.9,
+		1.1,
+		paint
 	)
-	box("CajaChica", spot[1] + 2, spot[1] + 4.5, 1, 3.5, spot[2] - 1.2, spot[2] + 1.3, color(i * 3))
+	for _, s in ipairs({ -1, 1 }) do
+		local arm =
+			add("FlechaPunta", v(8, 0.1, 1.8), v(x - dir * 2.8, 1.15, z + s * 2.8), paint, "Deco")
+		arm.rotation = v(0, math.deg(math.atan2(s, dir)), 0)
+	end
 end
 
--- 3.8 Fuera de las bardas (todo de adorno) -----------------------------------------------------
+-- Baldosas por área (cada plaza con su color)
+tiles(-70, 70, -64, -32, 8, look(168, 156, 140, Enum.Material.Concrete))
+tiles(-56, 56, 32, 56, 8, look(196, 178, 150, Enum.Material.Concrete))
+tiles(-104, -66, 26, 54, 8, look(206, 186, 140, Enum.Material.Concrete))
+-- Felpudos de colores frente a cada puerta de los salones y bajo cada hueco del comedor
+for i, c in ipairs({ -40, 0, 40 }) do
+	flat("Felpudo", c - 6, c + 6, -66.5, -62, 1.1, ({ ROJO, AZUL, MORADO })[i])
+	flat("FelpudoBorde", c - 5, c + 5, -65.8, -62.7, 1.15, PAPEL)
+end
+for i, x in ipairs({ -39, -22, 0, 22, 39 }) do
+	flat("Felpudo", x - 5, x + 5, 58, 63, 1.1, color(i + 3))
+end
+
+-- Caminos de otro tono (arena): del patio a cada puerta, al castillo y a la fuente
+for _, c in ipairs({ -40, 0, 40 }) do
+	flat("CaminoArena", c - 7, c + 7, -62, -26, 1.08, ARENA)
+	flat("CaminoArenaBorde", c - 7, c - 6.4, -62, -26, 1.12, JUNTA)
+	flat("CaminoArenaBorde", c + 6.4, c + 7, -62, -26, 1.12, JUNTA)
+end
+flat("CaminoArena", CX - 7, CX + 7, 24, 44, 1.08, ARENA)
+-- Aro de ladrillo alrededor de la fuente
+flatDisc("FuenteAnillo", 36, FX, 0, 1.2, LADRILLO)
+flatDisc("FuenteAnillo", 33, FX, 0, 1.3, CREMA)
+
+-- Pasto en franjas: pegado a los edificios y a las bardas
+flat("PastoFranja", -60, 60, -68, -65, 1.1, PASTO)
+flat("PastoFranja", -50, 50, 61, 64, 1.1, PASTO)
+flat("PastoFranja", -72, 72, -115, -112.4, 1.1, PASTO)
+flat("PastoFranja", -72, 72, 112.4, 115, 1.1, PASTO)
+flat("PastoFranja", -106, -104, -115, 115, 1.1, PASTO)
+flat("PastoFranja", 104, 106, -115, 115, 1.1, PASTO)
+
+-- Zonas seguras: flechas hacia el patio, letra grande y rayas de carril
+for _, zone in ipairs({ { -1, "A", 1 }, { 1, "B", -1 } }) do
+	local side, letter, dir = zone[1], zone[2], zone[3]
+	for _, z in ipairs({ -96, -62, -14, 14, 62, 96 }) do
+		arrow(side * 108, z, dir, BLANCO)
+	end
+	flat("ZonaMarca", side * 112 - 7, side * 112 + 7, -7, 7, 1.12, BLANCO)
+	local mark = flat(
+		"ZonaLetra",
+		side * 112 - 6,
+		side * 112 + 6,
+		-6,
+		6,
+		1.2,
+		side == -1 and AZUL or NARANJA
+	)
+	mark.text, mark.face = letter, "Top"
+	mark.ink = Color3.fromRGB(250, 250, 245)
+	for i = -4, 4 do
+		flat("ZonaRaya", side * 124 - 0.3, side * 124 + 0.3, i * 24 - 5, i * 24 + 5, 1.12, BLANCO)
+	end
+end
+
+-- Pistas de carreras en los callejones traseros: tres carriles con meta de cuadros
+for _, edge in ipairs({ { -1, -1 }, { 1, 1 } }) do
+	local sz, dz = edge[1], edge[2]
+	local z0 = sz * 99.5
+	flat(
+		"PistaAsfalto",
+		-72,
+		72,
+		math.min(z0, z0 + dz * 12.6),
+		math.max(z0, z0 + dz * 12.6),
+		1.1,
+		look(96, 100, 112, Enum.Material.Concrete)
+	)
+	for lane = 0, 3 do
+		local z = z0 + dz * (0.3 + lane * 4.2)
+		flat("PistaLinea", -72, 72, z - 0.2, z + 0.2, 1.2, BLANCO)
+	end
+	for n = 0, 3 do
+		for m = 0, 1 do
+			local z = z0 + dz * (0.3 + n * 3.15)
+			flat(
+				"PistaMeta",
+				60 + m * 2,
+				62 + m * 2,
+				math.min(z, z + dz * 3.15),
+				math.max(z, z + dz * 3.15),
+				1.2,
+				if (n + m) % 2 == 0 then NEGRO else BLANCO
+			)
+		end
+	end
+	for lane = 0, 2 do
+		local z = z0 + dz * (2.4 + lane * 4.2)
+		local number = flat(
+			"PistaNumero",
+			-68,
+			-64,
+			z - 1.4,
+			z + 1.4,
+			1.2,
+			look(96, 100, 112, Enum.Material.Concrete)
+		)
+		number.text, number.face = tostring(lane + 1), "Top"
+		number.ink = Color3.fromRGB(255, 255, 255)
+	end
+end
+
+-- Juegos pintados en las plazas
+-- Tres en raya (plaza del norte, oeste)
+for _, o in ipairs({ -4, 4 }) do
+	flat("TresEnRaya", -48 + o - 0.3, -48 + o + 0.3, -57, -39, 1.2, BLANCO)
+	flat("TresEnRaya", -57, -39, -48 + o - 0.3, -48 + o + 0.3, 1.2, BLANCO)
+end
+for i, spot in ipairs({ { -8, -8 }, { 0, 0 }, { 8, 8 }, { 8, -8 } }) do
+	local mx, mz = -48 + spot[1], -48 + spot[2]
+	if i % 2 == 1 then
+		flatDisc("TresX", 5, mx, mz, 1.3, ROJO)
+		flatDisc("TresXHueco", 3.4, mx, mz, 1.35, SUELO_CLARO)
+	else
+		flat("TresO", mx - 3, mx + 3, mz - 0.5, mz + 0.5, 1.3, AZUL)
+		flat("TresO", mx - 0.5, mx + 0.5, mz - 3, mz + 3, 1.3, AZUL)
+	end
+end
+-- Diana de círculos (plaza del norte, este)
+for i, d in ipairs({ 18, 14, 10, 6, 2.6 }) do
+	flatDisc("Diana", d, 48, -48, 1.1 + i * 0.03, if i % 2 == 1 then ROJO else BLANCO)
+end
+-- Rayuela del norte y círculos de salto en la plaza del sur
+for i = 1, 6 do
+	flat("Rayuela", -2, 2, -60 + i * 3.6, -57 + i * 3.6, 1.2, color(i))
+end
+for i, spot in ipairs({ { -48, 44 }, { -36, 52 }, { 36, 52 }, { 48, 44 } }) do
+	flatDisc("CirculoSalto", 8, spot[1], spot[2], 1.2, color(i + 1))
+	flatDisc("CirculoSalto", 5, spot[1], spot[2], 1.3, BLANCO)
+	flatDisc("CirculoSalto", 2.2, spot[1], spot[2], 1.4, color(i + 1))
+end
+-- Flechas que apuntan a cada zona segura
+arrow(-96, -48, -1, AMARILLO)
+arrow(-96, 48, -1, AMARILLO)
+arrow(96, -48, 1, AMARILLO)
+arrow(96, 48, 1, AMARILLO)
+-- Huellas de pies por el camino central
+for i = 0, 7 do
+	flatDisc("Huella", 1.8, -90 + i * 20, if i % 2 == 0 then -2 else 2, 1.2, ROSA)
+end
+
+-- Sombras suaves: bajo la cancha, a los pies de los edificios y de los árboles de las esquinas
+flat("SombraSuave", -39, 39, -27, 27, 1.22, SOMBRA)
+flat("SombraSuave", -60, 60, -67, -62, 1.22, SOMBRA)
+flat("SombraSuave", -52, 52, 62, 66, 1.22, SOMBRA)
+for _, sx in ipairs({ -1, 1 }) do
+	for _, sz in ipairs({ -1, 1 }) do
+		shade(sx * 98 + 4, sz * 105 + 3, 20)
+		shade(sx * 83 + 4, sz * 106 + 3, 16)
+		shade(sx * 94 + 4, sz * 88 + 3, 16)
+	end
+end
+
+-- Murales grandes en las bardas
+-- Norte: ciudad de colores (se ve desde el callejón y las esquinas)
+local CIUDAD = { ROJO, AZUL, AMARILLO, VERDE, MORADO, NARANJA, TURQUESA, ROSA }
+for i = 0, 11 do
+	local x = -100 + i * 17
+	local h = 7 + (i * 5) % 7
+	local paint = CIUDAD[i % 8 + 1]
+	box("MuralEdificio", x - 7, x + 7, 1, 1 + h, -114.9, -114.85, paint, "Deco")
+	box("MuralEdificioTecho", x - 7.4, x + 7.4, 1 + h, 1.7 + h, -114.9, -114.85, GRIS, "Deco")
+	for row = 0, math.floor(h / 4) - 1 do
+		for col = 0, 2 do
+			box(
+				"MuralVentana",
+				x - 4.5 + col * 3.6,
+				x - 2.7 + col * 3.6,
+				3 + row * 3.4,
+				4.8 + row * 3.4,
+				-114.85,
+				-114.8,
+				LUZ,
+				"Deco"
+			)
+		end
+	end
+end
+tube("MuralSolGrande", "Z", 12, 0.1, v(80, 14, -114.8), AMARILLO, "Deco")
+-- Sur: bosque con montañas
+for i, x in ipairs({ -80, -30, 30, 80 }) do
+	tube(
+		"MuralMontana",
+		"Z",
+		34,
+		0.1,
+		v(x, 1, 114.9),
+		if i % 2 == 0 then GRIS_CLARO else PIEDRA,
+		"Deco"
+	)
+end
+for i = 0, 10 do
+	local x = -96 + i * 19
+	box("MuralTronco", x - 0.7, x + 0.7, 1, 6, 114.85, 114.9, TRONCO, "Deco")
+	tube("MuralCopa", "Z", 8, 0.1, v(x, 9, 114.8), if i % 2 == 0 then HOJA else SETO, "Deco")
+end
+-- Oeste: planetas junto al arcoíris; este: ondas y peces
+for i, spot in ipairs({ { -100, 9, 14 }, { -84, 7, 10 }, { 46, 10, 12 } }) do
+	tube("MuralPlaneta", "X", spot[3], 0.1, v(-129.85, spot[2], spot[1]), color(i * 2 + 1), "Deco")
+	tube(
+		"MuralPlanetaAnillo",
+		"X",
+		spot[3] * 0.4,
+		0.15,
+		v(-129.8, spot[2], spot[1]),
+		color(i * 2 + 2),
+		"Deco"
+	)
+end
+for i = 0, 7 do
+	box(
+		"MuralOla",
+		129.8,
+		129.9,
+		1 + (i % 2) * 0.6,
+		3 + (i % 2) * 0.6,
+		-112 + i * 16,
+		-98 + i * 16,
+		AZUL,
+		"Deco"
+	)
+end
+
+-- 3.9 Spawns (16): 8 en las zonas y 8 repartidos por las plazas ------------------------------------------
+
+local spawnSpots = {
+	{ -118, -84 },
+	{ -118, -28 },
+	{ -118, 28 },
+	{ -118, 84 },
+	{ 118, -84 },
+	{ 118, -28 },
+	{ 118, 28 },
+	{ 118, 84 },
+	{ -96, -48 },
+	{ -96, 70 },
+	{ -48, -48 },
+	{ 48, -48 },
+	{ -42, 45 },
+	{ 42, 45 },
+	{ 96, -48 },
+	{ 96, 70 },
+}
+for i, spot in ipairs(spawnSpots) do
+	box("S" .. i, spot[1] - 2, spot[1] + 2, 1, 2, spot[2] - 2, spot[2] + 2, INVISIBLE, "Spawn")
+end
+
+-- 3.10 Fuera de las bardas (todo de adorno, no se puede llegar) -------------------------------------------
 
 for _, area in ipairs({
-	{ -150, -94, -130, 130 },
-	{ 94, 150, -130, 130 },
-	{ -94, 94, -130, -82 },
-	{ -94, 94, 82, 130 },
+	{ -200, -132, -170, 170 },
+	{ 132, 200, -170, 170 },
+	{ -132, 132, -170, -117 },
+	{ -132, 132, 117, 170 },
 }) do
 	box("PastoFuera", area[1], area[2], 0, 0.3, area[3], area[4], PASTO, "Deco")
 end
-box("Calle", 97, 117, 0, 0.4, -130, 130, look(75, 80, 95, Enum.Material.Asphalt), "Deco")
-for i = -2, 2 do
-	box("CalleRaya", 106.6, 107.4, 0, 0.45, i * 46 - 8, i * 46 + 8, AMARILLO, "Deco")
+box("Calle", 138, 158, 0, 0.4, -170, 170, look(75, 80, 95, Enum.Material.Asphalt), "Deco")
+for i = -3, 3 do
+	box("CalleRaya", 147.4, 148.6, 0, 0.45, i * 46 - 8, i * 46 + 8, AMARILLO, "Deco")
 end
 
--- Autobús escolar (estacionado frente a la reja; su puerta mira al patio)
+-- Autobús escolar estacionado frente a la reja (su puerta mira al patio)
 local BUS = look(222, 170, 48)
-shadow(103, -6, 14)
-deco("Bus", 98, 108, 3, 14, -18, 14, BUS)
-deco("BusTrompa", 99, 107, 3, 8, 14, 21, BUS)
-tube("BusTecho", "Z", 4, 32, v(103, 13.2, -2), BUS, "Deco")
-for _, x in ipairs({ 97.9, 108.1 }) do
-	for _, y in ipairs({ 4, 6.6, 12.6 }) do
+local BX = 143
+shadow(BX, -4, 14)
+deco("Bus", BX - 5, BX + 5, 3, 14, -18, 14, BUS)
+deco("BusTrompa", BX - 4, BX + 4, 3, 8, 14, 21, BUS)
+tube("BusTecho", "Z", 4, 32, v(BX, 13.2, -2), BUS, "Deco")
+for _, side in ipairs({ -1, 1 }) do
+	local x = BX + side * 5.1
+	for _, y in ipairs({ 4, 6.6 }) do
 		deco("BusFranja", x - 0.15, x + 0.15, y, y + 0.45, -18.1, 14.1, NEGRO)
 	end
 	for i = 0, 4 do
 		local z = -16.5 + i * 5.4
 		deco("BusVentana", x - 0.1, x + 0.1, 8.2, 11.9, z, z + 4.2, VIDRIO)
-		deco("BusVentanaMarco", x - 0.06, x + 0.06, 7.8, 12.3, z - 0.3, z + 4.5, NEGRO)
-
-		deco("BusVentanaRiel", x - 0.14, x + 0.14, 9.9, 10.1, z, z + 4.2, GRIS)
 	end
-end
--- Puerta
-deco("BusPuerta", 97.6, 97.9, 3.2, 12, 10, 13.6, NEGRO)
-for _, z in ipairs({ 10.25, 11.9 }) do
-	deco("BusPuertaVidrio", 97.5, 97.6, 5, 11.6, z, z + 1.45, VIDRIO)
-end
-deco("BusEstribo", 97, 98, 2.6, 3.1, 10, 13.6, GRIS)
--- Parabrisas, parrilla, faros, calaveras y defensas
-deco("BusParabrisas", 99, 102.8, 8.6, 12.4, 14, 14.2, VIDRIO)
-deco("BusParabrisas", 103.2, 107, 8.6, 12.4, 14, 14.2, VIDRIO)
-deco("Limpiador", 100, 102, 9, 9.15, 14.2, 14.3, NEGRO)
-deco("Limpiador", 104, 106, 9, 9.15, 14.2, 14.3, NEGRO)
-for i = 0, 3 do
-	deco("Parrilla", 101, 105, 4.2 + i * 0.8, 4.6 + i * 0.8, 21, 21.2, NEGRO)
-end
-for _, x in ipairs({ 99.9, 106.1 }) do
-	tube("FaroAro", "Z", 1.7, 0.3, v(x, 5, 21.1), METAL, "Deco")
-	tube("Faro", "Z", 1.2, 0.3, v(x, 5, 21.3), LUZ, "Deco")
-	tube("Calavera", "Z", 1.2, 0.3, v(x, 5, -18.1), ROJO, "Deco")
-	ball("LuzTecho", 0.9, x, 13.8, 14, NARANJA)
-	ball("LuzTecho", 0.9, x, 13.8, -18, ROJO)
-end
-deco("Defensa", 98.6, 107.4, 3, 3.9, 21, 21.8, GRIS)
-deco("Defensa", 97.8, 108.2, 3, 3.9, -18.8, -18, GRIS)
-for _, side in ipairs({ -1, 1 }) do
-	beam("Espejo", v(103 + side * 4, 9, 20), v(103 + side * 6, 10, 20), 0.25, NEGRO)
-	deco("Espejo", 103 + side * 6 - 0.3, 103 + side * 6 + 0.3, 9.4, 11.2, 19.8, 20.2, NEGRO)
-end
--- Llantas con rin
-for _, z in ipairs({ -12, 17 }) do
-	for _, side in ipairs({ -1, 1 }) do
-		local x = 103 + side * 4.6
-		tube("BusRueda", "X", 5, 2, v(x, 2.8, z), NEGRO, "Deco")
-		tube("Rin", "X", 2.8, 0.3, v(x + side * 1.05, 2.8, z), METAL, "Deco")
-		tube("RinCentro", "X", 1, 0.3, v(x + side * 1.25, 2.8, z), GRIS, "Deco")
-		for n = 0, 2 do
-			local a = n * math.pi * 0.66
-			ball("Birlo", 0.35, x + side * 1.25, 2.8 + math.sin(a) * 1, z + math.cos(a) * 1, NEGRO)
-		end
-		deco("Salpicadera", x - 1.1, x + 1.1, 5.2, 5.8, z - 2.9, z + 2.9, NEGRO)
+	for _, z in ipairs({ -12, 17 }) do
+		local wx = BX + side * 4.6
+		tube("BusRueda", "X", 5, 2, v(wx, 2.8, z), NEGRO, "Deco")
+		tube("Rin", "X", 2.8, 0.3, v(wx + side * 1.05, 2.8, z), METAL, "Deco")
 	end
+	tube("Faro", "Z", 1.2, 0.3, v(BX + side * 3.1, 5, 21.1), LUZ, "Deco")
+	tube("Calavera", "Z", 1.2, 0.3, v(BX + side * 3.1, 5, -18.1), ROJO, "Deco")
 end
-deco("SenalAlto", 97.2, 97.5, 8, 10.6, -17.6, -15, ROJO)
-local stop = deco("SenalTexto", 97.1, 97.2, 8.6, 10, -17.4, -15.2, ROJO)
-stop.text, stop.face, stop.ink = "ALTO", "Left", Color3.fromRGB(245, 245, 240)
-local busSign = deco("BusLetrero", 97.6, 97.8, 4.7, 6.4, -9, 8, PAPEL)
+deco("BusParabrisas", BX - 4, BX + 4, 8.6, 12.4, 14, 14.2, VIDRIO)
+deco("BusDefensa", BX - 4.4, BX + 4.4, 3, 3.9, 21, 21.8, GRIS)
+deco("BusPuerta", BX - 5.4, BX - 5.1, 3.2, 12, 10, 13.6, NEGRO)
+local busSign = deco("BusLetrero", BX - 5.3, BX - 5.1, 4.7, 6.4, -9, 8, PAPEL)
 busSign.text, busSign.face = "TRANSPORTE ESCOLAR", "Left"
 
--- Casitas de colores con techo de dos aguas, puerta, ventanas, chimenea y jardineras.
--- "front" dice hacia dónde mira la fachada: "S" (sur), "N" (norte) o "E" (este).
+-- Casitas de colores con techo de dos aguas. "front": "S", "N" o "E" (hacia dónde mira la fachada).
 local function house(x: number, z: number, front: string, appearance, roof)
 	deco("Casa", x - 8, x + 8, 0, 17, z - 7, z + 7, appearance)
 	deco("CasaZoclo", x - 8.3, x + 8.3, 0, 1.6, z - 7.3, z + 7.3, PIEDRA)
-	deco("CasaCornisa", x - 8.4, x + 8.4, 16.4, 17.1, z - 7.4, z + 7.4, PAPEL)
 	for _, side in ipairs({ -1, 1 }) do
 		local slope = deco("CasaTecho", x - 9, x + 9, 17, 24, z, z + side * 8, roof)
 		slope.shape = "Wedge"
 		if side > 0 then
 			slope.rotation = v(0, 180, 0)
 		end
-		for i = 0, 5, 3 do -- hileras de tejas
-			local y = 17 + i * 1.17
-			local depth = 8 - i * 1.34
-			deco(
-				"Tejas",
-				x - 9.2,
-				x + 9.2,
-				y,
-				y + 0.35,
-				z + side * (depth - 0.3),
-				z + side * (depth + 0.25),
-				roof
-			)
-		end
 	end
 	tube("Cumbrera", "X", 0.9, 18.6, v(x, 24, z), PAPEL, "Deco")
 	deco("Chimenea", x + 4, x + 6.4, 19, 26, z - 3.4, z - 1, LADRILLO)
-	deco("ChimeneaTapa", x + 3.6, x + 6.8, 26, 26.6, z - 3.8, z - 0.6, LADRILLO_OSCURO)
-
 	-- Caja sobre la fachada: u = a lo largo, t = cuánto sobresale.
 	local function face(
 		name: string,
@@ -1710,573 +1831,44 @@ local function house(x: number, z: number, front: string, appearance, roof)
 	end
 	face("PuertaMarco", -2.2, 2.2, 0, 9.4, 0.2, PAPEL)
 	face("CasaPuerta", -1.8, 1.8, 0, 9, 0.35, MADERA)
-	face("PuertaTablero", -1.2, 1.2, 1.4, 4, 0.45, MADERA_CLARA)
-	face("PuertaTablero", -1.2, 1.2, 5, 8, 0.45, MADERA_CLARA)
 	face("Manija", 0.9, 1.3, 4.3, 4.7, 0.8, DORADO)
-	face("Escalon", -2.6, 2.6, 0, 0.6, 1.6, PIEDRA)
-	face("Alero", -2.8, 2.8, 10, 10.6, 1.6, roof)
 	for _, u in ipairs({ -5.2, 5.2 }) do
-		for _, y in ipairs({ 4 }) do
-			face("VentanaMarco", u - 2, u + 2, y - 0.4, y + 4, 0.2, PAPEL)
-			face("CasaVentana", u - 1.6, u + 1.6, y, y + 3.6, 0.3, VIDRIO)
-			face("Cruceta", u - 0.12, u + 0.12, y, y + 3.6, 0.4, PAPEL)
-
-			face("Repisa", u - 2.3, u + 2.3, y - 0.7, y - 0.3, 0.7, PAPEL)
-		end
+		face("VentanaMarco", u - 2, u + 2, 3.6, 8, 0.2, PAPEL)
+		face("CasaVentana", u - 1.6, u + 1.6, 4, 7.6, 0.3, VIDRIO)
 		face("Jardinera", u - 1.8, u + 1.8, 2.9, 3.5, 0.9, TEJA)
-		face("JardineraFlores", u - 1.6, u + 1.6, 3.5, 3.9, 0.8, HOJA)
 	end
 end
-house(-70, -102, "S", DURAZNO, TEJA)
-house(-24, -106, "S", MENTA, MORADO)
-house(46, -102, "S", LILA, AZUL)
-house(-60, 104, "N", AZUL, TEJA_CLARA)
-house(0, 108, "N", ROSA, TURQUESA)
-house(58, 104, "N", AMARILLO, TEJA)
-house(-112, -40, "E", TURQUESA, TEJA)
-house(-112, 40, "E", DURAZNO, AZUL)
+house(-70, 138, "N", AZUL, TEJA_CLARA)
+house(0, 142, "N", ROSA, TURQUESA)
+house(70, 138, "N", AMARILLO, TEJA)
+house(-70, -138, "S", DURAZNO, TEJA)
+house(-6, -142, "S", MENTA, MORADO)
+house(66, -138, "S", LILA, AZUL)
+house(-165, -50, "E", TURQUESA, TEJA)
+house(-165, 50, "E", DURAZNO, AZUL)
 
 for i, spot in ipairs({
-	{ -48, -92 },
-	{ 4, -94 },
-	{ 70, -90 },
-	{ -30, 94 },
-	{ 30, 92 },
-	{ -106, 0 },
-	{ -104, 70 },
-	{ 130, -50 },
-	{ 130, 44 },
+	{ -110, -128 },
+	{ 30, -130 },
+	{ 110, -128 },
+	{ -36, 130 },
+	{ 38, 130 },
+	{ -150, 0 },
+	{ -150, 90 },
+	{ -150, -90 },
+	{ 170, -60 },
+	{ 170, 50 },
 }) do
 	local x, z = spot[1], spot[2]
-	local crown = SETO
-	if i % 2 == 0 then
-		crown = HOJA
-	end
 	disc("ArbolTronco", 3, x, 0, 18, z, TRONCO)
-	beam("Rama", v(x, 12, z), v(x + 5, 19, z + 1), 1.2, TRONCO)
-	beam("Rama", v(x, 11, z), v(x - 5, 18, z - 1), 1.2, TRONCO)
-	ball("ArbolCopa", 12, x, 22, z, crown)
+	ball("ArbolCopa", 12, x, 22, z, if i % 2 == 0 then HOJA else SETO)
 	ball("ArbolCopa", 8, x + 5, 19, z + 2, HOJA_CLARA)
 end
 -- Nubes altas y chicas, para que no tapen la cámara
-for _, spot in ipairs({ { -110, -150 }, { 40, -170 }, { 150, 40 }, { -60, 160 }, { -170, 30 } }) do
+for _, spot in ipairs({ { -140, -190 }, { 60, -200 }, { 200, 60 }, { -80, 200 }, { -220, 30 } }) do
 	ball("Nube", 10, spot[1], 150, spot[2], PAPEL)
 	ball("Nube", 8, spot[1] + 6, 149, spot[2] + 2, PAPEL)
 	ball("Nube", 7, spot[1] - 6, 149, spot[2] - 1, PAPEL)
-	ball("Nube", 6, spot[1] + 2, 152, spot[2] - 3, PAPEL)
-end
-
--- 3.9a Piso: baldosas con juntas, tierra y pasto ------------------------------------------------
-
-for ix = 0, 11 do
-	for iz = 0, 12 do
-		local shade = (ix * 7 + iz * 11) % 9
-		if shade < 1 then
-			local x, z = -72 + ix * 12, -80 + iz * 12
-			local paint = SUELO_CLARO
-			if shade == 0 then
-				paint = SUELO_OSCURO
-			end
-			deco("Baldosa", x, x + 12, 1, 1.01, z, math.min(z + 12, 80), paint)
-		end
-	end
-end
-for i = 0, 12 do
-	local x = -72 + i * 12
-	deco("Junta", x - 0.08, x + 0.08, 1, 1.02, -80, 80, JUNTA)
-end
-for i = 1, 13 do
-	local z = -80 + i * 12
-	deco("Junta", -72, 72, 1, 1.025, z - 0.08, z + 0.08, JUNTA)
-end
-
--- Manchón de tierra con pasto, flores y piedras (todo plano o adorno: no estorba).
-local function patch(x: number, z: number, width: number, depth: number, index: number)
-	deco("Tierra", x - width / 2, x + width / 2, 1, 1.1, z - depth / 2, z + depth / 2, TIERRA)
-	deco(
-		"Pasto",
-		x - width / 2 + 0.6,
-		x + width / 2 - 0.6,
-		1,
-		1.14,
-		z - depth / 2 + 0.6,
-		z + depth / 2 - 0.6,
-		PASTO
-	)
-	tuft(x - width * 0.35, z - depth * 0.2)
-	flower(x - width * 0.15, z - depth * 0.1, color(index))
-	flower(x + width * 0.22, z + depth * 0.15, color(index + 3))
-	stone(x + width * 0.45, z + depth * 0.3, 0.9)
-end
-for i, spot in ipairs({
-	{ -55, -74.5 },
-	{ -28, -77.5 },
-	{ 8, -74.5 },
-	{ 38, -77.5 },
-	{ 60, -78 },
-	{ -52, 77.5 },
-	{ -26, 74.5 },
-	{ 2, 77.5 },
-	{ 20, 74.5 },
-	{ 46, 77.5 },
-}) do
-	patch(spot[1], spot[2], 8, 3.6, i)
-end
-for i, spot in ipairs({
-	{ -66, -48 },
-	{ -66, 44 },
-	{ 62, -46 },
-	{ 60, 45 },
-	{ -28, -40 },
-	{ 40, -42 },
-	{ -66, 68 },
-	{ 64, 68 },
-	{ -62, -68 },
-	{ 62, -69 },
-}) do
-	patch(spot[1], spot[2], 7, 4.5, i + 2)
-end
-
--- Flechas pintadas en las zonas: apuntan hacia el otro lado
-for _, side in ipairs({ -1, 1 }) do
-	local paint = look(232, 186, 128)
-	if side < 0 then
-		paint = look(150, 184, 214)
-	end
-	for i = -2, 2 do
-		local x, z = side * 82, i * 28
-		beam("Flecha", v(x + side * 3, 1.14, z - 4), v(x - side * 3, 1.14, z), 0.9, paint)
-		beam("Flecha", v(x + side * 3, 1.14, z + 4), v(x - side * 3, 1.14, z), 0.9, paint)
-	end
-end
-
--- 3.9b Bardas: pilastras, zoclo y ladrillos sueltos --------------------------------------------
-
-local function pilaster(x1: number, x2: number, z1: number, z2: number)
-	deco("Pilastra", x1, x2, 1, 17, z1, z2, LADRILLO_OSCURO)
-
-	deco("PilastraCapitel", x1 - 0.3, x2 + 0.3, 16.2, 18.2, z1 - 0.3, z2 + 0.3, CREMA)
-end
-for i = 0, 5 do
-	local x = -85 + i * 34
-	pilaster(x - 1, x + 1, -80.4, -79.6)
-	pilaster(x - 1, x + 1, 79.6, 80.4)
-end
-for _, z in ipairs({ -77, -55, -33, -11, 11, 33, 55, 77 }) do
-	pilaster(-92.4, -91.6, z - 1, z + 1)
-	if math.abs(z) > 26 then
-		pilaster(91.6, 92.4, z - 1, z + 1)
-	end
-end
-deco("BardaZoclo", -92, 92, 1, 2.2, -80, -79.7, PIEDRA)
-deco("BardaZoclo", -92, 92, 1, 2.2, 79.7, 80, PIEDRA)
-deco("BardaZoclo", -92, -91.7, 1, 2.2, -80, 80, PIEDRA)
-for i = 1, 12 do
-	local along = -86 + (i * 37) % 172
-	local y = 3 + (i * 5) % 12
-	local paint = LADRILLO_OSCURO
-	if i % 2 == 1 then
-		paint = TEJA_CLARA
-	end
-	if i % 4 == 0 then
-		deco("Ladrillo", along, along + 2.4, y, y + 0.9, -80, -79.85, paint)
-	elseif i % 4 == 1 then
-		deco("Ladrillo", along, along + 2.4, y, y + 0.9, 79.85, 80, paint)
-	else
-		deco("Ladrillo", -92, -91.85, y, y + 0.9, along * 0.85, along * 0.85 + 2.4, paint)
-	end
-end
--- Rayos del sol y nubes del mural
-for i = 0, 7 do
-	local a = i * math.pi / 4
-	beam(
-		"MuralRayo",
-		v(-91.85, 11 + math.sin(a) * 5.2, -48 + math.cos(a) * 5.2),
-		v(-91.85, 11 + math.sin(a) * 7, -48 + math.cos(a) * 7),
-		0.6,
-		AMARILLO
-	)
-end
-for _, z in ipairs({ -30, 26, 62 }) do
-	for _, o in ipairs({ { 0, 0, 3.4 }, { 2.4, -0.5, 2.6 }, { -2.4, -0.5, 2.4 } }) do
-		tube("MuralNube", "X", o[3], 0.3, v(-91.85, 14 + o[2], z + o[1]), PAPEL, "Deco")
-	end
-end
-
--- 3.9c Edificios: tejas, columnas, bajantes y remates ------------------------------------------
-
-for _, eave in ipairs({ { -46, 1 }, { -72, -1 }, { 46, -1 }, { 72, 1 } }) do
-	local z, out = eave[1], eave[2]
-	for i = 0, 15 do
-		local paint = TEJA
-		if i % 2 == 1 then
-			paint = TEJA_CLARA
-		end
-		local tile =
-			add("Teja", v(5.8, 0.35, 1.8), v(-48 + i * 6 + 3, 14.5, z + out * 0.9), paint, "Deco")
-		tile.rotation = v(out * 28, 0, 0)
-	end
-end
-local function column(x: number, z: number, paint)
-	disc("ColumnaBase", 2.2, x, 1, 2.4, z, PIEDRA)
-	disc("Columna", 1.3, x, 2.4, 12.8, z, paint)
-	disc("ColumnaCapitel", 2.2, x, 12.8, 13.8, z, PAPEL)
-end
-for _, x in ipairs({ -48, -16, 16, 48 }) do
-	column(x, -45.9, BLANCO)
-end
-for _, x in ipairs({ 14, 48 }) do
-	column(x, 45.9, BLANCO)
-end
-for _, x in ipairs({ -47, -30, -15, 0 }) do
-	disc("ColumnaBase", 3, x, 1, 2.2, 47, PIEDRA)
-	disc("ColumnaCapitel", 3, x, 14, 15, 47, PAPEL)
-end
-for _, spot in ipairs({ { -48.9, -72.6 }, { 48.9, -72.6 }, { -48.9, 72.6 }, { 48.9, 72.6 } }) do
-	disc("Bajante", 0.7, spot[1], 1.6, 14.6, spot[2], GRIS)
-	for _, y in ipairs({ 3, 8, 13 }) do
-		disc("BajanteAbrazadera", 1, spot[1], y, y + 0.3, spot[2], NEGRO)
-	end
-	deco("BajanteSalida", spot[1] - 0.4, spot[1] + 0.4, 1, 1.7, spot[2] - 0.6, spot[2] + 0.6, GRIS)
-end
--- Torre del reloj: marcas, tejas y campanas
-for i = 0, 11 do
-	local a = i * math.pi / 6
-	ball("RelojMarca", 0.35, math.cos(a) * 2.1, 19.8 + math.sin(a) * 2.1, -68.8, NEGRO)
-end
-for i = -3, 3 do
-	local paint = TEJA
-	if i % 2 ~= 0 then
-		paint = TEJA_CLARA
-	end
-	deco("TorreTeja", i * 2.2 - 1, i * 2.2 + 1, 24.2, 24.6, -71.2, -68.8, paint)
-end
-for _, x in ipairs({ -6.8, 6.8 }) do
-	disc("TorreColumna", 0.9, x, 16, 23, -69.1, PAPEL)
-	ball("Campana", 1.6, x * 0.7, 21.6, -69.2, DORADO)
-end
--- Losas de la azotea y del balcón, rejillas y tinaco
-for i = 0, 5 do
-	local x = -48 + i * 16
-	deco("JuntaAzotea", x - 0.07, x + 0.07, 16, 16.02, 46, 72, JUNTA)
-	deco("JuntaAzotea", x - 0.07, x + 0.07, 16, 16.02, -72, -46, JUNTA)
-end
-for _, x in ipairs({ -41, 11 }) do
-	for i = 0, 4 do
-		deco("Rejilla", x - 2.6, x + 2.6, 16.5 + i * 0.35, 16.65 + i * 0.35, 65.9, 66, NEGRO)
-	end
-	disc("Ventilador", 3, x, 18.5, 18.65, 68, NEGRO)
-	beam("Aspa", v(x - 1.3, 18.7, 68), v(x + 1.3, 18.7, 68), 0.3, GRIS_CLARO)
-	beam("Aspa", v(x, 18.7, 66.7), v(x, 18.7, 69.3), 0.3, GRIS_CLARO)
-end
-for _, y in ipairs({ 18, 20, 22 }) do
-	disc("TinacoAro", 8.3, 38, y, y + 0.35, 65, GRIS)
-end
-disc("Tubo", 0.6, 42.6, 16, 21, 65, METAL)
-for i, x in ipairs({ -30, -6, 18 }) do
-	for n = 0, 7 do
-		local a = n * math.pi / 4
-		beam(
-			"Varilla",
-			v(x, 24.8, 62),
-			v(x + math.cos(a) * 4.6, 24.1, 62 + math.sin(a) * 4.6),
-			0.25,
-			PAPEL
-		)
-		if n % 4 == 0 then
-			ball(
-				"Fleco",
-				0.6,
-				x + math.cos(a) * 4.5,
-				23.8,
-				62 + math.sin(a) * 4.5,
-				color(i * 2 + 1)
-			)
-		end
-	end
-	for _, side in ipairs({ -3.4, 3.4 }) do
-		disc("Banquito", 1.8, x + side, 17.5, 17.9, 62, color(i * 2))
-		disc("BanquitoPata", 0.35, x + side, 16, 17.5, 62, GRIS)
-	end
-	disc("Vaso", 0.6, x - 1, 19, 19.9, 62.6, color(i))
-	disc("Plato", 1.3, x + 0.9, 19, 19.12, 61.4, PAPEL)
-end
-
--- 3.9d Comedor y cooperativa: menú, máquina expendedora, cosas del mostrador -------------------
-
-local menu = deco("Menu", -6.5, 3.5, 11.2, 13.8, 70.7, 71, PIZARRON)
-menu.text, menu.face, menu.ink =
-	"MENÚ: TACOS · FRUTA · AGUA", "Front", Color3.fromRGB(240, 236, 220)
-deco("MenuMarco", -7, 4, 13.8, 14.2, 70.6, 71, MADERA_CLARA)
-deco("MenuMarco", -7, 4, 10.8, 11.2, 70.6, 71, MADERA_CLARA)
--- Máquina expendedora junto a la pared de la cooperativa
-box("Expendedora", 10, 14, 1, 10, 48.5, 51.5, ROJO)
-deco("ExpendedoraVidrio", 9.8, 10, 3.6, 9, 48.8, 50.6, VIDRIO)
-for i = 0, 3 do
-	local y = 4 + i * 1.25
-	deco("ExpendedoraRepisa", 9.85, 10, y - 0.15, y, 48.8, 50.6, METAL)
-	for n = 0, 2 do
-		disc("Lata", 0.42, 9.8, y, y + 0.8, 49.15 + n * 0.55, color(i + n + 1))
-	end
-end
-deco("ExpendedoraRanura", 9.85, 10, 5.4, 6.4, 50.95, 51.2, NEGRO)
-deco("ExpendedoraSalida", 9.85, 10, 1.6, 2.8, 48.9, 51.1, NEGRO)
-deco("ExpendedoraLuz", 9.85, 10, 9.2, 9.8, 48.8, 51.2, LUZ)
-for i = 0, 5 do
-	deco("Charola", 9.4, 11, 4 + i * 0.2, 4.15 + i * 0.2, 69, 69.9, color(i + 1))
-end
-for _, z in ipairs({ 62, 65, 68 }) do
-	disc("OllaTapa", 2.4, 11, 5.4, 5.6, z, METAL)
-	ball("OllaPerilla", 0.5, 11, 5.85, z, NEGRO)
-	deco("OllaAsa", 9.6, 12.4, 4.9, 5.1, z - 0.2, z + 0.2, NEGRO)
-end
--- Mostrador de la cooperativa
-for i = 0, 6 do
-	local paint = ROJO
-	if i % 2 == 0 then
-		paint = PAPEL
-	end
-	deco("MostradorPanel", 30.5 + i * 2, 31.9 + i * 2, 1.4, 3.6, 54.85, 55, paint)
-end
-deco("CajaRegistradora", 41, 43.4, 4.4, 5.6, 55.2, 56.8, GRIS)
-deco("CajaPantalla", 41.3, 43.1, 5.6, 6.5, 55.8, 56.1, NEGRO)
-deco("CajaTeclas", 41.3, 43.1, 5.6, 5.7, 55.3, 55.8, PAPEL)
-for i = 0, 2 do
-	local x = 31 + i * 1.8
-	disc("Frasco", 1.3, x, 4.4, 6, 55.4, VIDRIO)
-	disc("FrascoTapa", 1.45, x, 6, 6.3, 55.4, ROJO)
-	ball("Paleta", 0.6, x, 5, 55.4, color(i + 4))
-end
-for i = 1, 8 do
-	deco("Bolsita", 29.6 + i * 1.8, 30.8 + i * 1.8, 2.8, 4.4, 70.2, 70.9, color(i + 1))
-	disc("Jugo", 0.8, 29.9 + i * 1.8, 6.4, 7.9, 69.6, color(i + 4))
-end
-local prices = deco("Precios", 37, 44, 11.6, 13.8, 70.8, 71, PAPEL)
-prices.text, prices.face = "PALETA $5  ·  JUGO $8", "Front"
-
--- 3.9e Zona de juegos: castillo, puente, túneles y arenero -------------------------------------
-
-for index, z in ipairs({ -16, 12 }) do
-	for i = 0, 4 do
-		local paint = MADERA
-		if i % 2 == 1 then
-			paint = MADERA_CLARA
-		end
-		deco("Tablon", -59 + i * 2 + 0.1, -59 + i * 2 + 1.9, 11, 11.04, z - 4.9, z + 4.9, paint)
-	end
-	local skirt = ROSA
-	if index == 1 then
-		skirt = MORADO
-	end
-	for _, x in ipairs({ -59.05, -48.95 }) do
-		deco("Faldon", x - 0.15, x + 0.15, 9.6, 11, z - 5, z + 5, skirt)
-		for i = 0, 4 do
-			ball("Tornillo", 0.45, x, 10.4, z - 4 + i * 2, DORADO)
-		end
-	end
-	for _, x in ipairs({ -58.4, -49.6 }) do
-		beam("Riostra", v(x, 2, z - 4.4), v(x, 9.4, z + 4.4), 0.45, NARANJA)
-		for _, dz in ipairs({ -4.4, 4.4 }) do
-			disc("PataBase", 1.9, x, 1, 1.6, z + dz, PIEDRA)
-			disc("PaloAnillo", 1.2, x, 21.8, 22.3, z + dz, DORADO)
-			ball("PaloBola", 1, x, 16, z + dz, AMARILLO)
-		end
-	end
-	shadow(-54, z, 13)
-	for i = 0, 7 do
-		local a = i * math.pi / 4
-		local paint = PAPEL
-		if i % 2 == 0 then
-			paint = AMARILLO
-		end
-		ball("Fleco", 1.3, -54 + math.cos(a) * 6.7, 22.9, z + math.sin(a) * 6.7, paint)
-	end
-end
--- Escalera de cuerda (de adorno) al costado del primer torreón
-for _, z in ipairs({ -18, -14 }) do
-	beam("Cuerda", v(-61, 1, z), v(-59.2, 11, z), 0.3, MADERA_CLARA)
-end
-for i = 1, 8 do
-	local x = -61 + i * 0.2
-	beam("Peldano", v(x, 1 + i * 1.1, -18), v(x, 1 + i * 1.1, -14), 0.35, MADERA)
-end
-for i = 0, 11 do
-	local paint = MADERA
-	if i % 2 == 1 then
-		paint = TRONCO
-	end
-	deco("PuenteTabla", -57, -51, 11, 11.06, -10.8 + i * 1.5, -9.7 + i * 1.5, paint)
-end
-for _, x in ipairs({ -56.7, -51.3 }) do
-	for i = 0, 2 do
-		local z = -11 + i * 6
-		beam("Soga", v(x, 14, z), v(x, 13.2, z + 3), 0.3, MADERA_CLARA)
-		beam("Soga", v(x, 13.2, z + 3), v(x, 14, z + 6), 0.3, MADERA_CLARA)
-		disc("PuentePoste", 0.5, x, 11, 14.4, z, TRONCO)
-		ball("PuentePomo", 0.8, x, 14.6, z, DORADO)
-	end
-end
-for _, x in ipairs({ -57.3, -50.7 }) do
-	beam("Soporte", v(x, 1, 25), v(x, 5.2, 25), 0.6, AZUL)
-end
-deco("ResbaladillaFinal", -57, -51, 1, 1.2, 33, 35.5, ROJO)
-for _, z in ipairs({ -31, -25 }) do
-	for i = 0, 3 do
-		disc("Lunar", 1, -45 + i * 3.4, 10, 10.06, z, color(i + 2))
-	end
-end
--- Pala, moldes y torres de arena
-beam("PalaMango", v(-43.5, 1.5, 29), v(-41.5, 3, 29.6), 0.3, AZUL)
-deco("Pala", -44.6, -43.4, 1.3, 1.6, 28.4, 29.4, AZUL)
-for _, o in ipairs({ { -41.2, 33 }, { -38.8, 33 }, { -40, 34.3 } }) do
-	disc("TorreArena", 1, o[1], 1.3, 3, o[2], ARENA)
-	ball("TorreArenaPunta", 0.8, o[1], 3.2, o[2], ARENA)
-end
-for i = 0, 2 do
-	disc("Molde", 1.2, -47 + i * 1.6, 1.3, 2, 34.5, color(i * 3 + 1))
-end
-for i = 0, 5 do
-	ball("TornilloArenero", 0.45, -49.4, 1.85, 23.5 + i * 2.6, DORADO)
-	ball("TornilloArenero", 0.45, -34.6, 1.85, 23.5 + i * 2.6, DORADO)
-end
-
--- 3.9f Jardín: borde y agua de la fuente, plantas ------------------------------------------------
-
-for i = 0, 11 do
-	local a = i * math.pi / 6
-	local paint, tile = GRIS_CLARO, AZUL
-	if i % 2 == 0 then
-		paint, tile = PIEDRA, TURQUESA
-	end
-	local rim = add(
-		"FuenteSillar",
-		v(4.5, 0.6, 1.5),
-		v(50 + math.cos(a) * 8.3, 2.8, math.sin(a) * 8.3),
-		paint,
-		"Deco"
-	)
-	rim.rotation = v(0, 90 - math.deg(a), 0)
-	ball("Azulejo", 0.9, 50 + math.cos(a) * 8.7, 1.9, math.sin(a) * 8.7, tile)
-end
-for i = 0, 7 do
-	local a = i * math.pi / 4
-	local cx, cz = math.cos(a), math.sin(a)
-	ball("Surtidor", 0.7, 50 + cx * 4.4, 9, cz * 4.4, DORADO)
-
-	beam(
-		"ChorroArco",
-		v(50 + cx * 5.6, 9.4, cz * 5.6),
-		v(50 + cx * 6.5, 7.4, cz * 6.5),
-		0.3,
-		ESPUMA
-	)
-	beam("ChorroArco", v(50 + cx * 6.5, 7.4, cz * 6.5), v(50 + cx * 7, 2.9, cz * 7), 0.3, AGUA)
-	disc("Salpicadura", 1.3, 50 + cx * 7, 2.8, 2.86, cz * 7, ESPUMA)
-end
-for _, o in ipairs({ { 3, 4 }, { -5, 2.5 }, { 4.5, -4 }, { -3, -5 } }) do
-	disc("Lirio", 1.6, 50 + o[1], 2.8, 2.88, o[2], HOJA)
-	ball("LirioFlor", 0.6, 50 + o[1], 3, o[2], ROSA)
-end
-for _, o in ipairs({ { 2.6, 0.4 }, { -1.5, -3 }, { -2, 3.6 }, { 6, 1 } }) do
-	disc("Moneda", 0.5, 50 + o[1], 2.8, 2.84, o[2], DORADO)
-end
-for _, z in ipairs({ -26, 26 }) do
-	for i = 0, 3 do
-		local a, b = HOJA, SETO
-		if i % 2 == 1 then
-			a, b = SETO, HOJA
-		end
-		ball("SetoBola", 3.2, 38.2 + i * 2, 3.5, z, a)
-		ball("SetoBola", 3.2, 56.2 + i * 2, 3.5, z, b)
-	end
-end
-for _, z in ipairs({ -12.5, 12.5 }) do
-	for i = 0, 5 do
-		local paint = HOJA
-		if i % 2 == 1 then
-			paint = SETO
-		end
-		ball("SetoBola", 2.2, 68, 3.7, z - 4.5 + i * 1.8, paint)
-	end
-end
-for i = 0, 7 do
-	local z = -30 + i * 8
-	if math.abs(z) > 9 then
-		disc("Laja", 2, 48.6 + (i % 2) * 2.8, 1, 1.15, z, PIEDRA)
-	end
-	disc("Laja", 2, 37 + i * 2.1, 1, 1.16, (i % 2) * 2 - 1, PIEDRA)
-end
-for i = 1, 26 do
-	local x = 37 + (i * 11) % 32
-	local z = (5 + (i * 7) % 19) * (2 * (i % 2) - 1)
-	flower(x, z, color(i))
-end
-
--- 3.9g Cosas tiradas por el patio ----------------------------------------------------------------
-
-backpack(24, -44, 1, VERDE)
-backpack(-44, 42, 1, MORADO)
-for _, spot in ipairs({ { 30, -34 }, { -6, -76 }, { 34, 76 }, { -54, 72 }, { 54, -72 } }) do
-	local x, z = spot[1], spot[2]
-	for _, y in ipairs({ 1.2, 4.4 }) do
-		deco("CajaTabla", x - 2.1, x + 2.1, y, y + 0.5, z - 2.1, z + 2.1, MADERA)
-	end
-	for _, dz in ipairs({ -2.08, 2.08 }) do
-		beam("CajaCruz", v(x - 1.7, 1.7, z + dz), v(x + 1.7, 4.4, z + dz), 0.35, MADERA)
-	end
-	deco("CajaLibro", x - 1.2, x + 0.6, 5, 5.3, z - 0.9, z + 0.5, AZUL)
-	deco("CajaLibro", x - 1, x + 0.5, 5.3, 5.55, z - 0.7, z + 0.4, ROJO)
-end
-for i, spot in ipairs({ { 8, -30 }, { -8, 16 }, { 30, 28 }, { -62, -26 }, { 66, -52 } }) do
-	tube("PelotaFranja", "X", 2.46, 0.35, v(spot[1], 2.2, spot[2]), PAPEL, "Deco")
-	tube("PelotaFranja", "Z", 2.45, 0.35, v(spot[1], 2.2, spot[2]), color(i + 4), "Deco")
-end
--- Números de la rayuela
-for i, spot in ipairs({
-	{ 0, 27 },
-	{ 0, 30 },
-	{ -1.6, 33 },
-	{ 1.6, 33 },
-	{ 0, 36 },
-	{ -1.6, 39 },
-	{ 1.6, 39 },
-	{ 0, 42 },
-}) do
-	local number = deco(
-		"RayuelaNumero",
-		spot[1] - 0.9,
-		spot[1] + 0.9,
-		1.1,
-		1.14,
-		spot[2] - 0.9,
-		spot[2] + 0.9,
-		PAPEL
-	)
-	number.text, number.face = tostring(i), "Top"
-end
-
--- 3.9 Spawns (16): 8 en las zonas y 8 en la franja ---------------------------------------------
-
-local spawnSpots = {
-	{ -82, -60 },
-	{ -82, -20 },
-	{ -82, 20 },
-	{ -82, 60 },
-	{ 82, -60 },
-	{ 82, -20 },
-	{ 82, 20 },
-	{ 82, 60 },
-	{ -66, -34 },
-	{ -64, 40 },
-	{ -24, -34 },
-	{ 26, -28 },
-	{ -12, 40 },
-	{ 30, 16 },
-	{ 64, -38 },
-	{ 66, 34 },
-}
-for i, spot in ipairs(spawnSpots) do
-	box("S" .. i, spot[1] - 2, spot[1] + 2, 1, 2, spot[2] - 2, spot[2] + 2, INVISIBLE, "Spawn")
 end
 
 ----------------------------------------------------------------------------------------------
