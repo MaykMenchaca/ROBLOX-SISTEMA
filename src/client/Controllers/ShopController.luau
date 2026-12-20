@@ -159,9 +159,21 @@ local function refresh()
 	end
 end
 
+-- Artículos que este jugador no ve (los de prueba, si no es el dueño ni su amigo).
+local function hiddenItems(): { [string]: boolean }
+	local hasAccess = Players.LocalPlayer:GetAttribute(Attributes.FRIEND_ACCESS) == true
+	local hidden: { [string]: boolean } = {}
+	for id, item in Config.SHOP_ITEMS do
+		if not ShopRules.canSeeItem(item, hasAccess) then
+			hidden[id] = true
+		end
+	end
+	return hidden
+end
+
 local function selectTab(r: ShopPanel.Refs, tab: ShopPanel.Tab)
 	currentTab = tab
-	ShopPanel.setTab(r, tab)
+	ShopPanel.setTab(r, tab, hiddenItems())
 end
 
 local function openPanel(r: ShopPanel.Refs)
@@ -308,6 +320,11 @@ function ShopController.Start()
 	do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
+	player:GetAttributeChangedSignal(Attributes.FRIEND_ACCESS):Connect(function()
+		if refs then
+			selectTab(refs, currentTab)
+		end
+	end)
 	refresh()
 end
 

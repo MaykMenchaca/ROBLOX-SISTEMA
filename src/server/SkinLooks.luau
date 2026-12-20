@@ -5,7 +5,7 @@
 -- `model` = nombre de un Model en ServerStorage.SkinModels con piezas que se llaman como las
 -- partes R15 (Head, UpperTorso, LeftUpperArm…): cada una tapa su parte. Las piezas con otro
 -- nombre (el pelo) se pegan a la cabeza. Así se usan los personajes hechos en Blender.
--- SkinService ignora ids que no estén en el catálogo de la tienda (Config.SHOP_ITEMS).
+-- SkinService solo aplica ids del catálogo de la tienda (Config.SHOP_ITEMS) que el jugador pueda usar.
 
 export type Region = "Head" | "Torso" | "Arms" | "Hands" | "Legs"
 export type LookPart = {
@@ -27,7 +27,7 @@ export type Look = {
 local ZOMBIE_GREEN = Color3.fromRGB(90, 200, 90)
 
 local LOOKS: { [string]: Look } = {
-	-- Prueba del método de Blender: solo está en la tienda dentro de Studio (ver Config).
+	-- Prueba del método de Blender: solo para el dueño y sus amigos (ver Config).
 	ZombiePrueba = {
 		colors = {},
 		parts = {},

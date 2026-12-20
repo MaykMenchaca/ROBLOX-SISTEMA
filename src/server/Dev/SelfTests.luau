@@ -1342,9 +1342,8 @@ function SelfTests.run(): (number, number)
 			orderComplete = false
 		end
 	end
-	-- 4 habilidades, más la skin de prueba que solo existe en Studio.
-	local expectedItems = if items.ZombiePrueba ~= nil then 5 else 4
-	check("catálogo: orden e ids coinciden", orderComplete and itemCount == expectedItems)
+	-- 4 habilidades y la skin de prueba (solo para el dueño y sus amigos).
+	check("catálogo: orden e ids coinciden", orderComplete and itemCount == 5)
 
 	local skillsMatch = true
 	for id, info in items do
@@ -1382,17 +1381,20 @@ function SelfTests.run(): (number, number)
 	-- Skins (4.7)
 	local pruebaSkin = Config.SHOP_ITEMS.ZombiePrueba
 	check(
-		"skins: la de prueba solo existe en Studio",
-		(pruebaSkin ~= nil) == game:GetService("RunService"):IsStudio()
-	)
-	check(
-		"skins: la de prueba es gratis, de humano y con modelo",
+		"skins: la de prueba es solo para amigos, gratis, de humano y con modelo",
 		pruebaSkin ~= nil
+			and pruebaSkin.friendsOnly == true
 			and pruebaSkin.price == 0
 			and pruebaSkin.side == "Humano"
 			and SkinLooks.LOOKS.ZombiePrueba ~= nil
 			and SkinLooks.LOOKS.ZombiePrueba.model == "ZombiePrueba"
 	)
+
+	if pruebaSkin ~= nil then
+		check("canSeeItem prueba sin acceso", not ShopRules.canSeeItem(pruebaSkin, false))
+		check("canSeeItem prueba con acceso", ShopRules.canSeeItem(pruebaSkin, true))
+	end
+	check("canSeeItem normal sin acceso", ShopRules.canSeeItem(Config.SHOP_ITEMS.Water, false))
 
 	local regionCases: { { name: string, want: string? } } = {
 		{ name = "Head", want = "Head" },

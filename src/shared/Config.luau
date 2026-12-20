@@ -3,8 +3,6 @@
 -- Ojo: este archivo también lo ve el cliente. No pongas nada secreto aquí, y el
 -- servidor nunca confía en un valor de Config que le mande el cliente.
 
-local RunService = game:GetService("RunService")
-
 local SkillRules = require(script.Parent.SkillRules)
 local ShopRules = require(script.Parent.ShopRules)
 local BuffRules = require(script.Parent.BuffRules)
@@ -84,24 +82,19 @@ local SHOP_ITEMS: { [string]: ShopRules.ItemInfo } = {
 		color = ZOMBIE_SKILL_COLOR,
 	}),
 }
--- Skin de prueba del método de Blender: usa un diseño ajeno, así que solo existe en Studio
--- y nunca sale en el juego publicado. Su modelo vive solo en la copia local de pruebas.
-if RunService:IsStudio() then
-	SHOP_ITEMS.ZombiePrueba = item({
-		kind = "Skin",
-		side = "Humano",
-		price = 0,
-		label = "Zombie de prueba",
-		color = Color3.fromRGB(120, 170, 110),
-	})
-end
+-- Skin de prueba del método de Blender: usa un diseño ajeno, así que solo la ven el dueño del
+-- juego y sus amigos (friendsOnly). Su modelo vive en ServerStorage.SkinModels del lugar.
+SHOP_ITEMS.ZombiePrueba = item({
+	kind = "Skin",
+	side = "Humano",
+	price = 0,
+	label = "Zombie de prueba",
+	color = Color3.fromRGB(120, 170, 110),
+	friendsOnly = true,
+})
 table.freeze(SHOP_ITEMS)
 
-local SHOP_ORDER = { "Water", "Pusher", "Leap", "Roar" }
-if SHOP_ITEMS.ZombiePrueba ~= nil then
-	table.insert(SHOP_ORDER, "ZombiePrueba")
-end
-table.freeze(SHOP_ORDER)
+local SHOP_ORDER = table.freeze({ "Water", "Pusher", "Leap", "Roar", "ZombiePrueba" })
 
 return table.freeze({
 	GAME_NAME = "El Zombie", -- nombre provisional (decisión P1 pendiente)

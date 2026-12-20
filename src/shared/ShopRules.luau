@@ -5,7 +5,15 @@
 
 export type Side = "Humano" | "Zombie"
 export type ItemKind = "Skin" | "Skill"
-export type ItemInfo = { kind: ItemKind, side: Side, price: number, label: string, color: Color3 }
+-- friendsOnly: solo la ven y la usan el dueño del juego y sus amigos de Roblox (artículos de prueba).
+export type ItemInfo = {
+	kind: ItemKind,
+	side: Side,
+	price: number,
+	label: string,
+	color: Color3,
+	friendsOnly: boolean?,
+}
 export type Inventory = { Skins: { [string]: boolean }, Skills: { [string]: boolean } }
 export type BuyResult = "Ok" | "Closed" | "Unknown" | "NoData" | "Owned" | "NotEnough"
 export type EquipResult = "Ok" | "Closed" | "Unknown" | "NoData" | "NotOwned"
@@ -36,6 +44,11 @@ function ShopRules.findItem(
 		return nil, nil
 	end
 	return value, item
+end
+
+-- ¿Este jugador puede ver y usar el artículo? Los de prueba, solo con acceso de amigo.
+function ShopRules.canSeeItem(item: ItemInfo, hasFriendAccess: boolean): boolean
+	return item.friendsOnly ~= true or hasFriendAccess
 end
 
 -- Lo gratis siempre es tuyo; lo demás, solo si ya lo compraste.

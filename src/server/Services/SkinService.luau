@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
+local Config = require(ReplicatedStorage.Shared.Config)
+local ShopRules = require(ReplicatedStorage.Shared.ShopRules)
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
 local SkinLooks = require(script.Parent.Parent.SkinLooks)
@@ -27,6 +29,24 @@ local PART_NAME = "SkinPart"
 local MODEL_PART_NAME = "SkinModelPart"
 local MODELS_FOLDER = "SkinModels" -- carpeta en ServerStorage con los modelos de cuerpo
 local MIN_PIECE_SIZE = 0.05 -- una pieza más delgada que esto (studs) se ignora: sale aplastada
+-- Partes R15 que puede tapar un modelo; cualquier otra pieza (el pelo) va pegada a la cabeza.
+local R15_PARTS: { [string]: true } = {
+	Head = true,
+	UpperTorso = true,
+	LowerTorso = true,
+	LeftUpperArm = true,
+	LeftLowerArm = true,
+	LeftHand = true,
+	RightUpperArm = true,
+	RightLowerArm = true,
+	RightHand = true,
+	LeftUpperLeg = true,
+	LeftLowerLeg = true,
+	LeftFoot = true,
+	RightUpperLeg = true,
+	RightLowerLeg = true,
+	RightFoot = true,
+}
 
 local applied: { [Player]: Applied } = {}
 local playerTroves: { [Player]: TroveObject } = {}
@@ -63,6 +83,8 @@ local function findAttachPart(character: Model, attach: "Head" | "Torso"): BaseP
 end
 
 -- Hace invisible una parte del avatar (y su cara) mientras la tapa una pieza del modelo.
+-- Ojo: si algún día otro sistema cambia la Transparency del personaje, al quitar la skin
+-- se restaura el valor guardado aquí; ese sistema debería tocar también las SkinModelPart.
 local function hidePart(part: BasePart, trove: TroveObject)
 	local oldTransparency = part.Transparency
 	part.Transparency = 1
@@ -115,6 +137,11 @@ end
 -- lugar de la parte del mismo nombre, así sigue las animaciones. Las piezas extra (el pelo) se
 -- pegan a la cabeza, escaladas como la cabeza.
 local function dressModel(character: Model, modelName: string, trove: TroveObject)
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid == nil or humanoid.RigType ~= Enum.HumanoidRigType.R15 then
+		warn(`[Skin] el modelo {modelName} solo sirve en personajes R15`)
+		return
+	end
 	local folder = ServerStorage:FindFirstChild(MODELS_FOLDER)
 	local template = if folder ~= nil then folder:FindFirstChild(modelName) else nil
 	if template == nil or not template:IsA("Model") then
@@ -131,13 +158,14 @@ local function dressModel(character: Model, modelName: string, trove: TroveObjec
 		if math.min(size.X, size.Y, size.Z) < MIN_PIECE_SIZE then
 			continue
 		end
-		local target = character:FindFirstChild(piece.Name)
-		if target ~= nil and target:IsA("BasePart") then
-			hidePart(target, trove)
-			weldPiece(character, piece, target, target.CFrame, target.Size, trove)
+		if R15_PARTS[piece.Name] then
+			local target = character:FindFirstChild(piece.Name)
+			if target ~= nil and target:IsA("BasePart") then
+				hidePart(target, trove)
+				weldPiece(character, piece, target, target.CFrame, target.Size, trove)
+			end
 		elseif
-			target == nil
-			and templateHead ~= nil
+			templateHead ~= nil
 			and templateHead:IsA("BasePart")
 			and head ~= nil
 			and head:IsA("BasePart")
@@ -234,6 +262,12 @@ local function doRefresh(player: Player)
 	end
 	local side = if InfectionService.getRol(player) == "Zombie" then "Zombie" else "Humano"
 	local id = DataService.getEquipped(player, "Skin", side) or ""
+	-- Solo skins del catálogo que este jugador pueda usar (las de prueba: dueño y amigos).
+	local item = Config.SHOP_ITEMS[id]
+	local hasAccess = player:GetAttribute(Attributes.FRIEND_ACCESS) == true
+	if item == nil or item.kind ~= "Skin" or not ShopRules.canSeeItem(item, hasAccess) then
+		id = ""
+	end
 	local current = applied[player]
 	if current and current.character == character and current.skinId == id then
 		return
@@ -260,6 +294,9 @@ function SkinService.OnPlayerAdded(player: Player)
 	local trove = Trove.new()
 	playerTroves[player] = trove
 	trove:Connect(player:GetAttributeChangedSignal(Attributes.ROL), function()
+		SkinService.refresh(player)
+	end)
+	trove:Connect(player:GetAttributeChangedSignal(Attributes.FRIEND_ACCESS), function()
 		SkinService.refresh(player)
 	end)
 	trove:Connect(player.CharacterAppearanceLoaded, function()

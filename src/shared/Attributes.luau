@@ -30,6 +30,9 @@ return table.freeze({
 	OWNED = "Owned",
 	HUMAN_SKIN = "HumanSkin",
 	ZOMBIE_SKIN = "ZombieSkin",
+	-- true si el jugador es el dueño del juego o su amigo (ve los artículos de prueba).
+	-- Solo lo escribe FriendAccessService.
+	FRIEND_ACCESS = "FriendAccess",
 	-- Correr: energía (0 a 1, en pasos de 0.05) y si está corriendo.
 	-- Solo los escribe SprintService.
 	STAMINA = "Stamina",
