@@ -1,0 +1,231 @@
+--!strict
+-- Modo apuntar (cliente): con la pistola de agua en ronda, la cámara pasa sobre el hombro,
+-- aparece una cruz en el centro de la pantalla y el personaje gira con la cámara.
+-- Aquí también se calcula hacia dónde apunta la cruz: esa dirección se manda al servidor
+-- al disparar (el servidor la valida; el cliente solo manda su intención).
+-- Único dueño de UserGameSettings.RotationType y de Mouse.MouseBehavior en el cliente.
+-- Sin trabajo por cuadro salvo en PC: ahí se reaplica el bloqueo del ratón al centro.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AimRules = require(Shared:WaitForChild("AimRules"))
+local Attributes = require(Shared:WaitForChild("Attributes"))
+local Config = require(Shared:WaitForChild("Config"))
+local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
+
+local CameraRig = require(script.Parent.Parent.CameraRig)
+local UiTheme = require(script.Parent.Parent.UiTheme)
+
+type TroveObject = typeof(Trove.new())
+
+local Colors = UiTheme.Colors
+
+local MOUSE_LOCK_STEP = "AimMouseLock"
+local CROSSHAIR_BOX = 28 -- caja de la cruz (px)
+local BAR_LENGTH = 8 -- largo de cada rayita (px)
+local BAR_THICKNESS = 2 -- grosor de cada rayita (px)
+local DOT_SIZE = 4 -- punto del centro (px)
+local MIN_AIM_LENGTH = 0.01 -- debajo de esto no hay dirección útil
+
+local AimController = {}
+
+local crosshair: ScreenGui? = nil
+local aimingTrove: TroveObject? = nil -- nil = no se está apuntando
+local characterTrove: TroveObject? = nil -- conexiones del personaje actual
+
+-- ¿Ahora toca apuntar? Mismas reglas puras que usa el servidor, y el personaje vivo.
+local function shouldAim(): boolean
+	local player = Players.LocalPlayer
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then
+		return false
+	end
+	return AimRules.isAimMode(
+		ReplicatedStorage:GetAttribute(Attributes.PHASE) :: string?,
+		player:GetAttribute(Attributes.ROL) :: string?,
+		player:GetAttribute(Attributes.HUMAN_SKILL) :: string?,
+		player:GetAttribute(Attributes.STATE) :: string?
+	)
+end
+
+local function enterAim()
+	local trove = Trove.new()
+	aimingTrove = trove
+
+	CameraRig.setShoulder(Config.AIM_SHOULDER_OFFSET)
+	trove:Add(function()
+		CameraRig.setShoulder(Vector3.zero)
+	end)
+
+	-- El personaje gira con la cámara; se guarda el ajuste del jugador para devolverlo.
+	local settings = UserSettings():GetService("UserGameSettings")
+	local previousRotation = settings.RotationType
+	settings.RotationType = Enum.RotationType.CameraRelative
+	trove:Add(function()
+		settings.RotationType = previousRotation
+	end)
+
+	local gui = crosshair
+	if gui then
+		gui.Enabled = true
+		trove:Add(function()
+			gui.Enabled = false
+		end)
+	end
+
+	-- En PC el ratón se bloquea al centro (después de la cámara, para que no lo suelte).
+	if UserInputService.MouseEnabled then
+		RunService:BindToRenderStep(
+			MOUSE_LOCK_STEP,
+			Enum.RenderPriority.Camera.Value + 1,
+			function()
+				UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+			end
+		)
+		trove:Add(function()
+			RunService:UnbindFromRenderStep(MOUSE_LOCK_STEP)
+			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		end)
+	end
+end
+
+local function exitAim()
+	local trove = aimingTrove
+	if trove then
+		aimingTrove = nil
+		trove:Clean()
+	end
+end
+
+local function refresh()
+	local wanted = shouldAim()
+	if wanted and not aimingTrove then
+		enterAim()
+	elseif not wanted and aimingTrove then
+		exitAim()
+	end
+end
+
+function AimController.isAiming(): boolean
+	return aimingTrove ~= nil
+end
+
+-- Dirección (unitaria) desde el personaje hacia lo que señala la cruz; nil si no se apunta.
+function AimController.getAimDirection(): Vector3?
+	if not aimingTrove then
+		return nil
+	end
+	local camera = workspace.CurrentCamera
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not camera or not character or not root or not root:IsA("BasePart") then
+		return nil
+	end
+
+	local viewport = camera.ViewportSize
+	local ray = camera:ViewportPointToRay(viewport.X / 2, viewport.Y / 2)
+	-- El rayo empieza a la altura del personaje: no choca con nada entre la cámara y él.
+	local start = ray.Origin
+		+ ray.Direction * math.max(0, (root.Position - ray.Origin):Dot(ray.Direction))
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	local result = workspace:Raycast(start, ray.Direction * Config.AIM_RAY_LENGTH, params)
+	local point = if result then result.Position else start + ray.Direction * Config.AIM_RAY_LENGTH
+
+	local offset = point - root.Position
+	if offset.Magnitude < MIN_AIM_LENGTH then
+		return nil
+	end
+	return offset.Unit
+end
+
+-- Una rayita de la cruz con borde oscuro.
+local function bar(parent: Frame, anchor: Vector2, position: UDim2, size: UDim2)
+	local frame = Instance.new("Frame")
+	frame.Name = "Bar"
+	frame.AnchorPoint = anchor
+	frame.Position = position
+	frame.Size = size
+	frame.BackgroundColor3 = Colors.White
+	frame.BorderSizePixel = 0
+	UiTheme.stroke(frame, Colors.Outline, 1)
+	frame.Parent = parent
+end
+
+local function createCrosshair(): ScreenGui
+	local gui = UiTheme.screenGui("Crosshair", 4)
+	gui.IgnoreGuiInset = true
+	gui.ScreenInsets = Enum.ScreenInsets.None
+	gui.Enabled = false
+
+	local box = Instance.new("Frame")
+	box.Name = "Box"
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.5)
+	box.Size = UDim2.fromOffset(CROSSHAIR_BOX, CROSSHAIR_BOX)
+	box.BackgroundTransparency = 1
+	box.Parent = gui
+
+	local vertical = UDim2.fromOffset(BAR_THICKNESS, BAR_LENGTH)
+	local horizontal = UDim2.fromOffset(BAR_LENGTH, BAR_THICKNESS)
+	bar(box, Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0), vertical)
+	bar(box, Vector2.new(0.5, 1), UDim2.fromScale(0.5, 1), vertical)
+	bar(box, Vector2.new(0, 0.5), UDim2.fromScale(0, 0.5), horizontal)
+	bar(box, Vector2.new(1, 0.5), UDim2.fromScale(1, 0.5), horizontal)
+	bar(box, Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(DOT_SIZE, DOT_SIZE))
+	return gui
+end
+
+function AimController.Init()
+	local gui = createCrosshair()
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	crosshair = gui
+end
+
+-- Engancha un personaje nuevo: al morir se deja de apuntar.
+local function onCharacter(character: Model)
+	local previous = characterTrove
+	if previous then
+		characterTrove = nil
+		previous:Clean()
+	end
+	-- Al reaparecer se sale del modo (CameraRig.reset limpia el hombro por su cuenta).
+	exitAim()
+
+	local trove = Trove.new()
+	characterTrove = trove
+	-- Se espera al Humanoid y se aplaza un tick: así el hombro nuevo llega DESPUÉS del
+	-- CameraRig.reset de CharacterAdded y no se pierde.
+	task.defer(function()
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if characterTrove ~= trove or not humanoid or not humanoid:IsA("Humanoid") then
+			return
+		end
+		trove:Connect(humanoid.Died, refresh)
+		refresh()
+	end)
+end
+
+function AimController.Start()
+	local player = Players.LocalPlayer
+	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(refresh)
+	for _, name in { Attributes.ROL, Attributes.HUMAN_SKILL, Attributes.STATE } do
+		player:GetAttributeChangedSignal(name):Connect(refresh)
+	end
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		onCharacter(player.Character)
+	end
+	-- La limpieza al salir de la partida la hace Roblox; por si acaso, se suelta todo.
+	player.AncestryChanged:Connect(function()
+		exitAim()
+	end)
+end
+
+return AimController

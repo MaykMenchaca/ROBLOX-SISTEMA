@@ -1,6 +1,6 @@
 --!strict
 -- Habilidades (lado del cliente): botón redondo para usar la habilidad equipada.
--- El cliente solo PIDE (RequestSkill, sin argumentos) y MUESTRA lo que dicen los
+-- El cliente solo PIDE (RequestSkill, con la dirección de la mira si apunta) y MUESTRA lo que dicen los
 -- atributos del servidor. Si se puede usar, la recarga y los efectos los decide el servidor.
 -- Sin trabajo por cuadro: se redibuja al cambiar un atributo y el anillo de recarga
 -- se llena con un tween.
@@ -16,6 +16,7 @@ local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local SkillRules = require(Shared:WaitForChild("SkillRules"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
+local AimController = require(script.Parent.AimController)
 local ActionButton = require(script.Parent.Parent.ActionButton)
 local TouchLayout = require(script.Parent.Parent.TouchLayout)
 local UiIcons = require(script.Parent.Parent.UiIcons)
@@ -108,7 +109,8 @@ local function sendSkill()
 	end
 	local remote = skillRemote
 	if remote then
-		remote:FireServer()
+		-- Si se apunta, va la dirección de la cruz; si no, nil (el servidor usa hacia dónde mira).
+		remote:FireServer(AimController.getAimDirection())
 	end
 end
 
