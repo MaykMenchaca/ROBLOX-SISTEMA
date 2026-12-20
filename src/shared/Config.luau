@@ -82,7 +82,19 @@ local SHOP_ITEMS: { [string]: ShopRules.ItemInfo } = {
 		color = ZOMBIE_SKILL_COLOR,
 	}),
 }
+-- Skin de prueba del método de Blender: usa un diseño ajeno, así que solo la ven el dueño del
+-- juego y sus amigos (friendsOnly). Su modelo vive en ServerStorage.SkinModels del lugar.
+SHOP_ITEMS.ZombiePrueba = item({
+	kind = "Skin",
+	side = "Humano",
+	price = 0,
+	label = "Zombie de prueba",
+	color = Color3.fromRGB(120, 170, 110),
+	friendsOnly = true,
+})
 table.freeze(SHOP_ITEMS)
+
+local SHOP_ORDER = table.freeze({ "Water", "Pusher", "Leap", "Roar", "ZombiePrueba" })
 
 return table.freeze({
 	GAME_NAME = "El Zombie", -- nombre provisional (decisión P1 pendiente)
@@ -274,10 +286,5 @@ return table.freeze({
 	SHOP_EQUIP_MAX_PER_SECOND = 2, -- tope de peticiones de equipar (mensajes/segundo)
 	SHOP_ITEMS = SHOP_ITEMS,
 	-- Orden de las tarjetas en la tienda.
-	SHOP_ORDER = table.freeze({
-		"Water",
-		"Pusher",
-		"Leap",
-		"Roar",
-	}),
+	SHOP_ORDER = SHOP_ORDER,
 })

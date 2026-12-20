@@ -643,7 +643,8 @@ function ShopPanel.create(
 end
 
 -- Muestra solo las tarjetas de una pestaña y resalta la pestaña elegida.
-function ShopPanel.setTab(refs: Refs, tab: Tab)
+-- `hidden` = ids que este jugador no puede ver (artículos de prueba sin acceso de amigo).
+function ShopPanel.setTab(refs: Refs, tab: Tab, hidden: { [string]: boolean })
 	for kind, button in refs.tabs do
 		if kind == tab then
 			UiTheme.setButtonColor(button, Colors.Yellow, Colors.DarkText)
@@ -652,9 +653,10 @@ function ShopPanel.setTab(refs: Refs, tab: Tab)
 		end
 	end
 	local visibles = 0
-	for _, card in refs.cards do
-		card.root.Visible = card.kind == tab
-		if card.kind == tab then
+	for id, card in refs.cards do
+		local show = card.kind == tab and not hidden[id]
+		card.root.Visible = show
+		if show then
 			visibles += 1
 		end
 	end

@@ -27,6 +27,11 @@ local function ownsItem(player: Player, id: string, item: ShopRules.ItemInfo): b
 	return ShopRules.isOwned(item, DataService.owns(player, item.kind, id))
 end
 
+-- Los artículos de prueba solo existen para el dueño del juego y sus amigos.
+local function canSee(player: Player, item: ShopRules.ItemInfo): boolean
+	return ShopRules.canSeeItem(item, player:GetAttribute(Attributes.FRIEND_ACCESS) == true)
+end
+
 -- Pone el artículo ya comprado: habilidad en su bando, o skin (tocar la puesta la quita).
 local function applyEquip(player: Player, id: string, item: ShopRules.ItemInfo): boolean
 	if item.kind == "Skill" then
@@ -54,7 +59,7 @@ function ShopService.tryEquip(player: Player, itemId: unknown): ShopRules.EquipR
 		return "Closed"
 	end
 	local id, item = ShopRules.findItem(itemId, Config.SHOP_ITEMS, Config.SHOP_ID_MAX_LENGTH)
-	if id == nil or item == nil then
+	if id == nil or item == nil or not canSee(player, item) then
 		return "Unknown"
 	end
 	if not DataService.isLoaded(player) then
@@ -79,7 +84,7 @@ local function decideBuy(player: Player, itemId: unknown): ShopRules.BuyResult
 		return "Closed"
 	end
 	local id, item = ShopRules.findItem(itemId, Config.SHOP_ITEMS, Config.SHOP_ID_MAX_LENGTH)
-	if id == nil or item == nil then
+	if id == nil or item == nil or not canSee(player, item) then
 		return "Unknown"
 	end
 	if not DataService.isLoaded(player) then

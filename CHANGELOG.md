@@ -9,6 +9,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Agregado
 
+- Skins de cuerpo completo: una skin puede vestir al personaje con un modelo hecho en Blender (una pieza por parte del cuerpo R15, más el pelo). Para probar el método hay una skin gratis "Zombie de prueba" que **solo ven el dueño del juego y sus amigos de Roblox** (en Studio, todos); los demás jugadores no la ven en la tienda ni pueden ponérsela. Su modelo vive en `ServerStorage.SkinModels` del lugar.
 - Mapa nuevo "Patio de la escuela" para 12 jugadores: salones de 2 pisos con pasillo y tobogán, comedor con azotea, cancha techada, castillo de juegos con puentes y túneles, jardín con fuente, trampolines y mucho detalle. Zonas seguras en los extremos para Estampida.
 - Concepto del juego "El Zombie": infección por rondas con agarre y rescate, modo Estampida ([docs/CONCEPTO.md](docs/CONCEPTO.md)).
 - Banco de preguntas de investigación para NotebookLM ([docs/PREGUNTAS.md](docs/PREGUNTAS.md)).
