@@ -29,6 +29,8 @@ local WAIT_TIMEOUT = 10
 
 local held: { [Player]: Held } = {}
 local playerTroves: { [Player]: TroveObject } = {}
+-- Trove hijo por personaje (conexión de Humanoid.Died).
+local characterTroves: { [Player]: TroveObject } = {}
 
 local HeldItemService = {}
 
@@ -108,7 +110,7 @@ local function refresh(player: Player)
 	local model, handle = ToolModels.build(kind)
 	local grip = ToolModels.GRIPS[kind]
 	if isR6 then
-		grip = grip * ToolModels.R6_ARM_OFFSET
+		grip = ToolModels.R6_ARM_OFFSET * grip
 	end
 	handle.CFrame = hand.CFrame * grip
 	model:PivotTo(hand.CFrame * grip)
@@ -151,17 +153,28 @@ function HeldItemService.swing(player: Player)
 	tween:Play()
 end
 
+local function clearCharacterTrove(player: Player)
+	local characterTrove = characterTroves[player]
+	if characterTrove then
+		characterTroves[player] = nil
+		characterTrove:Destroy()
+	end
+end
+
 local function onCharacter(player: Player, trove: TroveObject, character: Model)
+	clearCharacterTrove(player)
+	local characterTrove = trove:Extend()
+	characterTroves[player] = characterTrove
 	-- El Humanoid y la mano pueden tardar un poco: se espera sin bloquear a nadie.
 	task.spawn(function()
 		local humanoid = character:WaitForChild("Humanoid", WAIT_TIMEOUT)
 		if humanoid == nil or not humanoid:IsA("Humanoid") or player.Character ~= character then
 			return
 		end
-		if playerTroves[player] ~= trove then
+		if characterTroves[player] ~= characterTrove then
 			return
 		end
-		trove:Connect(humanoid.Died, function()
+		characterTrove:Connect(humanoid.Died, function()
 			refresh(player)
 		end)
 		refresh(player)
@@ -179,6 +192,7 @@ function HeldItemService.OnPlayerAdded(player: Player)
 		refresh(player)
 	end)
 	trove:Connect(player.CharacterRemoving, function()
+		clearCharacterTrove(player)
 		clear(player)
 	end)
 	trove:Connect(player:GetAttributeChangedSignal(Attributes.ROL), function()
@@ -195,6 +209,7 @@ function HeldItemService.OnPlayerAdded(player: Player)
 end
 
 function HeldItemService.OnPlayerRemoving(player: Player)
+	clearCharacterTrove(player)
 	clear(player)
 	local trove = playerTroves[player]
 	if trove then

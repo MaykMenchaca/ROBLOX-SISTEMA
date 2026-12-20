@@ -99,7 +99,8 @@ function ToolModels.build(kind: ToolKind): (Model, BasePart)
 		part.Parent = model
 	end
 
-	local root = handle :: BasePart
+	assert(handle, `ToolModels: {kind} no tiene Handle`)
+	local root: BasePart = handle
 	model.PrimaryPart = root
 	return model, root
 end
