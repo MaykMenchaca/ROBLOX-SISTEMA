@@ -16,6 +16,7 @@ export type SoundName =
 	| "Tick"
 	| "NearMiss"
 	| "SprintStart"
+	| "BuffPickup"
 export type SoundInfo = { id: string, volume: number }
 
 local Sounds: { [SoundName]: SoundInfo } = {
@@ -33,6 +34,7 @@ local Sounds: { [SoundName]: SoundInfo } = {
 	Tick = table.freeze({ id = "", volume = 0.4 }),
 	NearMiss = table.freeze({ id = "", volume = 0.6 }),
 	SprintStart = table.freeze({ id = "", volume = 0.6 }),
+	BuffPickup = table.freeze({ id = "", volume = 0.7 }),
 }
 
 return table.freeze(Sounds)

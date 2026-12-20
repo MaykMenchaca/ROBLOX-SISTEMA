@@ -324,6 +324,7 @@ function SelfTests.run(): (number, number)
 			"Tick",
 			"NearMiss",
 			"SprintStart",
+			"BuffPickup",
 		}
 	do
 		local info = (Sounds :: any)[name]
@@ -1771,6 +1772,21 @@ function SelfTests.run(): (number, number)
 			not BuffRules.canPickUp(with({ state = "Atrapado" }), defs.Shield)
 		)
 		check("canPickUp zombie", not BuffRules.canPickUp(with({ rol = "Zombie" }), defs.Shield))
+
+		-- Práctica en el lobby: solo sin bando
+		local idle: BuffRules.PickupInfo =
+			{ alive = true, state = "Libre", rol = nil, distance = 4, maxDistance = 4 }
+		check("canPractice sin bando", BuffRules.canPractice(idle))
+		check("canPractice jugando", not BuffRules.canPractice(with({ distance = 1 })))
+		local function idleWith(key: string, value: any): BuffRules.PickupInfo
+			local info: { [string]: any } = table.clone(idle :: any)
+			info[key] = value
+			return info :: any
+		end
+		check("canPractice lejos", not BuffRules.canPractice(idleWith("distance", 4.1)))
+		check("canPractice NaN", not BuffRules.canPractice(idleWith("distance", 0 / 0)))
+		check("canPractice muerto", not BuffRules.canPractice(idleWith("alive", false)))
+		check("canPractice aturdido", not BuffRules.canPractice(idleWith("state", "Aturdido")))
 
 		check("pickFreeSpot sin puntos", BuffRules.pickFreeSpot(0, {}, 0.5) == nil)
 		check("pickFreeSpot primero", BuffRules.pickFreeSpot(3, {}, 0) == 1)

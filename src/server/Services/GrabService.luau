@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
+local BuffRules = require(ReplicatedStorage.Shared.BuffRules)
 local Config = require(ReplicatedStorage.Shared.Config)
 local GrabRules = require(ReplicatedStorage.Shared.GrabRules)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -51,6 +52,14 @@ local cooldownUntil: { [Player]: number } = {} -- os.clock() hasta el que no pue
 local active = false -- ¿se permiten agarres nuevos? (solo durante la fase de juego)
 -- ¿Está la posición en un lugar seguro? (nil = no hay lugares seguros)
 local safeArea: ((position: Vector3) -> boolean)? = nil
+
+-- ¿Tiene la burbuja puesta? La pone BuffService; aquí solo se lee.
+local function isShielded(player: Player): boolean
+	return BuffRules.isShielded(
+		player:GetAttribute(Attributes.SHIELD_UNTIL),
+		workspace:GetServerTimeNow()
+	)
+end
 
 local GrabService = {}
 
@@ -220,6 +229,9 @@ function GrabService.tryStart(zombie: Player, human: Player): boolean
 	if sessions[zombie] or sessionByZombie[zombie] or sessions[human] or sessionByZombie[human] then
 		return false
 	end
+	if isShielded(human) then
+		return false
+	end
 	if (cooldownUntil[zombie] or 0) > os.clock() then
 		return false
 	end
@@ -343,6 +355,7 @@ function GrabService.tryGrab(zombie: Player): GrabRules.GrabRequestResult
 			player ~= zombie
 			and isCandidate(player)
 			and InfectionService.getRol(player) == "Humano"
+			and not isShielded(player) -- así no tapa a otro humano en rango
 		then
 			local humanParts = CharacterQuery.getAlive(player)
 			if humanParts and not (safeArea and safeArea(humanParts.root.Position)) then

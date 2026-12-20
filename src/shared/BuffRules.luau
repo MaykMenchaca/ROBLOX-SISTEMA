@@ -45,6 +45,14 @@ function BuffRules.canPickUp(info: PickupInfo, def: BuffDef?): boolean
 	return BuffRules.canTake(def, info.rol)
 end
 
+-- ¿Puede probar un power-up del lobby? Solo quien no está jugando (sin bando).
+function BuffRules.canPractice(info: PickupInfo): boolean
+	if not info.alive or info.state ~= "Libre" or info.rol ~= nil then
+		return false
+	end
+	return info.distance == info.distance and info.distance <= info.maxDistance
+end
+
 -- Índice de un punto libre según el dado `roll` (0 a 1). Sin libres, nil.
 function BuffRules.pickFreeSpot(
 	total: number,

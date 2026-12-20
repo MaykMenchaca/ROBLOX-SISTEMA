@@ -208,6 +208,9 @@ return table.freeze({
 	SCENT_TIME = 3, -- duración del olfato (segundos)
 	BUFF_SPAWN_TAG = "BuffSpawn", -- etiqueta de los puntos de aparición en el mapa
 	BUFF_FOLDER = "Buffs", -- carpeta del Workspace con los power-ups activos
+	BUFF_PRACTICE_TAG = "BuffPractice", -- etiqueta de los pedestales del lobby para probarlos
+	BUFF_PRACTICE_DISTANCE = 4, -- distancia para tomar uno de práctica (studs)
+	BUFF_PRACTICE_DELAY = 4, -- espera hasta que vuelve el de práctica (segundos)
 
 	-- Modo Estampida (5.2; GDD 11, propuesta hasta el playtest)
 	STAMPEDE_MIN_PLAYERS = 3, -- jugadores mínimos para jugar Estampida (jugadores)
