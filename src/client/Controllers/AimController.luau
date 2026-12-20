@@ -36,6 +36,8 @@ local AimController = {}
 local crosshair: ScreenGui? = nil
 local aimingTrove: TroveObject? = nil -- nil = no se está apuntando
 local characterTrove: TroveObject? = nil -- conexiones del personaje actual
+-- false desde CharacterAdded hasta que el Humanoid existe: así el hombro no lo borra CameraRig.reset.
+local characterReady = false
 
 -- ¿Ahora toca apuntar? Mismas reglas puras que usa el servidor, y el personaje vivo.
 local function shouldAim(): boolean
@@ -102,7 +104,7 @@ local function exitAim()
 end
 
 local function refresh()
-	local wanted = shouldAim()
+	local wanted = characterReady and shouldAim()
 	if wanted and not aimingTrove then
 		enterAim()
 	elseif not wanted and aimingTrove then
@@ -195,6 +197,7 @@ local function onCharacter(character: Model)
 		characterTrove = nil
 		previous:Clean()
 	end
+	characterReady = false
 	-- Al reaparecer se sale del modo (CameraRig.reset limpia el hombro por su cuenta).
 	exitAim()
 
@@ -208,6 +211,7 @@ local function onCharacter(character: Model)
 			return
 		end
 		trove:Connect(humanoid.Died, refresh)
+		characterReady = true
 		refresh()
 	end)
 end
@@ -222,10 +226,6 @@ function AimController.Start()
 	if player.Character then
 		onCharacter(player.Character)
 	end
-	-- La limpieza al salir de la partida la hace Roblox; por si acaso, se suelta todo.
-	player.AncestryChanged:Connect(function()
-		exitAim()
-	end)
 end
 
 return AimController
