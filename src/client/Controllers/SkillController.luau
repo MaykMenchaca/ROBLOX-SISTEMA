@@ -14,10 +14,12 @@ local Attributes = require(Shared:WaitForChild("Attributes"))
 local Config = require(Shared:WaitForChild("Config"))
 local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local SkillRules = require(Shared:WaitForChild("SkillRules"))
+local Animations = require(Shared:WaitForChild("Animations"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local AimController = require(script.Parent.AimController)
 local ActionButton = require(script.Parent.Parent.ActionButton)
+local AnimationPlayer = require(script.Parent.Parent.AnimationPlayer)
 local TouchLayout = require(script.Parent.Parent.TouchLayout)
 local UiIcons = require(script.Parent.Parent.UiIcons)
 local UiTheme = require(script.Parent.Parent.UiTheme)
@@ -25,6 +27,14 @@ local UiTheme = require(script.Parent.Parent.UiTheme)
 type TroveObject = typeof(Trove.new())
 
 local Colors = UiTheme.Colors
+
+-- Animación que acompaña a cada habilidad al usarla (id vacío = no pasa nada).
+local SKILL_ANIMATION: { [string]: Animations.AnimationName } = {
+	Water = "WaterShoot",
+	Pusher = "BatSwing",
+	Leap = "ZombieLeap",
+	Roar = "ZombieRoar",
+}
 
 -- Constantes del botón de habilidad.
 local ACTION_NAME = "Skill"
@@ -111,6 +121,14 @@ local function sendSkill()
 	if remote then
 		-- Si se apunta, va la dirección de la cruz; si no, nil (el servidor usa hacia dónde mira).
 		remote:FireServer(AimController.getAimDirection())
+		-- La animación la reproduce el cliente dueño (se replica sola).
+		local side = getVisibleSide()
+		if side then
+			local animation = SKILL_ANIMATION[getEquipped(side)]
+			if animation then
+				AnimationPlayer.play(animation)
+			end
+		end
 	end
 end
 

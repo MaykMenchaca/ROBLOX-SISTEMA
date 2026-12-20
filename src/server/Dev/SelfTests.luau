@@ -20,6 +20,8 @@ local GrabFxRules = require(ReplicatedStorage.Shared.GrabFxRules)
 
 local Sounds = require(ReplicatedStorage.Shared.Sounds)
 
+local Animations = require(ReplicatedStorage.Shared.Animations)
+
 local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
 
 local SkillRules = require(ReplicatedStorage.Shared.SkillRules)
@@ -1650,6 +1652,19 @@ function SelfTests.run(): (number, number)
 		"moment cuenta descanso",
 		MomentRules.countdownNumber("Round", "Stampede", "", 3, 10) == nil
 	)
+
+	-- Animaciones (más emoción): las 6 entradas existen y tienen forma válida.
+	for _, name in
+		{ "WaterAim", "WaterShoot", "BatSwing", "ZombieGrab", "ZombieLeap", "ZombieRoar" }
+	do
+		local info = (Animations :: any)[name]
+		check(
+			`Animations {name}`,
+			typeof(info) == "table"
+				and typeof(info.id) == "string"
+				and (info.id == "" or string.sub(info.id, 1, 13) == "rbxassetid://")
+		)
+	end
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)

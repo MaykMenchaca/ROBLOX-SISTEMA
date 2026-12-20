@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
+local Animations = require(ReplicatedStorage.Shared.Animations)
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
 local ToolModels = require(script.Parent.Parent.ToolModels)
@@ -137,6 +138,10 @@ end
 function HeldItemService.swing(player: Player)
 	local entry = held[player]
 	if entry == nil or entry.kind ~= "Pusher" or entry.model.Parent == nil then
+		return
+	end
+	-- Con una animación de bate, el giro lo hace la animación y no este tween.
+	if Animations.BatSwing.id ~= "" then
 		return
 	end
 	stopTween(entry)

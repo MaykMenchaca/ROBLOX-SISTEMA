@@ -16,6 +16,7 @@ local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
+local AnimationPlayer = require(script.Parent.Parent.AnimationPlayer)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
 type TroveObject = typeof(Trove.new())
@@ -203,6 +204,13 @@ function GrabButtonController.Start()
 			grabRemote = remote
 		else
 			warn("[GrabButtonController] RequestGrab no es un RemoteEvent:", remote.ClassName)
+		end
+	end)
+
+	-- Al empezar a agarrar se reproduce la animación del zombie (id vacío = no pasa nada).
+	Players.LocalPlayer:GetAttributeChangedSignal(Attributes.STATE):Connect(function()
+		if Players.LocalPlayer:GetAttribute(Attributes.STATE) == "Agarrando" then
+			AnimationPlayer.play("ZombieGrab")
 		end
 	end)
 

@@ -18,6 +18,7 @@ local Attributes = require(Shared:WaitForChild("Attributes"))
 local Config = require(Shared:WaitForChild("Config"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
+local AnimationPlayer = require(script.Parent.Parent.AnimationPlayer)
 local CameraRig = require(script.Parent.Parent.CameraRig)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
@@ -69,6 +70,12 @@ end
 local function enterAim()
 	local trove = Trove.new()
 	aimingTrove = trove
+
+	-- La pose de apuntar se mantiene mientras se apunta; al salir se detiene (en el Trove).
+	AnimationPlayer.play("WaterAim", true)
+	trove:Add(function()
+		AnimationPlayer.stop("WaterAim")
+	end)
 
 	CameraRig.setShoulder(Config.AIM_SHOULDER_OFFSET)
 	trove:Add(function()
