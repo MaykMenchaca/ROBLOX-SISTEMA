@@ -35,7 +35,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Tu progreso (monedas y estadísticas) se guarda entre partidas.
 - Tienda: botón TIENDA en el lobby para comprar con monedas 8 skins (4 de humano y 4 de zombie) y el empujador inflable y el rugido. Comprar pide confirmación y lo equipado se guarda.
 - Skins hechas con colores y piezas simples; los zombies conservan las manos verdes y el resplandor.
-- Correr: todos pueden correr más rápido manteniendo Shift (PC) o subiendo la palanca (celular), con una barra de energía que se gasta en 4 s y se recarga sola.
+- Correr: todos pueden correr más rápido manteniendo Shift (PC) o subiendo la palanca (celular), con una barra de energía que se gasta en 4 s y se recarga sola en unos 10 s.
 
 - Mira con cruz para la pistola de agua: cámara al hombro, el agua va a donde apuntas y una X te avisa si le diste. La pistola y el bate se ven en la mano.
 - Más emoción: avisos de racha (¡x2 RESCATES!, ¡x3 CONVERSIONES!), ¡CONVERTIDO! con confeti para el zombie, ¡POR POCO! al rescatar en el último momento, cuenta regresiva de los últimos 10 segundos y efecto de velocidad al correr.
@@ -47,7 +47,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Cambiado
 - En celular se corre subiendo la palanca de moverse; ya no hay botón CORRER.
-- Pantalla más cómoda: marcador, monedas, botones y tienda más chicos, con el mismo estilo.
+- Pantalla más cómoda: marcador, monedas, botones y tienda más chicos, con el mismo estilo; el marcador y las monedas van en la barra de arriba para no tapar la vista.
 - El empujador inflable ahora es el bate inflable (mismo efecto): arco de golpe y ¡BONK! sobre el zombie. La pistola de agua apunta en un cono más angosto y recarga en 4 s (antes 8).
 - El zombie ya no agarra solo al acercarse: ahora pulsa el botón AGARRAR (E en PC), que brilla cuando tiene un humano al alcance. Si falla, espera medio segundo.
 - Pantalla v2 con estilo de caricatura: tienda con pestañas y tarjetas grandes, monedas y fase arriba al centro, botón TIENDA que brilla si alcanza para algo, botón de habilidad redondo con anillo de recarga y avisos grandes en el centro.

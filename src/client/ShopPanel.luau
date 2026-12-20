@@ -3,6 +3,7 @@
 -- El ShopController decide qué mostrar y conecta los toques. El arranque no carga este módulo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -255,7 +256,8 @@ local function createOpenButton(gui: ScreenGui): (TextButton, Frame, Frame, Twee
 	root.BackgroundTransparency = 1
 	root.Text = ""
 	root.AnchorPoint = Vector2.new(0, 0.5)
-	root.Position = UDim2.fromScale(0.02, 0.35)
+	-- En pantallas táctiles va más arriba: debajo queda libre el candado de correr.
+	root.Position = UDim2.fromScale(0.02, if UserInputService.TouchEnabled then 0.2 else 0.35)
 	root.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	root.Size = UDim2.fromScale(0.14, 0.16)
 	UiTheme.sizeLimit(root, Vector2.new(54, 61), Vector2.new(80, 91))

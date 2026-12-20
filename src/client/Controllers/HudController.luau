@@ -21,8 +21,8 @@ local Colors = UiTheme.Colors
 
 local CARD_ORDER = 1 -- a la izquierda de las monedas
 local CARD_SIZE = UDim2.fromScale(0.26, 1) -- fracción de la fila de arriba
-local CARD_MIN_SIZE = Vector2.new(176, 0)
-local CARD_MAX_SIZE = Vector2.new(250, math.huge)
+local CARD_MIN_SIZE = Vector2.new(164, 0)
+local CARD_MAX_SIZE = Vector2.new(220, math.huge)
 local COUNT_WIDTH = 0.24 -- ancho de cada conteo dentro de la tarjeta
 local ANNOUNCE_SECONDS = 2 -- cuánto se ve un aviso (segundos)
 local ANNOUNCE_FADE = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
