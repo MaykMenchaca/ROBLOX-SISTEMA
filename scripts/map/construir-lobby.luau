@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Construye el lobby "Plaza de bienvenida" (lobby-1): la plaza donde esperan los jugadores.
+	Construye el lobby "Isla flotante" (lobby-2): la isla donde esperan los jugadores.
 	Descripción y medidas: docs/mapas/lobby.md.
 
 	Cómo usarlo: en Studio, en modo EDICIÓN (sin darle a Play), guarda antes una versión
@@ -15,9 +15,11 @@
 	  4. Revisiones (cantidad de piezas y punto de aparición libre).
 	  5. Construcción en Studio.
 
-	Las posiciones se cuentan desde el centro del lobby, que en el mundo es (300, 0, 260).
-	Norte = Z negativa (hacia el patio). La cara de arriba del suelo está en Y = 1.
-	Los jugadores aparecen mirando al sur, hacia el letrero.
+	Las posiciones se cuentan desde el centro del lobby, que en el mundo es (300, ·, 260).
+	Norte = Z negativa (hacia el patio). La isla flota: la cara de arriba del pasto queda en
+	Y mundial 60 (BASE_Y = 59). Debajo hay una losa invisible de regreso: quien cae de la isla
+	la toca y vuelve al punto de aparición. Se quitó lo escolar (bardas, valla, mirador con
+	telescopio, regalos y guirnaldas). Los jugadores aparecen mirando al sur, hacia el letrero.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -26,11 +28,26 @@ local Workspace = game:GetService("Workspace")
 
 assert(not RunService:IsRunning(), "Ejecuta este script en modo edición, no durante una prueba.")
 
-local VERSION = "lobby-1"
+local VERSION = "lobby-2"
 local CENTER_X = 300
 local CENTER_Z = 260
+local BASE_Y = 59 -- la cara de arriba del pasto queda en Y mundial 60
+local ISLAND_DIAMETER = 160
+local ISLAND_RADIUS = ISLAND_DIAMETER / 2
 local MAX_PIECES = 1200
 local TRAMPOLINE_TAG = "Trampoline"
+local RETURN_TAG = "LobbyReturn"
+local RETURN_ATTRIBUTE = "ReturnCFrame"
+local RETURN_LIFT = 3
+-- Copiados de otros lugares para las revisiones de la sección 4.
+local PATIO_EDGE_Z = 117 -- barda norte del patio (docs/mapas/patio.md)
+local AFK_MAX_STEP = 60 -- Config.luau
+
+-- El punto de aparición está en el centro de la isla, mirando al sur (hacia el letrero).
+-- Se calcula antes de construir las piezas: la losa de regreso lo guarda como atributo.
+local SPAWN_LOCAL = Vector3.new(0, 0, 0)
+local SPAWN_CFRAME = CFrame.new(CENTER_X + SPAWN_LOCAL.X, BASE_Y + 1.2, CENTER_Z + SPAWN_LOCAL.Z)
+	* CFrame.Angles(0, math.pi, 0)
 
 ----------------------------------------------------------------------------------------------
 -- 1. Colores
@@ -45,9 +62,6 @@ local function look(r: number, g: number, b: number, material: Enum.Material?, a
 end
 
 -- Colores vivos pero suaves, para que de día no se vea "quemado".
-local CEMENTO = look(172, 164, 152, Enum.Material.Concrete)
-local LADRILLO = look(172, 108, 86, Enum.Material.Brick)
-local CREMA = look(224, 205, 160)
 local ROJO = look(190, 78, 74)
 local NARANJA = look(212, 132, 66)
 local AMARILLO = look(224, 186, 76)
@@ -98,7 +112,7 @@ local function add(name: string, size: Vector3, position: Vector3, appearance, k
 	local piece = {
 		name = name,
 		size = size,
-		position = position + Vector3.new(CENTER_X, 0, CENTER_Z),
+		position = position + Vector3.new(CENTER_X, BASE_Y, CENTER_Z),
 		look = appearance,
 		kind = kind or "Solid",
 		shape = "Block",
@@ -243,84 +257,6 @@ local function beam(name: string, a: Vector3, b: Vector3, thick: number, appeara
 	)
 	piece.rotation = v(-math.deg(math.atan2(dy, flat)), math.deg(math.atan2(dx, dz)), 0)
 	return piece
-end
-
--- Letrero con texto. "face" es el lado que se lee: "Back" mira al sur y "Front" al norte.
-local function stairs(
-	axis: string,
-	bottom: number,
-	top: number,
-	c1: number,
-	c2: number,
-	steps: number,
-	appearance,
-	alt
-)
-	local depth = (top - bottom) / steps
-	local function at(along: number, y: number, across: number): Vector3
-		if axis == "X" then
-			return v(along, y, across)
-		end
-		return v(across, y, along)
-	end
-	for i = 1, steps do
-		local from = bottom + depth * (i - 1)
-		local to = bottom + depth * i
-		local paint = if i % 2 == 0 then alt else appearance
-		if axis == "X" then
-			box("Escalon", from, to, 1, 1 + i, c1, c2, paint)
-		else
-			box("Escalon", c1, c2, 1, 1 + i, from, to, paint)
-		end
-	end
-	-- Pasamanos a los dos lados
-	for _, across in ipairs({ c1 - 0.2, c2 + 0.2 }) do
-		beam("Pasamanos", at(bottom, 4.5, across), at(top, 4.5 + steps, across), 0.45, DORADO)
-		for i = 0, 2 do
-			local along = bottom + (top - bottom) * i / 2
-			local y = 1 + steps * i / 2
-			beam("PasamanosPoste", at(along, y, across), at(along, y + 3.5, across), 0.35, GRIS)
-		end
-	end
-end
-
-local function rail(
-	axis: string,
-	at: number,
-	a: number,
-	b: number,
-	floorY: number,
-	gaps,
-	appearance
-)
-	local function run(from: number, to: number)
-		if to - from < 0.5 then
-			return
-		end
-		-- Un poste en cada punta y uno más cada 32 studs (los tramos cortos, uno solo).
-		local count = math.floor((to - from) / 48 + 0.5)
-		if count == 0 and to - from > 8 then
-			count = 1
-		end
-		if axis == "X" then
-			box("Barandal", from, to, floorY + 2.4, floorY + 3.1, at - 0.3, at + 0.3, appearance)
-		else
-			box("Barandal", at - 0.3, at + 0.3, floorY + 2.4, floorY + 3.1, from, to, appearance)
-		end
-		for i = 0, count do
-			local p = from + 0.3 + (to - from - 0.6) * i / math.max(1, count)
-			local x = if axis == "X" then p else at
-			local z = if axis == "X" then at else p
-			pole("BarandalPoste", 0.5, x, floorY, floorY + 2.4, z, METAL, "Deco")
-		end
-	end
-
-	local cursor = a
-	for _, gap in ipairs(gaps or {}) do
-		run(cursor, gap[1])
-		cursor = gap[2]
-	end
-	run(cursor, b)
 end
 
 local function flower(x: number, z: number, paint)
@@ -493,64 +429,36 @@ end
 ----------------------------------------------------------------------------------------------
 -- 3. Zonas del lobby
 ----------------------------------------------------------------------------------------------
--- Interior de 120 x 90 (X de -60 a 60, Z de -45 a 45). El centro queda libre para esperar.
+-- Isla circular de 160 de diámetro (radio 80). El centro queda libre para esperar.
 
--- 3.1 Suelo, bardas y valla del mirador ---------------------------------------------------------
+-- 3.1 Isla flotante --------------------------------------------------------------------------------
 
-local TILE_A = look(206, 196, 178, Enum.Material.Concrete)
-local TILE_B = look(188, 206, 214, Enum.Material.Concrete)
-box("Suelo", -62, 62, 0, 1, -47, 47, TILE_A)
--- Losetas a cuadros (solo se pintan las oscuras)
-for ix = 0, 11 do
-	for iz = 0, 8 do
-		if (ix + iz) % 2 == 0 then
-			box(
-				"Loseta",
-				-60 + ix * 10,
-				-50 + ix * 10,
-				1,
-				1.05,
-				-45 + iz * 10,
-				-35 + iz * 10,
-				TILE_B,
-				"Deco"
-			)
-		end
-	end
+-- El pasto: la cara de arriba queda en Y mundial 60 (Y local 1, BASE_Y = 59).
+pole("IslaPasto", ISLAND_DIAMETER, 0, -1, 1, 0, look(104, 178, 92, Enum.Material.Grass))
+-- La orilla de tierra, justo debajo del pasto.
+pole("IslaOrilla", ISLAND_DIAMETER + 1, 0, -3, -1, 0, TIERRA, "Deco")
+-- La roca se estrecha hacia abajo en tramos de 8 studs.
+local ROCA_OSCURA = look(96, 92, 90, Enum.Material.Slate)
+for i, diameter in ipairs({ 150, 124, 94, 60, 28 }) do
+	local top = -3 - 8 * (i - 1)
+	pole(
+		"IslaRoca",
+		diameter,
+		0,
+		top - 8,
+		top,
+		0,
+		if i % 2 == 0 then ROCA_OSCURA else PIEDRA,
+		"Deco"
+	)
 end
-
--- Barda sur (con el letrero encima), este y oeste: 14 de alto y barrera invisible arriba
-box("Barda", -62, 62, 1, 15, 45, 47, LADRILLO)
-box("BardaRemate", -62.3, 62.3, 15, 15.8, 44.7, 47.3, CREMA, "Deco")
-box("Barrera", -62, 62, 15, 60, 45, 47, INVISIBLE)
-for _, side in ipairs({ -1, 1 }) do
-	box("Barda", side * 60, side * 62, 1, 15, -47, 47, LADRILLO)
-	box("BardaRemate", side * 59.7, side * 62.3, 15, 15.8, -47.3, 47.3, CREMA, "Deco")
-	box("Barrera", side * 60, side * 62, 15, 60, -47, 47, INVISIBLE)
-end
--- Valla norte: se ve el patio a través de los barrotes, pero no se puede pasar
-box("VallaBarrera", -62, 62, 1, 60, -47, -45, INVISIBLE)
-box("VallaRiel", -62, 62, 5.6, 6.2, -46.3, -45.7, BLANCO, "Deco")
-box("VallaRiel", -62, 62, 1.6, 2.1, -46.3, -45.7, BLANCO, "Deco")
-for i = 0, 20 do
-	pole("VallaPoste", 0.7, -60 + i * 6, 1, 6.6, -46, color(i + 1), "Deco")
-end
-
--- Murales de confeti sobre las bardas de los lados
-for i = 1, 5 do
-	for _, side in ipairs({ -1, 1 }) do
-		local z = -36 + i * 12
-		if math.abs(z) > 18 then -- el centro de la pared es del tablero y de la tienda
-			tube(
-				"Confeti",
-				"X",
-				7,
-				0.2,
-				v(side * 59.9, 7 + (i % 2) * 3, z),
-				color(i + 2 * (side + 1)),
-				"Deco"
-			)
-		end
+-- Seto bajo alrededor de toda la isla: nadie se cae por accidente, pero se puede saltar.
+for i = 0, 47 do
+	local a = i * 2 * math.pi / 48
+	local seto = add("Seto", v(1.6, 2.5, 10.6), v(math.cos(a) * 78, 2.25, math.sin(a) * 78), SETO)
+	seto.rotation = v(0, -math.deg(a), 0) -- el largo queda tangente al borde
+	if i % 2 == 0 then
+		ball("SetoFlor", 1.2, math.cos(a) * 78, 3.9, math.sin(a) * 78, color(i))
 	end
 end
 
@@ -561,8 +469,14 @@ disc("Blanco", 21, 0, 1.1, 1.14, 0, ROJO)
 disc("Blanco", 14, 0, 1.14, 1.18, 0, BLANCO)
 disc("Blanco", 7.5, 0, 1.18, 1.22, 0, AZUL)
 
--- 3.3 Letrero gigante "EL ZOMBIE" en la barda sur --------------------------------------------------------
+-- 3.3 Letrero gigante "EL ZOMBIE" en el sur --------------------------------------------------------
 -- Cada letra es una cuadrícula de 5 x 7 cubos; las filas seguidas se juntan en una sola caja.
+
+-- Ya no hay barda sur: dos pilares sostienen el letrero y un zócalo une sus bases.
+for _, side in ipairs({ -1, 1 }) do
+	box("LetreroPilar", side * 52 - 2, side * 52 + 2, 1, 15, 42.8, 45.8, MORADO)
+end
+box("LetreroBase", -57, 57, 13, 15, 43.6, 45, MORADO, "Deco")
 
 local FONT = {
 	E = { "11111", "10000", "10000", "11110", "10000", "10000", "11111" },
@@ -578,7 +492,7 @@ local CUBE = 2 -- tamaño de cada cubito de la letra
 local LETTER_GAP = 2.4
 local WORD_GAP = 7
 
--- Tablero de fondo (sobre la barda) con marco y luces
+-- Tablero de fondo (sobre los pilares) con marco y luces
 box("LetreroFondo", -57, 57, 15, 36, 43.6, 45, look(40, 44, 84), "Deco")
 box("LetreroMarco", -58, 58, 35.4, 36.6, 43.2, 45.2, DORADO, "Deco")
 box("LetreroMarco", -58, 58, 14.4, 15.6, 43.2, 45.2, DORADO, "Deco")
@@ -687,7 +601,7 @@ for i, spot in ipairs({ { -22, 14 }, { -24, 16 }, { -20, 25 }, { 22, 14 }, { 24,
 	ball("Globo", 3.4, x, height + 1.7, z, color(i + 1))
 end
 
--- 3.5 Tablero "Siguiente ronda" en la barda oeste (texto fijo por ahora) --------------------------------------
+-- 3.5 Tablero "Siguiente ronda" en el oeste (texto fijo por ahora) --------------------------------------
 
 box("TableroMarco", -60, -59, 5, 22.5, -17, 17, NEGRO, "Deco")
 local head = box("TableroTitulo", -59, -58.8, 17, 21.5, -16, 16, AZUL, "Deco")
@@ -702,8 +616,12 @@ for _, z in ipairs({ -15, 15 }) do
 end
 bench(-46, -8, "Z", AZUL, 1)
 bench(-46, 8, "Z", AZUL, 1)
+-- Ya no hay barda oeste: dos postes sostienen el tablero.
+for _, z in ipairs({ -17.5, 17.5 }) do
+	pole("TableroPoste", 1, -59.5, 1, 23, z, NEGRO)
+end
 
--- 3.6 Tienda decorativa en la barda este ----------------------------------------------------------------------
+-- 3.6 Tienda decorativa en el este ----------------------------------------------------------------------
 
 box("TiendaFondo", 59, 60, 1, 14, -14, 14, MADERA_CLARA, "Deco")
 for level, y in ipairs({ 4, 7.5, 11 }) do
@@ -750,29 +668,10 @@ local tienda = box("TiendaLetrero", 37.4, 37.8, 15, 20, -9, 9, AMARILLO, "Deco")
 tienda.text, tienda.face = "TIENDA", "Left"
 tube("TiendaMoneda", "X", 6, 0.8, v(38, 24.4, 0), DORADO, "Deco")
 tube("TiendaMonedaCentro", "X", 4, 0.9, v(37.9, 24.4, 0), AMARILLO, "Deco")
--- Mochilas y cajitas de regalo de adorno junto a los postes
-for n, z in ipairs({ -11, 11 }) do
-	box("Regalo", 41, 44, 1, 3.4, z - 1.5, z + 1.5, color(n * 2), "Deco")
-	box("RegaloCinta", 41, 44, 1, 3.5, z - 0.3, z + 0.3, AMARILLO, "Deco")
-	box("RegaloCinta", 42.2, 42.8, 1, 3.5, z - 1.5, z + 1.5, AMARILLO, "Deco")
-end
 
--- 3.7 Mirador al patio (norte) ----------------------------------------------------------------------------------
+-- 3.7 Mirador de nubes (norte) ----------------------------------------------------------------------------------
+-- Solo quedan las dos bancas al borde de la isla; lo demás escolar se quitó.
 
-box("MiradorBase", -14, 14, 1, 7, -44, -33, look(176, 160, 208))
-box("MiradorCinta", -14.3, 14.3, 5.8, 6.8, -44.3, -32.7, ROJO, "Deco")
-deco("MiradorLetrero", -13.5, 13.5, 1.4, 4.4, -32.7, -32.6, AZUL)
-rail("X", -33.4, -14, 14, 7, { { -6, 6 } }, BLANCO)
-rail("Z", -13.7, -44, -33, 7, {}, BLANCO)
-rail("Z", 13.7, -44, -33, 7, {}, BLANCO)
-stairs("Z", -21, -33, -6, 6, 6, CEMENTO, GRIS_CLARO)
-local mirador = box("MiradorTexto", -9, 9, 8.6, 11.6, -33.4, -33.2, AMARILLO, "Deco")
-mirador.text, mirador.face = "VISTA AL PATIO", "Back"
--- Telescopio de adorno apuntando al patio
-pole("TelescopioPie", 1.2, 0, 7, 9, -40, GRIS)
-tube("Telescopio", "Z", 1.8, 6, v(0, 10, -40), METAL, "Deco")
-tube("TelescopioLente", "Z", 2.4, 0.8, v(0, 10, -43.2), AZUL, "Deco")
-tube("TelescopioAnillo", "Z", 2.1, 0.5, v(0, 10, -37.4), DORADO, "Deco")
 for _, side in ipairs({ -1, 1 }) do
 	bench(side * 28, -41, "X", MADERA, -1)
 end
@@ -815,12 +714,12 @@ obbySign.text, obbySign.face = "MINI OBBY", "Back"
 pole("ObbyLetreroPoste", 0.5, -56, 1, 4, 9.9, MADERA, "Deco")
 pole("ObbyLetreroPoste", 0.5, -52, 1, 4, 9.9, MADERA, "Deco")
 
--- Pelotas grandes de adorno (sin colisión: nunca estorban), pegadas a la barda sur
+-- Pelotas grandes de adorno (sin colisión: nunca estorban), junto al letrero
 for i, spot in ipairs({ { -28, 41 }, { -22, 39.4 }, { 28, 41.4 }, { 8, 41.6 } }) do
 	ball("PelotaGrande", 5, spot[1], 3.5, spot[2], color(i * 2))
 end
 
--- 3.9 Árboles, bancas y faroles pegados a bardas y esquinas ----------------------------------------------------
+-- 3.9 Árboles, bancas y faroles cerca del borde ----------------------------------------------------
 
 roundTree(-54, -37, 9, HOJA)
 roundTree(54, -37, 9, HOJA)
@@ -840,23 +739,10 @@ for _, spot in ipairs({
 	lamp(spot[1], spot[2])
 end
 
--- Guirnaldas de banderines entre las dos bardas (solo adorno)
-for gi, gz in ipairs({ -26, 12 }) do
-	for n = 0, 15 do
-		local x = -58 + n * 7.6
-		local sag = 4 * (1 - ((x / 58) ^ 2))
-		local y = 24.5 - sag
-		box("Banderin", x - 1.1, x + 1.1, y - 2.6, y, gz - 0.1, gz + 0.1, color(n + gi), "Deco")
-		if n < 15 then
-			local x2 = x + 7.6
-			local y2 = 24.5 - 4 * (1 - ((x2 / 58) ^ 2))
-			beam("GuirnaldaHilo", v(x, y, gz), v(x2, y2, gz), 0.15, NEGRO)
-		end
-	end
-end
-
--- Punto de aparición (el SpawnLocation se crea o se mueve aquí en la sección 5)
-local SPAWN_LOCAL = v(0, 0, 0)
+-- 3.10 Losa de regreso -------------------------------------------------------------------------------------
+-- Invisible y sin colisión, entre las nubes (Y mundial 14 a 22, Z mundial 150 a 370): quien cae
+-- de la isla la toca y vuelve al punto de aparición (lo maneja el LobbyReturnController).
+box("Regreso", -120, 120, -45, -37, -110, 110, INVISIBLE, "Return")
 
 ----------------------------------------------------------------------------------------------
 -- 4. Revisiones antes de tocar el juego
@@ -882,16 +768,52 @@ assert(#pieces <= MAX_PIECES, "Demasiadas piezas: " .. #pieces)
 for _, piece in ipairs(pieces) do
 	if piece.kind == "Solid" then
 		local low, high = bounds(piece)
-		local p = SPAWN_LOCAL + Vector3.new(CENTER_X, 0, CENTER_Z)
+		local p = SPAWN_LOCAL + Vector3.new(CENTER_X, BASE_Y, CENTER_Z)
 		local overlaps = low.X < p.X + 3
 			and high.X > p.X - 3
 			and low.Z < p.Z + 3
 			and high.Z > p.Z - 3
-		if overlaps and high.Y > 1.2 and low.Y < 8 and piece.look.transparency < 1 then
+		if
+			overlaps
+			and high.Y > BASE_Y + 1.2
+			and low.Y < BASE_Y + 8
+			and piece.look.transparency < 1
+		then
 			error("El punto de aparición choca con " .. piece.name)
 		end
 	end
 end
+
+-- Toda pieza que choca debe quedar dentro de la isla (su centro, a lo más ISLAND_RADIUS del centro).
+for _, piece in ipairs(pieces) do
+	if piece.kind == "Solid" then
+		local horizontal = piece.position - Vector3.new(CENTER_X, piece.position.Y, CENTER_Z)
+		assert(
+			horizontal.Magnitude <= ISLAND_RADIUS,
+			"Pieza sólida fuera de la isla: " .. piece.name
+		)
+	end
+end
+
+-- La losa de regreso: al menos una, con su parte de arriba bien por debajo de la isla.
+local returnCount = 0
+local returnNorthEdge = math.huge
+for _, piece in ipairs(pieces) do
+	if piece.kind == "Return" then
+		returnCount = returnCount + 1
+		local low, high = bounds(piece)
+		if low.Z < returnNorthEdge then
+			returnNorthEdge = low.Z
+		end
+		assert(high.Y < BASE_Y - 20, "La losa de regreso está demasiado alta: " .. piece.name)
+	end
+end
+assert(returnCount >= 1, "Falta la losa de regreso.")
+assert(
+	CENTER_Z - ISLAND_RADIUS - PATIO_EDGE_Z > AFK_MAX_STEP,
+	"La isla queda demasiado cerca del patio."
+)
+assert(returnNorthEdge > PATIO_EDGE_Z + 20, "La losa de regreso invade el patio.")
 
 ----------------------------------------------------------------------------------------------
 -- 5. Construcción en Studio
@@ -932,7 +854,16 @@ local function build(piece): BasePart
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 
-	if piece.kind ~= "Solid" then
+	if piece.kind == "Return" then
+		-- Losa de regreso: no choca ni la detectan los rayos, pero sí detecta el toque.
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = true
+		part.Transparency = 1
+		part.CastShadow = false
+		CollectionService:AddTag(part, RETURN_TAG)
+		part:SetAttribute(RETURN_ATTRIBUTE, SPAWN_CFRAME + Vector3.new(0, RETURN_LIFT, 0))
+	elseif piece.kind ~= "Solid" then
 		part.CanCollide = false
 		part.CanQuery = false
 		part.CanTouch = false
@@ -957,6 +888,7 @@ local function build(piece): BasePart
 	end
 	if piece.text then
 		local gui = Instance.new("SurfaceGui")
+		-- "face" es el lado del letrero que se lee: "Back" mira al sur y "Front" al norte.
 		gui.Face = (Enum.NormalId :: any)[piece.face]
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		gui.PixelsPerStud = 30
@@ -1032,8 +964,7 @@ pad.Transparency = 1
 pad.TopSurface = Enum.SurfaceType.Smooth
 pad.BottomSurface = Enum.SurfaceType.Smooth
 -- Girado 180 grados: los personajes aparecen mirando al sur, hacia el letrero
-pad.CFrame = CFrame.new(CENTER_X + SPAWN_LOCAL.X, 1.2, CENTER_Z + SPAWN_LOCAL.Z)
-	* CFrame.Angles(0, math.pi, 0)
+pad.CFrame = SPAWN_CFRAME
 
 local summary = "Lobby construido (" .. VERSION .. "): " .. #pieces .. " piezas en Workspace.Lobby."
 print(summary)
