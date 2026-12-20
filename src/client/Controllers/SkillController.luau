@@ -486,6 +486,7 @@ local function waitForRemote(name: string): RemoteEvent?
 end
 
 function SkillController.Start()
+	AnimationPlayer.preload()
 	-- Start no espera: los remotes se buscan en otro hilo.
 	task.spawn(function()
 		skillRemote = waitForRemote(RemoteNames.REQUEST_SKILL)

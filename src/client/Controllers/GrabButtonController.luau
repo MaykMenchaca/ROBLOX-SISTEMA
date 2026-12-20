@@ -212,10 +212,12 @@ function GrabButtonController.Start()
 		end
 	end)
 
-	-- Al empezar a agarrar se reproduce la animación del zombie (id vacío = no pasa nada).
+	-- El zombie sacude a su víctima mientras dura el agarre (id vacío = no pasa nada).
 	Players.LocalPlayer:GetAttributeChangedSignal(Attributes.STATE):Connect(function()
 		if Players.LocalPlayer:GetAttribute(Attributes.STATE) == "Agarrando" then
-			AnimationPlayer.play("ZombieGrab")
+			AnimationPlayer.play("ZombieGrab", true)
+		else
+			AnimationPlayer.stop("ZombieGrab")
 		end
 	end)
 

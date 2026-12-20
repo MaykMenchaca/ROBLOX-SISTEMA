@@ -164,8 +164,11 @@ function HeldItemService.swing(player: Player)
 	if entry == nil or entry.kind ~= "Pusher" or entry.model.Parent == nil then
 		return
 	end
-	-- Con una animación de bate, el giro lo hace la animación y no este tween.
-	if Animations.BatSwing.id ~= "" then
+	-- Con una animación de bate, el giro lo hace la animación y no este tween. Las
+	-- animaciones son de R15: un personaje R6 sigue usando el tween.
+	local humanoid = entry.character:FindFirstChildOfClass("Humanoid")
+	local isR15 = humanoid ~= nil and humanoid.RigType == Enum.HumanoidRigType.R15
+	if Animations.BatSwing.id ~= "" and isR15 then
 		return
 	end
 	stopTween(entry)
