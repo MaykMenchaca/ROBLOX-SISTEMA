@@ -7,10 +7,12 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
+local Config = require(Shared:WaitForChild("Config"))
 local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
@@ -21,6 +23,13 @@ local UiTheme = require(script.Parent.Parent.UiTheme)
 local ACTION_NAME = "Sprint"
 local BUTTON_TITLE = "CORRER"
 
+-- Constantes de la barra de energía bajo el personaje.
+local BAR_SIZE = UDim2.fromScale(3, 0.35) -- en studs
+local BAR_OFFSET = Vector3.new(0, -3.3, 0)
+local LOW_STAMINA = 0.25 -- por debajo, la barra se pone roja
+local FULL_STAMINA = 0.999 -- a partir de aquí la barra se oculta
+local ROOT_WAIT = 5
+
 local SprintController = {}
 
 local hud: ScreenGui? = nil
@@ -29,6 +38,8 @@ local sprintRemote: RemoteEvent? = nil
 local held = false -- ¿se está pidiendo correr ahora?
 local heldInput: InputObject? = nil -- el dedo o clic que mantiene el botón
 local heldChanged: RBXScriptConnection? = nil -- vigila cuándo se suelta ese dedo
+local staminaBar: BillboardGui? = nil
+local staminaFill: Frame? = nil
 
 -- El ÚNICO sitio que manda RequestSprint: solo si el valor cambió.
 local function setHeld(on: boolean)
@@ -130,6 +141,62 @@ local function place(button: TextButton, screenGui: ScreenGui)
 	button.Position = UDim2.fromOffset(pos.X + size.X, pos.Y + size.Y)
 end
 
+-- Muestra la energía actual en la barra (se oculta si está llena o sin personaje).
+local function updateStaminaBar()
+	local bar, fill = staminaBar, staminaFill
+	if not bar or not fill then
+		return
+	end
+	local value = Players.LocalPlayer:GetAttribute(Attributes.STAMINA)
+	if typeof(value) ~= "number" or value ~= value then
+		bar.Enabled = false
+		return
+	end
+	local stamina = math.clamp(value, 0, 1)
+	TweenService:Create(
+		fill,
+		TweenInfo.new(Config.SPRINT_TICK, Enum.EasingStyle.Linear),
+		{ Size = UDim2.fromScale(stamina, 1) }
+	):Play()
+	fill.BackgroundColor3 = if stamina < LOW_STAMINA
+		then UiTheme.Colors.Red
+		else UiTheme.Colors.Yellow
+	bar.Enabled = stamina < FULL_STAMINA and bar.Adornee ~= nil
+end
+
+-- Crea la barra una sola vez; se pega al personaje en onCharacter.
+local function createStaminaBar(playerGui: Instance)
+	local bar = Instance.new("BillboardGui")
+	bar.Name = "StaminaBar"
+	bar.ResetOnSpawn = false
+	bar.AlwaysOnTop = true
+	bar.LightInfluence = 0
+	bar.Size = BAR_SIZE
+	bar.StudsOffset = BAR_OFFSET
+	bar.Enabled = false
+
+	local back = Instance.new("Frame")
+	back.Name = "Back"
+	back.Size = UDim2.fromScale(1, 1)
+	back.BackgroundColor3 = UiTheme.Colors.Panel
+	back.BorderSizePixel = 0
+	back.Parent = bar
+	UiTheme.corner(back, UiTheme.Radius.Pill)
+	UiTheme.stroke(back)
+
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(1, 1)
+	fill.BackgroundColor3 = UiTheme.Colors.Yellow
+	fill.BorderSizePixel = 0
+	fill.Parent = back
+	UiTheme.corner(fill, UiTheme.Radius.Pill)
+
+	bar.Parent = playerGui
+	staminaBar = bar
+	staminaFill = fill
+end
+
 function SprintController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
@@ -153,6 +220,7 @@ function SprintController.Init()
 	button.InputBegan:Connect(onButtonInput)
 
 	hud = screenGui
+	createStaminaBar(playerGui)
 end
 
 function SprintController.Start()
@@ -186,11 +254,22 @@ function SprintController.Start()
 	UserInputService.TextBoxFocused:Connect(release)
 
 	local player = Players.LocalPlayer
+	player:GetAttributeChangedSignal(Attributes.STAMINA):Connect(updateStaminaBar)
 	player:GetAttributeChangedSignal(Attributes.STATE):Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(refresh)
 
 	local function onCharacter(character: Model)
 		resetHeld() -- al reaparecer, el servidor ya llenó y paró
+		local bar = staminaBar
+		if bar then
+			bar.Adornee = nil
+			bar.Enabled = false
+		end
+		local root = character:WaitForChild("HumanoidRootPart", ROOT_WAIT)
+		if bar and root and root:IsA("BasePart") and player.Character == character then
+			bar.Adornee = root
+			updateStaminaBar()
+		end
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:IsA("Humanoid") then
 			humanoid.Died:Connect(refresh)
