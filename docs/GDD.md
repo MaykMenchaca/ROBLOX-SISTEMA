@@ -166,6 +166,7 @@ Primera skin en unas 2 rondas, primera habilidad en unas 6 (15 min), todo (3900)
 ### 8 skins (solo colores, materiales y piezas simples soldadas; sin assets externos)
 
 *(2026-12-19)* Estas 8 skins se quitaron del juego; se rehacen con Blender. `SKIN_PRICES` se conserva como escalera de precios.
+
 | Bando | Skin | Cómo se hace | Precio |
 |---|---|---|---|
 | Humano | Uniforme | Torso blanco, piernas azul marino | 100 |
