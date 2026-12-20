@@ -102,9 +102,12 @@ function RescueService.tryRescue(rescuer: Player): Player?
 	if not GrabService.tryRescue(victim) then
 		return nil
 	end
-	RoundStatsService.recordRescue(rescuer) -- cuenta para los premios de la ronda
+	local streak = RoundStatsService.recordRescue(rescuer) -- cuenta para los premios de la ronda
 	if MomentRules.isNearMiss(progress, Config.NEAR_MISS_PROGRESS) then
-		Net.fireClient(RemoteNames.ROUND_MOMENT, rescuer, "NearMiss", 0)
+		-- Desde el 2.º rescate ya sale su racha en el mismo lugar: no se tapa.
+		if streak < 2 then
+			Net.fireClient(RemoteNames.ROUND_MOMENT, rescuer, "NearMiss", 0)
+		end
 		Net.fireClient(RemoteNames.ROUND_MOMENT, victim, "NearMiss", 0)
 	end
 

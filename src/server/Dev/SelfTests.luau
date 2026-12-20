@@ -1492,7 +1492,8 @@ function SelfTests.run(): (number, number)
 	)
 
 	-- Sprint (más emoción)
-	local sprintTuning: SprintRules.SprintTuning = { drainTime = 4, regenDelay = 1, regenTime = 5 }
+	local sprintTuning: SprintRules.SprintTuning =
+		{ drainTime = 4, regenDelay = 1, regenTime = 5, minStart = 0.15 }
 	local function sprintNear(a: number, b: number): boolean
 		return math.abs(a - b) < 1e-6
 	end
@@ -1554,6 +1555,18 @@ function SelfTests.run(): (number, number)
 	check(
 		"sprint sin energía no corre",
 		SprintRules.press(noStamina, true, sprintTuning).sprinting == false
+	)
+	local tired: SprintRules.SprintState =
+		{ stamina = 0.1, sprinting = false, waitLeft = 0, locked = false }
+	check(
+		"sprint con muy poca energía no corre",
+		SprintRules.press(tired, true, sprintTuning).sprinting == false
+	)
+	local rested: SprintRules.SprintState =
+		{ stamina = 0.15, sprinting = false, waitLeft = 0, locked = false }
+	check(
+		"sprint con la energía mínima corre",
+		SprintRules.press(rested, true, sprintTuning).sprinting == true
 	)
 	check("sprint dt cero", sprintSame(SprintRules.step(pressed, 0, sprintTuning), pressed))
 	check("sprint dt NaN", sprintSame(SprintRules.step(pressed, 0 / 0, sprintTuning), pressed))

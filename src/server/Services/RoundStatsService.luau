@@ -44,13 +44,16 @@ function RoundStatsService.startRound(participants: { Player })
 	RewardService.startRound(participants)
 end
 
-function RoundStatsService.recordRescue(rescuer: Player)
+-- Devuelve cuántos rescates lleva en la ronda (0 si no cuenta).
+function RoundStatsService.recordRescue(rescuer: Player): number
 	local counter = counters[rescuer]
 	if active and counter then
 		counter.rescues += 1
 		RewardService.onRescue(rescuer)
 		Net.fireClient(RemoteNames.ROUND_MOMENT, rescuer, "Rescue", counter.rescues)
+		return counter.rescues
 	end
+	return 0
 end
 
 -- `zombie` es nil cuando nadie lo convirtió (Estampida: no llegó a la zona):

@@ -58,6 +58,7 @@ end
 local function closePanel(r: ShopPanel.Refs)
 	closeConfirm(r)
 	r.panel.Visible = false
+	SprintStick.setBlocked(false)
 end
 
 -- ¿El artículo está puesto ahora mismo (según los atributos del servidor)?
@@ -167,7 +168,7 @@ local function openPanel(r: ShopPanel.Refs)
 	r.panel.Visible = true
 	r.openButton.Visible = false
 	UiTheme.pop(r.panelScale, 0.85)
-	SprintStick.cancel() -- la tienda tapa la palanca: que no siga corriendo solo
+	SprintStick.setBlocked(true) -- la tienda tapa la palanca: que no corra por detrás
 	selectTab(r, currentTab)
 	setStatus(r, TRY_HINT, Colors.Muted, true)
 	refresh()

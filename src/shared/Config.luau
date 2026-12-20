@@ -128,6 +128,7 @@ return table.freeze({
 	SPRINT_DRAIN_TIME = 4, -- de energía llena a vacía corriendo (segundos)
 	SPRINT_REGEN_DELAY = 1.5, -- espera antes de recargar al soltar o vaciarse (segundos)
 	SPRINT_REGEN_TIME = 9, -- de energía vacía a llena (segundos)
+	SPRINT_MIN_START = 0.15, -- energía mínima para empezar a correr (fracción)
 	SPRINT_TICK = 0.1, -- cada cuánto se recalcula la energía (segundos)
 	STAMINA_STEP = 0.05, -- redondeo del atributo de energía (fracción)
 	SPRINT_AUTO_RESUME = 0.5, -- energía con la que la palanca vuelve a correr sola tras vaciarse (fracción)
@@ -169,6 +170,7 @@ return table.freeze({
 	WATER_PUSH = 8, -- distancia que empuja el agua (studs)
 	WATER_AIM_CONE = 12, -- apertura de la mira del agua (grados)
 	WATER_AIM_RADIUS = 1.5, -- radio que siempre acierta junto a la mira (studs)
+	WATER_PRACTICE_RADIUS = 2.5, -- lo mismo al practicar: la cruz atraviesa a los muñecos (studs)
 	WATER_AIM_VERTICAL_SLACK = 4, -- margen vertical de la mira (studs)
 	WATER_AIM_MIN_Y = -0.8, -- componente Y mínima de la dirección de la mira
 	WATER_AIM_MIN_FACING = 0, -- coseno mínimo entre la mira y hacia donde mira el personaje (0 = hasta 90°; evita disparar a la espalda)

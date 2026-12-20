@@ -242,7 +242,7 @@ local function useWater(player: Player, parts: CharacterQuery.AliveParts, aim: V
 	local ids = AimRules.pickAimTargets(origin, dir, candidates, {
 		range = Config.WATER_RANGE,
 		coneDegrees = Config.WATER_AIM_CONE,
-		radius = Config.WATER_AIM_RADIUS,
+		radius = if trials[player] then Config.WATER_PRACTICE_RADIUS else Config.WATER_AIM_RADIUS,
 		verticalSlack = Config.WATER_AIM_VERTICAL_SLACK,
 	})
 

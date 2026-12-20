@@ -34,6 +34,7 @@ local TUNING: SprintRules.SprintTuning = {
 	drainTime = Config.SPRINT_DRAIN_TIME,
 	regenDelay = Config.SPRINT_REGEN_DELAY,
 	regenTime = Config.SPRINT_REGEN_TIME,
+	minStart = Config.SPRINT_MIN_START,
 }
 
 local dataByPlayer: { [Player]: PlayerData } = {}

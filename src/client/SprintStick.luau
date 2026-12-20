@@ -38,6 +38,7 @@ local lockParts: { Frame } = {}
 local lockStroke: UIStroke? = nil
 
 local enabled = false
+local blocked = false -- la tienda está abierta: tapa la palanca
 local notify: ((wants: boolean) -> ())? = nil
 local wants = false
 local touch: InputObject? = nil -- el dedo que mueve la palanca
@@ -187,7 +188,18 @@ function SprintStick.setEnabled(on: boolean)
 	end
 end
 
+-- Mientras la tienda esté abierta, un dedo sobre el panel no debe contar como palanca.
+function SprintStick.setBlocked(on: boolean)
+	blocked = on
+	if on then
+		SprintStick.cancel()
+	end
+end
+
 local function onBegan(input: InputObject)
+	if blocked then
+		return
+	end
 	if input.UserInputType ~= Enum.UserInputType.Touch or touch or not enabled then
 		return
 	end

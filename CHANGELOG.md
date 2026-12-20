@@ -79,3 +79,9 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 ### Arreglado
 
 - La pistola de agua y el bate se ven completos en la mano: antes solo se movía el mango y las demás piezas quedaban lejos.
+- En PC, practicar con la pistola de agua ya no atrapa el ratón: puedes abrir la tienda.
+- Si te quedas sin energía, insistir con el botón de correr ya no la gasta de a pedacitos: espera un momento y arranca.
+- En celular, deslizar el dedo dentro de la tienda ya no te pone a correr por detrás.
+- Apuntar a la cabeza de un muñeco de práctica también cuenta.
+- «¡POR POCO!» ya no tapa el aviso de tu racha de rescates.
+
