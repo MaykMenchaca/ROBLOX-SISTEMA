@@ -61,7 +61,7 @@ UiTheme.Tweens = table.freeze({
 	Pulse = TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 })
 
-UiTheme.STROKE = 3 -- grosor del borde oscuro (píxeles)
+UiTheme.STROKE = 2 -- grosor del borde oscuro (píxeles)
 UiTheme.SHADOW_OFFSET = 4 -- cuánto baja la sombra (píxeles)
 UiTheme.SHADOW_TRANSPARENCY = 0.55
 UiTheme.PANEL_TRANSPARENCY = 0.12
@@ -410,9 +410,9 @@ function UiTheme.topRow(): Frame
 	row.Name = "Row"
 	row.AnchorPoint = Vector2.new(0.5, 0)
 	row.Position = UDim2.new(0.5, 0, 0, 6)
-	row.Size = UDim2.new(1, -16, 0.13, 0)
+	row.Size = UDim2.new(1, -16, 0.1, 0)
 	row.BackgroundTransparency = 1
-	UiTheme.sizeLimit(row, Vector2.new(0, 48), Vector2.new(math.huge, 72))
+	UiTheme.sizeLimit(row, Vector2.new(0, 38), Vector2.new(math.huge, 50))
 	row.Parent = gui
 
 	local layout = Instance.new("UIListLayout")
@@ -420,7 +420,7 @@ function UiTheme.topRow(): Frame
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.VerticalAlignment = Enum.VerticalAlignment.Top
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0, 10)
+	layout.Padding = UDim.new(0, 12)
 	layout.Parent = row
 
 	gui.Parent = playerGui

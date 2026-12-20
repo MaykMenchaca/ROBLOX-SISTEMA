@@ -63,7 +63,8 @@ local function shouldAim(): boolean
 		ReplicatedStorage:GetAttribute(Attributes.PHASE) :: string?,
 		player:GetAttribute(Attributes.ROL) :: string?,
 		player:GetAttribute(Attributes.HUMAN_SKILL) :: string?,
-		player:GetAttribute(Attributes.STATE) :: string?
+		player:GetAttribute(Attributes.STATE) :: string?,
+		player:GetAttribute(Attributes.TRIAL_SKILL) :: string?
 	)
 end
 
@@ -326,7 +327,9 @@ end
 function AimController.Start()
 	local player = Players.LocalPlayer
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(refresh)
-	for _, name in { Attributes.ROL, Attributes.HUMAN_SKILL, Attributes.STATE } do
+	for _, name in
+		{ Attributes.ROL, Attributes.HUMAN_SKILL, Attributes.STATE, Attributes.TRIAL_SKILL }
+	do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	player.CharacterAdded:Connect(onCharacter)

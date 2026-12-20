@@ -18,6 +18,7 @@ local Animations = require(Shared:WaitForChild("Animations"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local AimController = require(script.Parent.AimController)
+local HudController = require(script.Parent.HudController)
 local ActionButton = require(script.Parent.Parent.ActionButton)
 local AnimationPlayer = require(script.Parent.Parent.AnimationPlayer)
 local TouchLayout = require(script.Parent.Parent.TouchLayout)
@@ -79,8 +80,27 @@ local drawnSkill: string? = nil -- habilidad cuyo ícono está dibujado
 local progress = Instance.new("NumberValue") -- 0 = recién usada, 1 = lista
 local chargingUntil: number? = nil -- SkillReadyAt del tween en marcha
 
+-- Habilidad prestada para practicar en el lobby (nil si ya tienes bando o no hay).
+local function getTrial(): string?
+	local player = Players.LocalPlayer
+	local value = player:GetAttribute(Attributes.TRIAL_SKILL)
+	if
+		player:GetAttribute(Attributes.ROL) == nil
+		and typeof(value) == "string"
+		and Config.SKILLS[value]
+	then
+		return value
+	end
+	return nil
+end
+
+-- Al practicar en el lobby cuenta el bando de la habilidad prestada. Si no:
 -- Tu bando, solo si ahora toca mostrar el botón (ventaja o ronda, y no atrapado); si no, nil.
 local function getVisibleSide(): SkillRules.Side?
+	local trial = getTrial()
+	if trial then
+		return Config.SKILLS[trial].side
+	end
 	local phase = ReplicatedStorage:GetAttribute(Attributes.PHASE)
 	if phase ~= "HeadStart" and phase ~= "Round" then
 		return nil
@@ -98,6 +118,10 @@ end
 
 -- La habilidad equipada de ese bando según el servidor (o la primera, si aún no llegó).
 local function getEquipped(side: SkillRules.Side): string
+	local trial = getTrial()
+	if trial then
+		return trial
+	end
 	local attribute = if side == "Humano" then Attributes.HUMAN_SKILL else Attributes.ZOMBIE_SKILL
 	local value = Players.LocalPlayer:GetAttribute(attribute)
 	if typeof(value) == "string" and Config.SKILLS[value] then
@@ -211,11 +235,12 @@ local function draw(refs: ButtonRefs, side: SkillRules.Side)
 	drawSkill(refs, id)
 
 	local sideColor = if side == "Humano" then Colors.Human else Colors.Zombie
-	local usable = SkillRules.canUse(
-		ReplicatedStorage:GetAttribute(Attributes.PHASE) :: string?,
-		side,
-		Players.LocalPlayer:GetAttribute(Attributes.STATE) :: string?
-	) == "Ok"
+	local trial = getTrial()
+	local state = Players.LocalPlayer:GetAttribute(Attributes.STATE) :: string?
+	local phase = ReplicatedStorage:GetAttribute(Attributes.PHASE) :: string?
+	local usable = if trial
+		then SkillRules.canTry(nil, state, trial)
+		else SkillRules.canUse(phase, side, state) == "Ok"
 	local color = if usable then sideColor else Colors.Gray
 	if refs.face.BackgroundColor3 ~= color then
 		refs.face.BackgroundColor3 = color
@@ -224,7 +249,11 @@ local function draw(refs: ButtonRefs, side: SkillRules.Side)
 	local readyAt = getReadyAt()
 	if readyAt and not SkillRules.isReady(readyAt, workspace:GetServerTimeNow()) then
 		if chargingUntil ~= readyAt then
-			startCharging(refs, readyAt, Config.SKILLS[id].cooldown)
+			startCharging(
+				refs,
+				readyAt,
+				if trial then Config.TRAINING_COOLDOWN else Config.SKILLS[id].cooldown
+			)
 		end
 	else
 		stopCharging(refs)
@@ -472,10 +501,20 @@ function SkillController.Start()
 			Attributes.HUMAN_SKILL,
 			Attributes.ZOMBIE_SKILL,
 			Attributes.SKILL_READY_AT,
+			Attributes.TRIAL_SKILL,
 		}
 	do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
+	-- Al pisar un pedestal de práctica se avisa cuál te prestaron.
+	player:GetAttributeChangedSignal(Attributes.TRIAL_SKILL):Connect(function()
+		local trial = getTrial()
+		if trial then
+			local info = Config.SKILLS[trial]
+			local color = if info.side == "Humano" then Colors.Human else Colors.Zombie
+			HudController.announce(`PRUEBA: {string.upper(info.label)}`, color)
+		end
+	end)
 	refresh()
 end
 

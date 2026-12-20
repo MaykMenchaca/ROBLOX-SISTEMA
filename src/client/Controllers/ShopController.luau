@@ -14,11 +14,14 @@ local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local ShopRules = require(Shared:WaitForChild("ShopRules"))
 
 local ShopPanel = require(script.Parent.Parent.ShopPanel)
+local SprintStick = require(script.Parent.Parent.SprintStick)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
 local Colors = UiTheme.Colors
 local STATUS_SECONDS = 3 -- cuánto se ve el aviso de abajo (segundos)
 local BUY_TIMEOUT = 3 -- si en este tiempo no llega la compra, se avisa (segundos)
+
+local TRY_HINT = "¿No sabes cuál? Pruébalas gratis en el lobby, frente al tablero"
 
 local ShopController = {}
 
@@ -164,8 +167,9 @@ local function openPanel(r: ShopPanel.Refs)
 	r.panel.Visible = true
 	r.openButton.Visible = false
 	UiTheme.pop(r.panelScale, 0.85)
+	SprintStick.cancel() -- la tienda tapa la palanca: que no siga corriendo solo
 	selectTab(r, currentTab)
-	setStatus(r, "")
+	setStatus(r, TRY_HINT, Colors.Muted, true)
 	refresh()
 end
 

@@ -257,8 +257,8 @@ local function createOpenButton(gui: ScreenGui): (TextButton, Frame, Frame, Twee
 	root.AnchorPoint = Vector2.new(0, 0.5)
 	root.Position = UDim2.fromScale(0.02, 0.35)
 	root.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	root.Size = UDim2.fromScale(0.21, 0.24)
-	UiTheme.sizeLimit(root, Vector2.new(78, 88), Vector2.new(130, 148))
+	root.Size = UDim2.fromScale(0.14, 0.16)
+	UiTheme.sizeLimit(root, Vector2.new(54, 61), Vector2.new(80, 91))
 
 	local scale = Instance.new("UIScale")
 	scale.Name = "PressScale"
@@ -441,7 +441,7 @@ local function createConfirm(
 	root.Position = UDim2.fromScale(0.5, 0.5)
 	root.Size = UDim2.fromScale(0.62, 0.66)
 	root.ZIndex = CONFIRM_Z
-	UiTheme.sizeLimit(root, Vector2.new(300, 200), Vector2.new(470, 300))
+	UiTheme.sizeLimit(root, Vector2.new(260, 170), Vector2.new(380, 240))
 	local scale = Instance.new("UIScale")
 	scale.Parent = root
 	root.Parent = gui
@@ -536,9 +536,9 @@ function ShopPanel.create(
 	panel.Active = true -- absorbe toques y arrastres: no mueven la cámara detrás
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromScale(0.95, 0.95)
+	panel.Size = UDim2.fromScale(0.86, 0.92)
 	panel.ZIndex = PANEL_Z
-	UiTheme.sizeLimit(panel, nil, Vector2.new(920, 600))
+	UiTheme.sizeLimit(panel, nil, Vector2.new(740, 490))
 	local panelScale = Instance.new("UIScale")
 	panelScale.Parent = panel
 	panel.Parent = gui

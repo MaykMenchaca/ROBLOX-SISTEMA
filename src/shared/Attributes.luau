@@ -15,6 +15,10 @@ return table.freeze({
 	HUMAN_SKILL = "HumanSkill",
 	ZOMBIE_SKILL = "ZombieSkill",
 	SKILL_READY_AT = "SkillReadyAt",
+	-- Habilidad prestada para practicar en el lobby. Solo la escribe SkillService.
+	TRIAL_SKILL = "TrialSkill",
+	-- Habilidad que presta un pedestal de práctica (atributo de la parte, lo pone el mapa).
+	SKILL_ID = "SkillId",
 	MODE = "Mode",
 	CROSS_NUMBER = "CrossNumber",
 	CROSS_TARGET = "CrossTarget",

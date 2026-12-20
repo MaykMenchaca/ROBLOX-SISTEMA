@@ -42,6 +42,8 @@ local SprintRules = require(ReplicatedStorage.Shared.SprintRules)
 
 local AimRules = require(ReplicatedStorage.Shared.AimRules)
 
+local StickRules = require(ReplicatedStorage.Shared.StickRules)
+
 local MomentRules = require(ReplicatedStorage.Shared.MomentRules)
 
 local SkinLooks = require(script.Parent.Parent.SkinLooks)
@@ -1817,6 +1819,46 @@ function SelfTests.run(): (number, number)
 		check("isActivePhase ventaja", not BuffRules.isActivePhase("HeadStart", "Infection"))
 		check("isActivePhase estampida", not BuffRules.isActivePhase("Round", "Stampede"))
 		check("isActivePhase nil", not BuffRules.isActivePhase(nil, nil))
+	end
+
+	-- Correr con la palanca.
+	do
+		local tuning = StickRules.tuningFor(40, 90, 1, 500)
+		local function zoneAt(x: number, y: number, current: StickRules.Zone): StickRules.Zone
+			return StickRules.zone(Vector2.new(x, y), current, tuning)
+		end
+		check("palanca quieta", zoneAt(0, 0, "Walk") == "Walk")
+		check("palanca poco", zoneAt(0, -39, "Walk") == "Walk")
+		check("palanca corre", zoneAt(0, -40, "Walk") == "Run")
+		check("palanca abajo", zoneAt(0, 90, "Run") == "Walk")
+		check("palanca de lado", zoneAt(80, -40, "Walk") == "Walk")
+		check("palanca diagonal al correr", zoneAt(80, -40, "Run") == "Run")
+		check("palanca sin parpadeo", zoneAt(0, -31, "Run") == "Run")
+		check("palanca se suelta", zoneAt(0, -29, "Run") == "Walk")
+		check("palanca candado", zoneAt(0, -90, "Run") == "Lock")
+		check("palanca candado de lado", zoneAt(90, -90, "Run") == "Run")
+		check("palanca candado se quita", zoneAt(0, -60, "Lock") == "Run")
+		check("palanca NaN", zoneAt(0 / 0, 0 / 0, "Run") == "Walk")
+		check("palanca sin espacio", StickRules.tuningFor(40, 90, 1, 70).lock == 70)
+		check("palanca pegada arriba", StickRules.tuningFor(40, 90, 1, 5).lock == 56)
+		check("palanca tableta", StickRules.tuningFor(40, 90, 1.5, 500).lock == 135)
+	end
+
+	-- Practicar habilidades en el lobby.
+	do
+		local current = SkillRules.currentSkill
+		local aims = AimRules.isAimMode
+		check("canTry lobby", SkillRules.canTry(nil, "Libre", "Roar"))
+		check("canTry sin prestada", not SkillRules.canTry(nil, "Libre", nil))
+		check("canTry jugando", not SkillRules.canTry("Humano", "Libre", "Roar"))
+		check("canTry aturdido", not SkillRules.canTry(nil, "Aturdido", "Roar"))
+		check("currentSkill humano", current("Humano", "Water", "Leap", "Roar") == "Water")
+		check("currentSkill zombie", current("Zombie", "Water", "Leap", "Roar") == "Leap")
+		check("currentSkill prestada", current(nil, "Water", "Leap", "Roar") == "Roar")
+		check("currentSkill nada", current(nil, "Water", "Leap", nil) == nil)
+		check("mira al practicar", aims("Lobby", nil, "Water", "Libre", "Water"))
+		check("mira con otra", not aims("Lobby", nil, "Water", "Libre", "Pusher"))
+		check("mira jugando", not aims("Lobby", "Humano", "Water", "Libre", "Water"))
 	end
 
 	if passed == total then

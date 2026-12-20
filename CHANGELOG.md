@@ -35,15 +35,19 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Tu progreso (monedas y estadísticas) se guarda entre partidas.
 - Tienda: botón TIENDA en el lobby para comprar con monedas 8 skins (4 de humano y 4 de zombie) y el empujador inflable y el rugido. Comprar pide confirmación y lo equipado se guarda.
 - Skins hechas con colores y piezas simples; los zombies conservan las manos verdes y el resplandor.
-- Correr: todos pueden correr más rápido manteniendo Shift (PC) o el botón CORRER (celular), con una barra de energía que se gasta en 4 s y se recarga sola.
+- Correr: todos pueden correr más rápido manteniendo Shift (PC) o subiendo la palanca (celular), con una barra de energía que se gasta en 4 s y se recarga sola.
 
 - Mira con cruz para la pistola de agua: cámara al hombro, el agua va a donde apuntas y una X te avisa si le diste. La pistola y el bate se ven en la mano.
 - Más emoción: avisos de racha (¡x2 RESCATES!, ¡x3 CONVERSIONES!), ¡CONVERTIDO! con confeti para el zombie, ¡POR POCO! al rescatar en el último momento, cuenta regresiva de los últimos 10 segundos y efecto de velocidad al correr.
 - Estructura para animaciones de Roblox (pistola, bate y zombie); se activan cuando se publiquen.
 - Power-ups en el patio (solo en Infección): esferas que aparecen cada 15 s, máximo 3 a la vez, y se toman al acercarse. Rayo (todos) llena la energía; Burbuja (humanos) protege 3 s del agarre; Recarga (humanos) deja lista la habilidad; Olfato (zombies) marca 3 s al humano más cercano a través de las paredes.
 - "Prueba los poderes" en el lobby: cuatro pedestales para probar los power-ups mientras esperas.
+- "Prueba las habilidades" en el lobby: al pisar un pedestal usas gratis la pistola de agua, el bate, el salto o el rugido contra tres muñecos, para decidir cuál comprar. Al alejarte se quita.
+- Seguir corriendo solo (celular): al subir la palanca hasta el candado y soltar, el personaje corre hacia donde mira la cámara; se quita al tocar la palanca.
 
 ### Cambiado
+- En celular se corre subiendo la palanca de moverse; ya no hay botón CORRER.
+- Pantalla más cómoda: marcador, monedas, botones y tienda más chicos, con el mismo estilo.
 - El empujador inflable ahora es el bate inflable (mismo efecto): arco de golpe y ¡BONK! sobre el zombie. La pistola de agua apunta en un cono más angosto y recarga en 4 s (antes 8).
 - El zombie ya no agarra solo al acercarse: ahora pulsa el botón AGARRAR (E en PC), que brilla cuando tiene un humano al alcance. Si falla, espera medio segundo.
 - Pantalla v2 con estilo de caricatura: tienda con pestañas y tarjetas grandes, monedas y fase arriba al centro, botón TIENDA que brilla si alcanza para algo, botón de habilidad redondo con anillo de recarga y avisos grandes en el centro.

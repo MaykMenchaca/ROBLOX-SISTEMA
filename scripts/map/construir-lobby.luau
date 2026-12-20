@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Construye el lobby "Plaza urbana nocturna" (lobby-4): la isla donde esperan los jugadores,
+	Construye el lobby "Plaza urbana nocturna" (lobby-5): la isla donde esperan los jugadores,
 	con estilo urbano de neón (materiales oscuros y acentos que brillan).
 	Descripción y medidas: docs/mapas/lobby.md.
 
@@ -29,7 +29,7 @@ local Workspace = game:GetService("Workspace")
 
 assert(not RunService:IsRunning(), "Ejecuta este script en modo edición, no durante una prueba.")
 
-local VERSION = "lobby-4"
+local VERSION = "lobby-5"
 local CENTER_X = 300
 local CENTER_Z = 260
 local BASE_Y = 59 -- la cara de arriba del pasto queda en Y mundial 60
@@ -39,6 +39,8 @@ local MAX_PIECES = 1200
 local TRAMPOLINE_TAG = "Trampoline"
 local RETURN_TAG = "LobbyReturn"
 local PRACTICE_TAG = "BuffPractice" -- Config.BUFF_PRACTICE_TAG
+local TRAINING_PAD_TAG = "TrainingPad" -- Config.TRAINING_PAD_TAG
+local TRAINING_DUMMY_TAG = "TrainingDummy" -- Config.TRAINING_DUMMY_TAG
 local RETURN_ATTRIBUTE = "ReturnCFrame"
 local RETURN_LIFT = 3
 -- Copiados de otros lugares para las revisiones de la sección 4.
@@ -119,6 +121,9 @@ local function add(name: string, size: Vector3, position: Vector3, appearance, k
 		ink = nil, -- color de las letras
 		power = nil, -- fuerza del trampolín
 		light = nil, -- alcance de la luz
+		skillId = nil, -- habilidad que presta el pedestal (TrainingService)
+		dummy = false, -- aquí pone el servidor un muñeco de práctica
+		floating = nil, -- texto flotante: { título, detalle, color }
 		buffId = nil, -- power-up de práctica (BuffService pone la esfera aquí)
 	}
 	table.insert(pieces, piece)
@@ -780,6 +785,41 @@ for _, x in ipairs({ -45.9, -19.5 }) do
 	pole("PracticaPoste", 0.5, x, 1, 15.7, 18.2, CARBON)
 end
 
+-- 3.8c Prueba las habilidades: 4 pedestales que las prestan y 3 muñecos (los pone el servidor).
+
+deco("EntrenaPiso", -46, -19.5, 1, 1.07, -14, -8, CONCRETO_OSCURO)
+deco("EntrenaPiso", -46, -19.5, 1, 1.07, -29, -21, CONCRETO_OSCURO)
+deco("EntrenaLuz", -46, -19.5, 1.07, 1.12, -20.9, -20.7, NEON_MORADO)
+local TINTA_HUMANO = Color3.fromRGB(110, 190, 255)
+for i, p in ipairs({
+	{ "Water", "PISTOLA DE AGUA", "Humano", TINTA_HUMANO },
+	{ "Pusher", "BATE INFLABLE", "Humano", TINTA_HUMANO },
+	{ "Leap", "SALTO", "Zombie", TINTA_VERDE },
+	{ "Roar", "RUGIDO", "Zombie", TINTA_VERDE },
+}) do
+	local x = -16.2 - i * 6.6
+	disc("EntrenaAro", 4.9, x, 1, 1.25, -11, if p[3] == "Zombie" then NEON_VERDE else NEON_MORADO)
+	pole("EntrenaPedestal", 4.2, x, 1, 1.5, -11, CARBON)
+	local marca = box("EntrenaMarca", x - 0.5, x + 0.5, 4, 5, -11.5, -10.5, INVISIBLE, "Deco")
+	marca.skillId = p[1]
+	marca.floating = { p[2], p[3], p[4] }
+end
+for i = 0, 2 do
+	local x = -25 - i * 7.8
+	disc("MunecoBase", 3.4, x, 1.07, 1.3, -25, NEON_MORADO)
+	disc("MunecoBase", 3, x, 1.07, 1.4, -25, CARBON)
+	local marca = box("MunecoMarca", x - 0.5, x + 0.5, 1.4, 1.5, -25.5, -24.5, INVISIBLE, "Deco")
+	marca.rotation = v(0, 180, 0) -- mira al sur, hacia los pedestales
+	marca.dummy = true
+end
+local entrena = deco("EntrenaTitulo", -45.7, -19.7, 8.4, 11.1, -31.3, -31, FONDO)
+entrena.text, entrena.face, entrena.ink = "PRUEBA LAS HABILIDADES", "Back", TINTA_VERDE
+deco("EntrenaTituloLuz", -45.7, -19.7, 11.1, 11.35, -31.3, -30.9, NEON_VERDE)
+deco("EntrenaTituloLuz", -45.7, -19.7, 8.15, 8.4, -31.3, -30.9, NEON_MORADO)
+for _, x in ipairs({ -45.9, -19.5 }) do
+	pole("EntrenaPoste", 0.5, x, 1, 11.5, -31.2, CARBON)
+end
+
 -- 3.9 Árboles y faroles cerca del borde ----------------------------------------------------
 
 roundTree(-54, -37, 9, HOJA)
@@ -1058,6 +1098,34 @@ local function build(piece): BasePart
 	if piece.buffId then
 		part:SetAttribute("BuffId", piece.buffId)
 		CollectionService:AddTag(part, PRACTICE_TAG)
+	end
+	if piece.skillId then
+		part:SetAttribute("SkillId", piece.skillId)
+		CollectionService:AddTag(part, TRAINING_PAD_TAG)
+	end
+	if piece.dummy then
+		CollectionService:AddTag(part, TRAINING_DUMMY_TAG)
+	end
+	if piece.floating then
+		local tag = Instance.new("BillboardGui")
+		tag.Size = UDim2.fromScale(4.6, 1.45)
+		tag.StudsOffset = Vector3.new(0, 3, 0)
+		tag.DistanceLowerLimit = 24 -- de cerca no crece más
+		tag.MaxDistance = 70
+		tag.LightInfluence = 0
+		for row = 1, 2 do
+			local label = Instance.new("TextLabel")
+			label.Size = UDim2.fromScale(1, if row == 1 then 0.6 else 0.4)
+			label.Position = UDim2.fromScale(0, if row == 1 then 0 else 0.6)
+			label.BackgroundTransparency = 1
+			label.TextScaled = true
+			label.Font = Enum.Font.GothamBlack
+			label.TextColor3 = if row == 1 then piece.floating[3] else TINTA_BLANCA
+			label.TextStrokeTransparency = 0.4
+			label.Text = piece.floating[row]
+			label.Parent = tag
+		end
+		tag.Parent = part
 	end
 	if piece.light then
 		local light = Instance.new("PointLight")

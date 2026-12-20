@@ -1,6 +1,6 @@
-# Lobby "Isla flotante" (`lobby-4`)
+# Lobby "Isla flotante" (`lobby-5`)
 
-Isla en el cielo donde esperan los jugadores, con estilo de plaza urbana de noche: materiales oscuros y luces de neón verde y morado. La construye `scripts/map/construir-lobby.luau` (951 piezas, máximo 1200) en `Workspace.Lobby`.
+Isla en el cielo donde esperan los jugadores, con estilo de plaza urbana de noche: materiales oscuros y luces de neón verde y morado. La construye `scripts/map/construir-lobby.luau` (980 piezas, máximo 1200) en `Workspace.Lobby`.
 
 ## Cómo construirlo
 1. En Studio (modo edición), guarda una versión del lugar.
@@ -21,6 +21,7 @@ El jugador aparece en el centro mirando al sur (su izquierda es el este).
 | Sur | portal de luz y letrero gigante "EL ZOMBIE" |
 | Suroeste | "PRUEBA LOS PODERES" (4 pedestales) y parkour de 5 saltos |
 | Oeste | tablero "Siguiente ronda" (texto fijo por ahora) con bancas |
+| Noroeste | "PRUEBA LAS HABILIDADES": 4 pedestales y 3 muñecos |
 | Este | kiosco "TIENDA" decorativo |
 | Sureste | 2 trampolines |
 | Norte | sillones, guirnaldas de focos y 3 cascadas |
@@ -35,3 +36,5 @@ Una losa invisible (Y 14 a 22) te regresa al punto de aparición. Lo hace `Lobby
 | `Trampoline` | `BouncePower` | `TrampolineController` |
 | `LobbyReturn` | `ReturnCFrame` | `LobbyReturnController` |
 | `BuffPractice` | `BuffId` | `BuffService` pone ahí un power-up de práctica |
+| `TrainingPad` | `SkillId` | `TrainingService` presta esa habilidad a quien lo pisa |
+| `TrainingDummy` | — | `TrainingDummies` arma ahí un muñeco |

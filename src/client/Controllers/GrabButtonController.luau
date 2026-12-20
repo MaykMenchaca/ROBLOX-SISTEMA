@@ -26,7 +26,7 @@ type TroveObject = typeof(Trove.new())
 local ACTION_NAME = "Grab"
 local BUTTON_TITLE = "AGARRAR"
 local KEY_HINT = "E"
-local BUTTON_SCREEN_FRACTION = 0.24 -- lado del botón = fracción del alto de la pantalla
+local BUTTON_SCREEN_FRACTION = 0.18 -- lado del botón = fracción del alto de la pantalla
 local GLOW_STROKE = 5 -- grosor del borde cuando hay objetivo (píxeles)
 local GLOW_BOUNCE = 1.12 -- rebote al encenderse
 local LOOK_INTERVAL = 0.1 -- cada cuánto se revisa el brillo (segundos)

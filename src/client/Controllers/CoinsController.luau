@@ -17,9 +17,9 @@ local UiTheme = require(script.Parent.Parent.UiTheme)
 local Colors = UiTheme.Colors
 
 local PILL_ORDER = 2 -- a la derecha de la tarjeta de la fase
-local PILL_SIZE = UDim2.fromScale(0.16, 1) -- fracción de la fila de arriba
-local PILL_MIN_SIZE = Vector2.new(108, 0)
-local PILL_MAX_SIZE = Vector2.new(200, math.huge)
+local PILL_SIZE = UDim2.fromScale(0.12, 0.8) -- fracción de la fila de arriba
+local PILL_MIN_SIZE = Vector2.new(84, 0)
+local PILL_MAX_SIZE = Vector2.new(124, math.huge)
 local GAIN_DROP = 2.6 -- el "+N" sale a esta cantidad de "altos de fila" por debajo
 local GAIN_SIZE = UDim2.fromOffset(140, 46)
 local GAIN_RISE = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -57,7 +57,7 @@ local function showGain(delta: number)
 	local gui = UiTheme.topScreenGui()
 	local row = UiTheme.topRow()
 
-	local gain = UiTheme.label("CoinGain", HudText.coinGain(delta), Colors.Gold, 44)
+	local gain = UiTheme.label("CoinGain", HudText.coinGain(delta), Colors.Gold, 32)
 	gain.AnchorPoint = Vector2.new(0.5, 0.5)
 	gain.Size = GAIN_SIZE
 	-- La fila está en la misma ScreenGui: se convierte su posición a píxeles de la ScreenGui.
@@ -141,7 +141,7 @@ function CoinsController.Init()
 	coin.Size = UDim2.fromScale(1.15, 1.15)
 	coin.Parent = face
 
-	local text = UiTheme.label("AmountLabel", "0", Colors.White, 36)
+	local text = UiTheme.label("AmountLabel", "0", Colors.White, 22)
 	text.AnchorPoint = Vector2.new(1, 0.5)
 	text.Position = UDim2.fromScale(0.92, 0.5)
 	text.Size = UDim2.fromScale(0.6, 0.78)

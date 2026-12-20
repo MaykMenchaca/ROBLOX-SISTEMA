@@ -45,6 +45,26 @@ function SkillRules.canUse(phase: string?, rol: string?, state: string?): SkillR
 	return "NoRol"
 end
 
+-- ¿Puede practicar en el lobby? Solo sin bando, Libre y con una habilidad prestada.
+function SkillRules.canTry(rol: string?, state: string?, trial: string?): boolean
+	return rol == nil and state == "Libre" and trial ~= nil
+end
+
+-- La habilidad que se usa ahora: la equipada del bando o, sin bando, la prestada.
+function SkillRules.currentSkill(
+	rol: string?,
+	equippedHuman: string?,
+	equippedZombie: string?,
+	trial: string?
+): string?
+	if rol == "Humano" then
+		return equippedHuman
+	elseif rol == "Zombie" then
+		return equippedZombie
+	end
+	return if rol == nil then trial else nil
+end
+
 -- ¿Ya terminó la recarga? Sin hora guardada significa que está lista.
 function SkillRules.isReady(readyAt: number?, now: number): boolean
 	return readyAt == nil or now >= readyAt

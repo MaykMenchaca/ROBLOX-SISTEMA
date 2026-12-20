@@ -130,6 +130,9 @@ return table.freeze({
 	SPRINT_REGEN_TIME = 5, -- de energía vacía a llena (segundos)
 	SPRINT_TICK = 0.1, -- cada cuánto se recalcula la energía (segundos)
 	STAMINA_STEP = 0.05, -- redondeo del atributo de energía (fracción)
+	SPRINT_AUTO_RESUME = 0.5, -- energía con la que la palanca vuelve a correr sola tras vaciarse (fracción)
+	STICK_RUN_DISTANCE = 42, -- cuánto se sube la palanca para correr (píxeles)
+	STICK_LOCK_DISTANCE = 92, -- a qué altura queda el candado para seguir corriendo (píxeles)
 	SPRINT_MAX_PER_SECOND = 10, -- tope de mensajes de sprint por jugador (mensajes/segundo)
 
 	-- Momentos (más emoción; propuesta hasta el playtest)
@@ -195,6 +198,16 @@ return table.freeze({
 		Humano = table.freeze({ "Water", "Pusher" }),
 		Zombie = table.freeze({ "Leap", "Roar" }),
 	}),
+
+	-- Zona del lobby para probar las habilidades antes de comprarlas
+	TRAINING_PAD_TAG = "TrainingPad", -- etiqueta de los pedestales (atributo SkillId)
+	TRAINING_DUMMY_TAG = "TrainingDummy", -- etiqueta de los puntos con muñeco
+	TRAINING_PAD_DISTANCE = 3.6, -- distancia al pedestal para que preste la habilidad (studs)
+	TRAINING_RADIUS = 27, -- al alejarse esto del centro de la zona se quita (studs)
+	TRAINING_TICK = 0.15, -- cada cuánto se revisa quién está en la zona (segundos)
+	TRAINING_COOLDOWN = 2, -- recarga de las habilidades al practicar (segundos)
+	TRAINING_HIT_ANGLE = 60, -- cuánto se dobla el muñeco con un golpe (grados)
+	TRAINING_ROAR_ANGLE = 25, -- cuánto se dobla el muñeco con el rugido (grados)
 
 	-- Power-ups (más emoción; propuesta hasta el playtest)
 	BUFFS = BUFFS, -- catálogo de power-ups (quién puede tomarlos)

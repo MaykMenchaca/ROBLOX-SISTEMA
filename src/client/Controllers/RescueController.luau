@@ -24,7 +24,7 @@ type TroveObject = typeof(Trove.new())
 local ACTION_NAME = "Rescue"
 local BUTTON_TITLE = "¡RESCATAR!"
 local KEY_HINT = "E"
-local BUTTON_SCREEN_FRACTION = 0.24 -- lado del botón = fracción del alto de la pantalla
+local BUTTON_SCREEN_FRACTION = 0.18 -- lado del botón = fracción del alto de la pantalla
 
 local RescueController = {}
 

@@ -33,13 +33,18 @@ function AimRules.sanitizeAim(value: unknown, minY: number, tolerance: number): 
 	return unit
 end
 
--- ¿Está el jugador en modo mira (humano con la pistola de agua, ronda en marcha)?
+-- ¿Está el jugador en modo mira? Humano con la pistola de agua en la ronda o, sin bando,
+-- practicando con ella en el lobby (`trial`).
 function AimRules.isAimMode(
 	phase: string?,
 	rol: string?,
 	humanSkill: string?,
-	state: string?
+	state: string?,
+	trial: string?
 ): boolean
+	if rol == nil then
+		return trial == "Water" and state ~= "Atrapado"
+	end
 	return (phase == "HeadStart" or phase == "Round")
 		and rol == "Humano"
 		and humanSkill == "Water"

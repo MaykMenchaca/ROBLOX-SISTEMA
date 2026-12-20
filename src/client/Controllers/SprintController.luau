@@ -1,6 +1,6 @@
 --!strict
--- Correr (lado del cliente): botón CORRER que se mantiene presionado (táctil) y la tecla
--- Shift (o L3 del mando). El cliente solo AVISA "empecé/terminé de pedir correr"
+-- Correr (lado del cliente): en táctil se empuja la palanca hacia arriba (SprintStick) y en
+-- PC se mantiene Shift (o L3 del mando). El cliente solo AVISA "empecé/terminé de pedir correr"
 -- (RequestSprint con un booleano); la energía y si de verdad corre las decide el servidor.
 -- Sin trabajo por cuadro: la visibilidad se revisa al cambiar un atributo o el personaje.
 
@@ -16,17 +16,14 @@ local Config = require(Shared:WaitForChild("Config"))
 local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
-local ActionButton = require(script.Parent.Parent.ActionButton)
 local CameraRig = require(script.Parent.Parent.CameraRig)
 local GrabEffects = require(script.Parent.Parent.GrabEffects)
-local TouchLayout = require(script.Parent.Parent.TouchLayout)
+local SprintStick = require(script.Parent.Parent.SprintStick)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
 type TroveObject = typeof(Trove.new())
 
--- Constantes del botón CORRER.
 local ACTION_NAME = "Sprint"
-local BUTTON_TITLE = "CORRER"
 
 -- Constantes de la barra de energía bajo el personaje.
 local BAR_SIZE = UDim2.fromScale(3, 0.35) -- en studs
@@ -49,12 +46,12 @@ local LINE_X = { 0.03, 1 - 0.03, 0.055, 1 - 0.055, 0.08, 1 - 0.08 }
 
 local SprintController = {}
 
-local hud: ScreenGui? = nil
 -- El remote llega después (lo crea el servidor); mientras sea nil, no se manda nada.
 local sprintRemote: RemoteEvent? = nil
 local held = false -- ¿se está pidiendo correr ahora?
-local heldInput: InputObject? = nil -- el dedo o clic que mantiene el botón
-local heldChanged: RBXScriptConnection? = nil -- vigila cuándo se suelta ese dedo
+local keyWants = false -- Shift o L3 apretado
+local stickWants = false -- palanca arriba o con el candado puesto
+local exhausted = false -- se acabó la energía mientras se pedía correr
 local staminaBar: BillboardGui? = nil
 local staminaFill: Frame? = nil
 
@@ -75,43 +72,30 @@ local function setHeld(on: boolean)
 	end
 end
 
--- Olvida el dedo del botón (y su vigilancia).
-local function forgetInput()
-	heldInput = nil
-	local connection = heldChanged
-	if connection then
-		heldChanged = nil
-		connection:Disconnect()
-	end
+-- Corre si lo pide la tecla o la palanca.
+local function update()
+	setHeld(keyWants or stickWants)
 end
 
--- Olvida todo sin avisar (el servidor ya llenó y paró).
-local function resetHeld()
-	held = false
-	forgetInput()
+-- Suelta todo (y se avisa al servidor, para que no siga corriendo solo).
+local function release()
+	keyWants = false
+	SprintStick.cancel()
+	update()
 end
 
-local function isPressInput(input: InputObject): boolean
-	return input.UserInputType == Enum.UserInputType.Touch
-		or input.UserInputType == Enum.UserInputType.MouseButton1
-end
-
-local function onButtonInput(input: InputObject)
-	if not isPressInput(input) or input.UserInputState ~= Enum.UserInputState.Begin then
-		return
-	end
-	if heldInput then
-		return -- ya hay un dedo manteniéndolo
-	end
-	heldInput = input
-	setHeld(true)
-	-- Se suelta cuando ESE dedo termina, aunque ya no esté sobre el botón.
-	heldChanged = input.Changed:Connect(function()
-		if input.UserInputState == Enum.UserInputState.End and heldInput == input then
-			forgetInput()
-			setHeld(false) -- aquí sí se avisa: el jugador soltó el botón
+-- Con la palanca no hay que soltar y volver a empujar: al recuperar energía sigue corriendo.
+local function resumeAfterRest(stamina: number)
+	if stamina <= 0 then
+		exhausted = held
+	elseif exhausted and (not held or stamina >= Config.SPRINT_AUTO_RESUME) then
+		exhausted = false
+		if held and stickWants then
+			-- El servidor pide soltar antes de volver a correr (SprintRules.locked).
+			setHeld(false)
+			setHeld(true)
 		end
-	end)
+	end
 end
 
 local function onKey(
@@ -120,15 +104,16 @@ local function onKey(
 	_: InputObject
 ): Enum.ContextActionResult
 	if inputState == Enum.UserInputState.Begin then
-		setHeld(true)
+		keyWants = true
 	elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
-		setHeld(false)
+		keyWants = false
 	end
+	update()
 	return Enum.ContextActionResult.Sink
 end
 
--- ¿Debe verse el botón? Personaje vivo, no atrapado y fuera de los resultados.
-local function shouldShow(): boolean
+-- ¿Se puede correr ahora? Personaje vivo, no atrapado y fuera de los resultados.
+local function canRun(): boolean
 	local player = Players.LocalPlayer
 	local character = player.Character
 	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
@@ -142,25 +127,7 @@ local function shouldShow(): boolean
 end
 
 local function refresh()
-	local gui = hud
-	if not gui then
-		return
-	end
-	local visible = shouldShow()
-	if gui.Enabled and not visible then
-		resetHeld() -- el servidor ya paró; no se manda nada
-	end
-	gui.Enabled = visible
-end
-
-local function place(button: TextButton, screenGui: ScreenGui)
-	if screenGui.AbsoluteSize.Y <= 0 then
-		return
-	end
-	local pos, size = TouchLayout.sprintRect(screenGui)
-	button.SizeConstraint = Enum.SizeConstraint.RelativeXY
-	button.Size = UDim2.fromOffset(size.X, size.Y)
-	button.Position = UDim2.fromOffset(pos.X + size.X, pos.Y + size.Y)
+	SprintStick.setEnabled(canRun())
 end
 
 -- Muestra la energía actual en la barra (se oculta si está llena o sin personaje).
@@ -175,6 +142,7 @@ local function updateStaminaBar()
 		return
 	end
 	local stamina = math.clamp(value, 0, 1)
+	resumeAfterRest(stamina)
 	TweenService:Create(
 		fill,
 		TweenInfo.new(Config.SPRINT_TICK, Enum.EasingStyle.Linear),
@@ -313,26 +281,10 @@ end
 function SprintController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
-	local screenGui = UiTheme.screenGui("SprintHud", 3)
-	screenGui.Enabled = false
-
-	local button = ActionButton.create(screenGui, {
-		name = "SprintButton",
-		title = BUTTON_TITLE,
-		color = UiTheme.Colors.Orange,
-		position = UDim2.fromScale(0.7, 0.9),
-		sizeFraction = 0.2,
-		touchOnly = true,
-	})
-	-- Se recoloca si cambia el tamaño de la pantalla (girar el teléfono).
-	screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		place(button, screenGui)
+	SprintStick.start(playerGui, function(wants: boolean)
+		stickWants = wants
+		update()
 	end)
-	screenGui.Parent = playerGui
-	place(button, screenGui)
-	button.InputBegan:Connect(onButtonInput)
-
-	hud = screenGui
 	createStaminaBar(playerGui)
 	createSpeedLines(playerGui)
 end
@@ -360,10 +312,6 @@ function SprintController.Start()
 	)
 
 	-- Si se pierde el End de la tecla (Alt-Tab o escribir en el chat), se suelta y se avisa.
-	local function release()
-		forgetInput()
-		setHeld(false)
-	end
 	UserInputService.WindowFocusReleased:Connect(release)
 	UserInputService.TextBoxFocused:Connect(release)
 
@@ -392,7 +340,7 @@ function SprintController.Start()
 	end
 
 	local function onCharacter(character: Model)
-		resetHeld() -- al reaparecer, el servidor ya llenó y paró
+		release() -- al reaparecer se empieza sin correr
 		setSprintEffects(false) -- al reaparecer, se apaga la sensación de correr
 		task.spawn(attachBar, character) -- la espera de la raíz no frena el resto
 		local humanoid = character:WaitForChild("Humanoid", 10)

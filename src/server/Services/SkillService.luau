@@ -3,7 +3,9 @@
 -- El cliente solo pide "usar" (con la dirección de la mira, opcional); el servidor decide si se puede, con su
 -- propia fase, bando, estado y reloj. `equip` solo lo llaman ShopService y DevCommands
 -- (confía en que el dueño ya revisó la compra).
--- Los atributos HumanSkill, ZombieSkill y SkillReadyAt solo se escriben aquí.
+-- Los atributos HumanSkill, ZombieSkill, SkillReadyAt y TrialSkill solo se escriben aquí.
+-- En el lobby, quien no tiene bando puede practicar con una habilidad prestada
+-- (TrainingService llama a setTrial): usa el mismo código, pero golpea a los muñecos.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -19,6 +21,7 @@ local Trove = require(ReplicatedStorage.Packages.Trove)
 local CharacterQuery = require(script.Parent.Parent.CharacterQuery)
 local Net = require(script.Parent.Parent.Net)
 local SkillPhysics = require(script.Parent.Parent.SkillPhysics)
+local TrainingDummies = require(script.Parent.Parent.TrainingDummies)
 local GrabService = require(script.Parent.GrabService)
 local HeldItemService = require(script.Parent.HeldItemService)
 local InfectionService = require(script.Parent.InfectionService)
@@ -27,6 +30,11 @@ local PlayerStateService = require(script.Parent.PlayerStateService)
 
 type TroveObject = typeof(Trove.new())
 type Loadout = { [SkillRules.Side]: SkillRules.SkillId }
+-- Algo que se puede golpear: un zombie o un muñeco de práctica.
+type Target = {
+	position: Vector3,
+	push: (origin: Vector3, look: Vector3, distance: number) -> (),
+}
 type Effect = (player: Player, parts: CharacterQuery.AliveParts, aim: Vector3?) -> ()
 
 -- Ids de los modificadores de MovementService.
@@ -44,6 +52,8 @@ local PUSHER_ARC_TIME = 0.2
 local AIM_FACING_EPSILON = 0.01
 
 local equipped: { [Player]: Loadout } = {}
+-- Habilidad prestada para practicar en el lobby (nil = ninguna).
+local trials: { [Player]: SkillRules.SkillId? } = {}
 -- Hora (workspace:GetServerTimeNow) a partir de la cual se puede volver a usar.
 local readyAt: { [Player]: number? } = {}
 local playerTroves: { [Player]: TroveObject } = {}
@@ -117,52 +127,6 @@ local function allCharacters(): { Instance }
 	return list
 end
 
--- Zombies que `shooter` puede empujar ahora (vivos, sin agarrar, sin protección) y su
--- posición. El id de cada Candidate es su índice en la primera lista.
-local function zombieTargets(shooter: Player): ({ Player }, { AimRules.Candidate })
-	local now = os.clock()
-	local zombies: { Player } = {}
-	local candidates: { AimRules.Candidate } = {}
-	for _, player in Players:GetPlayers() do
-		local protected = protectedUntil[player]
-		if
-			player ~= shooter
-			and InfectionService.getRol(player) == "Zombie"
-			and PlayerStateService.get(player) ~= "Agarrando"
-			and (protected == nil or now >= protected)
-		then
-			local targetParts = CharacterQuery.getAlive(player)
-			if targetParts then
-				table.insert(zombies, player)
-				table.insert(candidates, { id = #zombies, position = targetParts.root.Position })
-			end
-		end
-	end
-	return zombies, candidates
-end
-
--- Zombies que alcanza `shooter` con un cono hacia donde mira, del más cercano al más
--- lejano. Todo se decide con las posiciones que ve el servidor.
-local function findPushTargets(
-	shooter: Player,
-	parts: CharacterQuery.AliveParts,
-	range: number,
-	cone: number
-): { Player }
-	local origin = parts.root.Position
-	local zombies, candidates = zombieTargets(shooter)
-
-	local ids = SkillRules.pickInCone(origin, parts.root.CFrame.LookVector, candidates, range, cone)
-	local ignore = allCharacters()
-	local targets: { Player } = {}
-	for _, id in ids do
-		if not CharacterQuery.isBlocked(origin, candidates[id].position, ignore) then
-			table.insert(targets, zombies[id])
-		end
-	end
-	return targets
-end
-
 -- Empuja a un zombie lejos de `origin`, lo frena y lo protege un momento.
 local function pushZombie(
 	target: Player,
@@ -187,6 +151,81 @@ local function pushZombie(
 	protectedUntil[target] = os.clock() + Config.PUSH_PROTECTION_TIME
 end
 
+-- Los muñecos del lobby, como objetivos.
+local function dummyTargets(): { Target }
+	local targets: { Target } = {}
+	for index, position in TrainingDummies.positions() do
+		table.insert(targets, {
+			position = position,
+			push = function(origin: Vector3, look: Vector3, _: number)
+				local direction = SkillRules.flatDirection(origin, position, look)
+				TrainingDummies.hit(index, direction, Config.TRAINING_HIT_ANGLE)
+			end,
+		})
+	end
+	return targets
+end
+
+-- Zombies que `shooter` puede empujar ahora: vivos, sin agarrar y sin protección.
+local function zombieTargets(shooter: Player): { Target }
+	local now = os.clock()
+	local targets: { Target } = {}
+	for _, player in Players:GetPlayers() do
+		local protected = protectedUntil[player]
+		if
+			player ~= shooter
+			and InfectionService.getRol(player) == "Zombie"
+			and PlayerStateService.get(player) ~= "Agarrando"
+			and (protected == nil or now >= protected)
+		then
+			local targetParts = CharacterQuery.getAlive(player)
+			if targetParts then
+				local root = targetParts.root
+				table.insert(targets, {
+					position = root.Position,
+					push = function(origin: Vector3, look: Vector3, distance: number)
+						pushZombie(player, root, origin, look, distance)
+					end,
+				})
+			end
+		end
+	end
+	return targets
+end
+
+-- A quién puede golpear `shooter`: si practica en el lobby, solo a los muñecos (nunca a
+-- otros jugadores). El id de cada Candidate es su índice en la primera lista.
+local function findTargets(shooter: Player): ({ Target }, { AimRules.Candidate })
+	local targets = if trials[shooter] then dummyTargets() else zombieTargets(shooter)
+	local candidates: { AimRules.Candidate } = {}
+	for index, target in targets do
+		table.insert(candidates, { id = index, position = target.position })
+	end
+	return targets, candidates
+end
+
+-- Objetivos que alcanza `shooter` con un cono hacia donde mira, del más cercano al más
+-- lejano. Todo se decide con las posiciones que ve el servidor.
+local function findPushTargets(
+	shooter: Player,
+	parts: CharacterQuery.AliveParts,
+	range: number,
+	cone: number
+): { Target }
+	local origin = parts.root.Position
+	local targets, candidates = findTargets(shooter)
+
+	local ids = SkillRules.pickInCone(origin, parts.root.CFrame.LookVector, candidates, range, cone)
+	local ignore = allCharacters()
+	local reached: { Target } = {}
+	for _, id in ids do
+		if not CharacterQuery.isBlocked(origin, candidates[id].position, ignore) then
+			table.insert(reached, targets[id])
+		end
+	end
+	return reached
+end
+
 -- Chorro de agua: va hacia donde apunta la cruz (`aim`, ya limpia) o, sin ella, hacia
 -- donde mira el personaje. Empuja solo al primer zombie acertado que no tenga pared.
 local function useWater(player: Player, parts: CharacterQuery.AliveParts, aim: Vector3?)
@@ -206,7 +245,7 @@ local function useWater(player: Player, parts: CharacterQuery.AliveParts, aim: V
 		end
 	end
 
-	local zombies, candidates = zombieTargets(player)
+	local targets, candidates = findTargets(player)
 	local ids = AimRules.pickAimTargets(origin, dir, candidates, {
 		range = Config.WATER_RANGE,
 		coneDegrees = Config.WATER_AIM_CONE,
@@ -216,18 +255,14 @@ local function useWater(player: Player, parts: CharacterQuery.AliveParts, aim: V
 
 	local ignore = allCharacters()
 	for _, id in ids do
-		local candidate = candidates[id]
-		if CharacterQuery.isBlocked(origin, candidate.position, ignore) then
+		local target = targets[id]
+		if CharacterQuery.isBlocked(origin, target.position, ignore) then
 			continue
 		end
-		local target = zombies[id]
-		local targetParts = CharacterQuery.getAlive(target)
-		if targetParts then
-			pushZombie(target, targetParts.root, origin, dir, Config.WATER_PUSH)
-			SkillPhysics.beam(origin, targetParts.root.Position, WATER_COLOR, FX_TIME)
-			Net.fireClient(RemoteNames.SKILL_FEEDBACK, player, "Hit", targetParts.root.Position)
-			return
-		end
+		target.push(origin, dir, Config.WATER_PUSH)
+		SkillPhysics.beam(origin, target.position, WATER_COLOR, FX_TIME)
+		Net.fireClient(RemoteNames.SKILL_FEEDBACK, player, "Hit", target.position)
+		return
 	end
 
 	-- Sin acierto: el chorro llega a la primera pared o a su alcance máximo.
@@ -243,11 +278,8 @@ local function usePusher(player: Player, parts: CharacterQuery.AliveParts)
 
 	HeldItemService.swing(player)
 	for _, target in findPushTargets(player, parts, Config.PUSHER_RANGE, Config.PUSHER_CONE) do
-		local targetParts = CharacterQuery.getAlive(target)
-		if targetParts then
-			pushZombie(target, targetParts.root, origin, look, Config.PUSHER_PUSH)
-			Net.fireClient(RemoteNames.SKILL_FEEDBACK, player, "Bonk", targetParts.root.Position)
-		end
+		target.push(origin, look, Config.PUSHER_PUSH)
+		Net.fireClient(RemoteNames.SKILL_FEEDBACK, player, "Bonk", target.position)
 	end
 	SkillPhysics.arc(
 		origin,
@@ -269,6 +301,20 @@ local function useLeap(player: Player, parts: CharacterQuery.AliveParts)
 		SkillRules.pushVelocity(Config.LEAP_DISTANCE, Config.LEAP_TIME, direction),
 		Config.LEAP_TIME
 	)
+end
+
+-- Rugido de práctica: los muñecos cercanos se estremecen.
+local function releasePracticeRoar(player: Player, origin: Vector3)
+	if PlayerStateService.get(player) ~= "Libre" or not CharacterQuery.getAlive(player) then
+		return
+	end
+	for index, position in TrainingDummies.positions() do
+		if (position - origin).Magnitude <= Config.ROAR_RADIUS then
+			local direction = SkillRules.flatDirection(origin, position, Vector3.zAxis)
+			TrainingDummies.hit(index, direction, Config.TRAINING_ROAR_ANGLE)
+		end
+	end
+	SkillPhysics.sphere(origin, Config.ROAR_RADIUS, ROAR_COLOR, 0.5, ROAR_FX_TIME)
 end
 
 -- Termina el aviso del rugido: frena a los humanos cercanos (ignora paredes: es un sonido).
@@ -338,7 +384,11 @@ local function useRoar(player: Player, parts: CharacterQuery.AliveParts)
 	windups[player] = task.delay(Config.ROAR_WINDUP, function()
 		-- Primero se olvida el hilo: así nadie intenta cancelarlo mientras corre.
 		windups[player] = nil
-		releaseRoar(player, character, origin)
+		if trials[player] then
+			releasePracticeRoar(player, origin)
+		else
+			releaseRoar(player, character, origin)
+		end
 	end)
 end
 
@@ -392,6 +442,26 @@ function SkillService.equip(player: Player, skillId: unknown): boolean
 	return true
 end
 
+-- Presta una habilidad para practicar en el lobby (o la quita con nil). Solo la llama
+-- TrainingService. Quien ya está jugando nunca tiene una prestada.
+function SkillService.setTrial(player: Player, skillId: string?)
+	local id: SkillRules.SkillId? = nil
+	if
+		player.Parent == Players
+		and InfectionService.getRol(player) == nil
+		and SkillRules.isSkillId(skillId, Config.SKILLS, Config.SKILL_ID_MAX_LENGTH)
+	then
+		id = skillId :: SkillRules.SkillId
+	end
+	if trials[player] == id then
+		return
+	end
+	cancelWindup(player)
+	trials[player] = id
+	setReadyAt(player, nil)
+	player:SetAttribute(Attributes.TRIAL_SKILL, id)
+end
+
 function SkillService.getEquipped(player: Player, side: SkillRules.Side): SkillRules.SkillId?
 	local loadout = equipped[player]
 	return if loadout then loadout[side] else nil
@@ -412,16 +482,18 @@ function SkillService.tryUse(player: Player, aim: unknown?): SkillRules.SkillRes
 
 	-- 2. Fase, bando y estado.
 	local rol = InfectionService.getRol(player)
-	local result = SkillRules.canUse(
-		ReplicatedStorage:GetAttribute(Attributes.PHASE) :: string?,
-		rol,
-		PlayerStateService.get(player)
-	)
-	if result ~= "Ok" then
-		return result
-	end
-	if not rol then
-		return "NoRol"
+	local state = PlayerStateService.get(player)
+	local trial = trials[player]
+	local practicing = SkillRules.canTry(rol, state, trial)
+	if not practicing then
+		local result = SkillRules.canUse(
+			ReplicatedStorage:GetAttribute(Attributes.PHASE) :: string?,
+			rol,
+			state
+		)
+		if result ~= "Ok" then
+			return result
+		end
 	end
 
 	-- 3. Dentro de un agarre no se usan habilidades.
@@ -435,14 +507,15 @@ function SkillService.tryUse(player: Player, aim: unknown?): SkillRules.SkillRes
 		return "Cooldown"
 	end
 
-	-- 5. La habilidad equipada de su bando.
-	local id = SkillService.getEquipped(player, rol)
+	-- 5. La habilidad equipada de su bando (o la prestada, si practica).
+	local id = if rol then SkillService.getEquipped(player, rol) else trial
 	if not id then
 		return "BadState"
 	end
 
 	-- 6. La recarga se gasta antes del efecto.
-	setReadyAt(player, now + Config.SKILLS[id].cooldown)
+	local cooldown = if practicing then Config.TRAINING_COOLDOWN else Config.SKILLS[id].cooldown
+	setReadyAt(player, now + cooldown)
 
 	-- 7. El efecto. Si falla, se avisa; la recarga ya se gastó.
 	local aimDir = AimRules.sanitizeAim(aim, Config.WATER_AIM_MIN_Y, Config.AIM_UNIT_TOLERANCE)
@@ -490,6 +563,7 @@ function SkillService.OnPlayerAdded(player: Player)
 	-- Al cambiar de bando la recarga se borra: el convertido sigue jugando de inmediato.
 	trove:Connect(player:GetAttributeChangedSignal(Attributes.ROL), function()
 		setReadyAt(player, nil)
+		SkillService.setTrial(player, nil) -- al empezar a jugar se acaba la práctica
 	end)
 end
 
@@ -498,6 +572,7 @@ function SkillService.OnPlayerRemoving(player: Player)
 	stopMotion(player)
 	protectedUntil[player] = nil
 	equipped[player] = nil
+	trials[player] = nil
 	readyAt[player] = nil
 	local trove = playerTroves[player]
 	if trove then

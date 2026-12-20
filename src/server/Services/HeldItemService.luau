@@ -1,6 +1,7 @@
 --!strict
 -- HeldItemService: único dueño del modelo que se ve en la mano (pistola de agua o bate inflable)
--- y de su Weld. Lo ve el humano vivo con la habilidad equipada Water o Pusher.
+-- y de su Weld. Lo ve el humano vivo con la habilidad equipada Water o Pusher, y quien
+-- practica con ella en el lobby (TrialSkill).
 -- El giro del bate lo hace el servidor (tween del C0 del Weld), así lo ven todos.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +9,7 @@ local TweenService = game:GetService("TweenService")
 
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local Animations = require(ReplicatedStorage.Shared.Animations)
+local SkillRules = require(ReplicatedStorage.Shared.SkillRules)
 local Trove = require(ReplicatedStorage.Packages.Trove)
 
 local ToolModels = require(script.Parent.Parent.ToolModels)
@@ -56,14 +58,16 @@ end
 
 -- Qué debe tener en la mano ahora mismo (nil = nada).
 local function wantedKind(player: Player, character: Model): ToolKind?
-	if player:GetAttribute(Attributes.ROL) ~= "Humano" then
-		return nil
-	end
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid == nil or humanoid.Health <= 0 then
 		return nil
 	end
-	local skill = player:GetAttribute(Attributes.HUMAN_SKILL)
+	local skill = SkillRules.currentSkill(
+		player:GetAttribute(Attributes.ROL) :: string?,
+		player:GetAttribute(Attributes.HUMAN_SKILL) :: string?,
+		nil, -- el zombie no lleva nada en la mano
+		player:GetAttribute(Attributes.TRIAL_SKILL) :: string?
+	)
 	if skill == "Water" or skill == "Pusher" then
 		return skill :: ToolKind
 	end
@@ -206,12 +210,11 @@ function HeldItemService.OnPlayerAdded(player: Player)
 		clearCharacterTrove(player)
 		clear(player)
 	end)
-	trove:Connect(player:GetAttributeChangedSignal(Attributes.ROL), function()
-		refresh(player)
-	end)
-	trove:Connect(player:GetAttributeChangedSignal(Attributes.HUMAN_SKILL), function()
-		refresh(player)
-	end)
+	for _, name in { Attributes.ROL, Attributes.HUMAN_SKILL, Attributes.TRIAL_SKILL } do
+		trove:Connect(player:GetAttributeChangedSignal(name), function()
+			refresh(player)
+		end)
+	end
 
 	local character = player.Character
 	if character then

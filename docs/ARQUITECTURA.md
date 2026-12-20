@@ -29,6 +29,7 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── RemoteNames.luau       nombres de todos los remotes (una sola lista)
 │   ├── SkillRules.luau        lógica pura de las habilidades (4.8)
 │   ├── SprintRules.luau       lógica pura del sprint con energía (D-20)
+│   ├── StickRules.luau        lógica pura de correr con la palanca (caminar, correr, candado)
 │   ├── BuffRules.luau         lógica pura de los power-ups
 │   ├── MomentRules.luau       lógica pura de rachas y avisos
 │   ├── Animations.luau        ids de las animaciones (vacío = no se reproduce)
@@ -94,6 +95,7 @@ DevCommandsService ──► ShopService
 
 SkillService ──► GrabService, InfectionService, PlayerStateService, MovementService
 SkillService ──► HeldItemService
+TrainingService ──► SkillService, InfectionService
 
 SprintService ──► MovementService, PlayerStateService
 BuffService ──► SprintService, SkillService, InfectionService, PlayerStateService
@@ -126,6 +128,7 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `DevCommandsService` | existe (solo Studio) | 3.2 | Comandos de prueba (`state`, `mod`, `freeze`, `speed`, `selftest`, `grab`, `grabnow`, `struggle`, `grabs`, `rescue`, `zombie`, `stats`, `skill`, `skillready`, `mode` (5.2), `coins`, `data`, `datareload` (4.4), `buy` y `equip` (4.6)) vía `ServerStorage.DevCommands`; no hace nada fuera de Studio |
 | `GrabService` | existe | 3.3 / 3.4 | Ya no detecta agarres solo (D-19): `tryGrab` responde a `RequestGrab` (zombie Libre y humano Libre más cercano a `GRAB_DISTANCE`, sin pared sólida en medio; si falla, espera `GRAB_MISS_COOLDOWN`), una sesión por víctima con Trove, forcejeo y un único fin (`finish`). Motivos: conversión, `ZombieGone`, `VictimGone`, `RoundEnd`, `Aborted` (si falla la apertura, ambos quedan Libres). Rescate: `tryRescue` → `finish("Rescued")` (3.4) |
 | `SprintService` | existe | D-20 | Dueño de la energía del sprint y de los atributos `Stamina` y `Sprinting`; atiende `RequestSprint`; usa `MovementService` (modificador de velocidad) y `PlayerStateService` (solo corre quien está `Libre`) |
+| `TrainingService` + `TrainingDummies` | existe | Más emoción | Zona del lobby para probar habilidades: mira en el servidor quién pisa un pedestal (`TrainingPad`) y pide a `SkillService` que se la preste (`setTrial`); la quita al alejarse. `TrainingDummies` arma los muñecos en las marcas `TrainingDummy`. No toca lo comprado ni lo equipado |
 | `BuffService` | existe | Más emoción T4 | Dueño de los power-ups (`Workspace.Buffs`) y de `ShieldUntil` y `ScentTarget`. En la ronda de Infección crea uno cada `BUFF_SPAWN_INTERVAL` en las piezas `BuffSpawn`; en el lobby mantiene uno en cada pedestal `BuffPractice`, solo para quien no tiene bando. Revisa la distancia en el servidor (sin `Touched` ni pedidos del cliente) |
 | `RescueService` | existe | 3.4 | Quién puede rescatar (Humano `Libre`, vivo), a quién (el atrapado más cercano, con la barra sin llenar y sin pared en medio) y el impulso de velocidad `"RescueBoost"` para rescatador y rescatado. El fin del agarre lo hace GrabService |
 | `RoundStatsService` | existe | 3.6 | Contadores de la ronda (rescates, conversiones, orden de conversión) y premios; envía `RoundAwards` |
@@ -143,7 +146,8 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `GrabController` | existe | 3.3 / 3.5 | Barra y forcejeo: Espacio/mando por `ContextActionService`; barra con `ConversionBar` (sin trabajo por cuadro) y botón con `ActionButton` ("¡FORCEJEAR!" en pantallas táctiles) |
 | `RescueController` | existe | 3.4 / 3.5 | Botón ¡RESCATAR! cuando eres Humano `Libre` y hay un atrapado cerca; también E en PC y `ButtonX` en mando. Solo pide (`RequestRescue`) y muestra; botón con `ActionButton` + aro amarillo (único `Highlight` local) |
 | `GrabButtonController` | existe | D-19 | Botón AGARRAR (E en PC) para el zombie Libre; brilla cuando hay un humano al alcance. Solo pide (`RequestGrab`) y muestra |
-| `SprintController` | existe | D-20 | Shift (PC) o botón CORRER (mantener) y barra de energía bajo el personaje; solo pide (`RequestSprint`) y lee `Stamina` y `Sprinting` |
+| `SprintStick` (módulo de apoyo del cliente) | existe | D-20 | Celular: sigue el dedo de la palanca de Roblox, avisa a `SprintController` cuando sube y dibuja el candado para seguir corriendo; no decide nada de juego |
+| `SprintController` | existe | D-20 | Shift (PC) o subir la palanca (celular, `SprintStick`) y barra de energía bajo el personaje; solo pide (`RequestSprint`) y lee `Stamina` y `Sprinting` |
 | `BuffController` | existe | Más emoción T4 | Dibuja la esfera de cada power-up y avisa cuál tomaste (`BuffTaken`) |
 | `BuffFxController` | existe | Más emoción T4 | Dibuja la burbuja (la ven todos) y el contorno del Olfato (solo quien lo tomó) |
 | `MomentController` | existe | Más emoción T2 | Muestra rachas, ¡CONVERTIDO! y ¡POR POCO! al recibir `RoundMoment` |
@@ -197,6 +201,7 @@ Compras con Robux (Fase 5) irán en un único `MonetizationService` con `Process
 | `ScentTarget` | number (UserId marcado por el Olfato) | BuffService | BuffFxController | existe |
 | `HumanSkill` | string (id de habilidad) | SkillService | SkillController | existe (4.8) |
 | `ZombieSkill` | string (id de habilidad) | SkillService | SkillController | existe (4.8) |
+| `TrialSkill` | string o nil (habilidad prestada en el lobby; siempre nil con bando) | SkillService | SkillController, AimController, HeldItemService | existe |
 | `SkillReadyAt` | number (hora del servidor) | SkillService | SkillController (dibuja la recarga con `workspace:GetServerTimeNow()`) | existe (4.8) |
 | `Coins` | number | DataService | CoinsController (HUD de monedas), ShopController | existe (4.4) |
 | `Owned` | string (lo comprado, codificado con `ShopRules`) | DataService | ShopController (dibuja "QUITAR"/"EQUIPAR" y el borde) | existe (4.6) |
