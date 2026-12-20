@@ -39,6 +39,8 @@ local ROAR_COLOR = Color3.fromRGB(230, 50, 50)
 local FX_TIME = 0.25
 local ROAR_FX_TIME = 0.2
 local PUSHER_ARC_TIME = 0.2
+-- Por debajo de este largo horizontal una dirección se considera vertical (sin rumbo).
+local AIM_FACING_EPSILON = 0.01
 
 local equipped: { [Player]: Loadout } = {}
 -- Hora (workspace:GetServerTimeNow) a partir de la cual se puede volver a usar.
@@ -189,7 +191,19 @@ end
 local function useWater(player: Player, parts: CharacterQuery.AliveParts, aim: Vector3?)
 	local origin = parts.root.Position
 	local look = parts.root.CFrame.LookVector
-	local dir = aim or SkillRules.flatDirection(Vector3.zero, look, look)
+	local flatLook = SkillRules.flatDirection(Vector3.zero, look, look)
+	local dir = flatLook
+	if aim then
+		-- Nadie dispara a su espalda: si la mira horizontal forma más de 90° con hacia
+		-- donde mira el personaje, se ignora (si alguna es casi vertical, no se revisa).
+		local flatAim = Vector3.new(aim.X, 0, aim.Z)
+		local flatFacing = Vector3.new(look.X, 0, look.Z)
+		local checkable = flatAim.Magnitude > AIM_FACING_EPSILON
+			and flatFacing.Magnitude > AIM_FACING_EPSILON
+		if not checkable or flatAim.Unit:Dot(flatFacing.Unit) >= Config.WATER_AIM_MIN_FACING then
+			dir = aim
+		end
+	end
 
 	local zombies, candidates = zombieTargets(player)
 	local ids = AimRules.pickAimTargets(origin, dir, candidates, {

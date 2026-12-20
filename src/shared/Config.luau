@@ -199,6 +199,7 @@ return table.freeze({
 	WATER_AIM_RADIUS = 1.5, -- radio que siempre acierta junto a la mira (studs)
 	WATER_AIM_VERTICAL_SLACK = 4, -- margen vertical de la mira (studs)
 	WATER_AIM_MIN_Y = -0.8, -- componente Y mínima de la dirección de la mira
+	WATER_AIM_MIN_FACING = 0, -- coseno mínimo entre la mira y hacia donde mira el personaje (0 = hasta 90°; evita disparar a la espalda)
 	AIM_UNIT_TOLERANCE = 0.1, -- tolerancia del largo de la dirección enviada
 	AIM_SHOULDER_OFFSET = Vector3.new(1.75, 0.5, 0), -- cámara sobre el hombro (studs)
 	AIM_RAY_LENGTH = 300, -- largo del rayo de la cruz (studs)
