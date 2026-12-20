@@ -190,7 +190,7 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 | Pistola de agua (humano) | Gratis | De lejos: empuja poco y frena al primer zombie que tengas delante |
 | Bate inflable (humano) | Monedas | De cerca (arco de golpe y ¡BONK!): empuja fuerte a todos los zombies que tengas delante |
 | Salto (zombie) | Gratis | Impulso hacia adelante |
-| Rugido (zombie) | Monedas | Tras un aviso corto, frena a los humanos cercanos |
+| Rugido (zombie) | Monedas | Tras un aviso corto, deja sin energía a los humanos cercanos (D-21) |
 
 | Nombre en Config | Valor | Rango |
 |---|---|---|
@@ -207,9 +207,11 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 | `PUSH_PROTECTION_TIME` (el zombie no puede ser empujado otra vez) | 3 s | 2–5 |
 | `LEAP_DISTANCE` / `LEAP_TIME` | 20 studs / 0.5 s | 14–24 / 0.4–0.7 |
 | `LEAP_COOLDOWN` | 10 s | 8–15 |
-| `ROAR_WINDUP` / `ROAR_RADIUS` | 0.5 s / 20 studs | 0.3–1 / 14–24 |
-| `ROAR_SLOW_MULTIPLIER` / `ROAR_SLOW_TIME` | 0.7× / 2 s | 0.6–0.8 / 1–2.5 |
-| `ROAR_COOLDOWN` | 20 s | 15–30 |
+| `ROAR_WINDUP` / `ROAR_RADIUS` | 0.4 s / 30 studs (antes 0.5 / 20) | 0.3–1 / 24–36 |
+| `ROAR_WINDUP_WALK` (velocidad del zombie en el aviso) | 0.5× | 0.3–0.8 |
+| `ROAR_EXHAUST_TIME` (sin energía ni recarga) | 3 s | 2–4 |
+| `ROAR_SLOW_MULTIPLIER` / `ROAR_SLOW_TIME` | 0.85× / 3 s (antes 0.7 / 2) | 0.7–0.9 / 2–4 |
+| `ROAR_COOLDOWN` | 18 s (antes 20) | 15–30 |
 
 **Reglas para no romper el agarre:**
 - Solo durante la ronda (no en la ventaja).
@@ -222,7 +224,7 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 
 **Notas de la subfase 4.8 (prototipo):**
 - `PUSH_TIME` = 0.25 s de duración del empuje *(propuesta)*.
-- El zombie queda quieto durante el aviso del rugido *(propuesta 4.8)*.
+- Durante el aviso del rugido el zombie camina a la mitad y no salta (D-21; antes quedaba quieto).
 - La recarga se reinicia al cambiar de bando.
 - Desde la 4.6 la habilidad se elige en la tienda (el botón "cambiar" se quitó).
 

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local Config = require(ReplicatedStorage.Shared.Config)
 local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
 local BuffService = require(script.Parent.BuffService)
 local DataService = require(script.Parent.DataService)
@@ -21,6 +22,7 @@ local RoundService = require(script.Parent.RoundService)
 local RoundStatsService = require(script.Parent.RoundStatsService)
 local ShopService = require(script.Parent.ShopService)
 local SkillService = require(script.Parent.SkillService)
+local SprintService = require(script.Parent.SprintService)
 
 local FUNCTION_NAME = "DevCommands"
 local MAX_ID_LENGTH = 50
@@ -55,6 +57,7 @@ local HELP = table.concat({
 	"group <jugador> on|off|auto  (fuerza el bono de grupo para probar)",
 	"buffnow [tipo]  (crea ya un power-up en la ronda: Energy, Shield, Recharge o Scent)",
 	"buff <tipo> <jugador>  (aplica el efecto; debe ser de su bando)",
+	"exhaust <jugador> [segundos]  (lo deja sin energía, como el rugido)",
 	`El id "{RESERVED_ID}" es de PlayerStateService: no se puede usar en mod, freeze ni unmod.`,
 }, "\n")
 
@@ -256,6 +259,13 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 			return HELP
 		end
 		MovementService.remove(player, id)
+		return "ok"
+	elseif command == "exhaust" then
+		local seconds = if b ~= nil then toNumber(b) else Config.ROAR_EXHAUST_TIME
+		if not seconds then
+			return HELP
+		end
+		SprintService.exhaust(player, math.clamp(seconds, 0, 30))
 		return "ok"
 	elseif command == "speed" then
 		return `State={tostring(PlayerStateService.get(player))} walk={MovementService.getWalkSpeed(

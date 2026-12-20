@@ -1533,6 +1533,21 @@ function SelfTests.run(): (number, number)
 		"sprint vacío no vuelve a correr",
 		SprintRules.press(emptied, true, sprintTuning).sprinting == false
 	)
+	-- Rugido: deja sin energía, sin correr y sin recargar durante la espera.
+	local exhausted = SprintRules.exhaust(3)
+	check(
+		"sprint exhaust vacía y espera",
+		exhausted.stamina == 0 and exhausted.sprinting == false and exhausted.waitLeft == 3
+	)
+	check(
+		"sprint exhaust no deja correr",
+		SprintRules.press(exhausted, true, sprintTuning).sprinting == false
+	)
+	check(
+		"sprint exhaust no recarga en la espera",
+		SprintRules.step(exhausted, 2.9, sprintTuning).stamina == 0
+	)
+	check("sprint exhaust espera negativa = 0", SprintRules.exhaust(-1).waitLeft == 0)
 	local released = SprintRules.press(emptied, false, sprintTuning)
 	check("sprint soltar desbloquea", released.locked == false)
 	check("sprint soltar conserva la espera", sprintNear(released.waitLeft, 1))

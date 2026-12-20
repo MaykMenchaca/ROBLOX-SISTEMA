@@ -41,6 +41,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Más emoción: avisos de racha (¡x2 RESCATES!, ¡x3 CONVERSIONES!), ¡CONVERTIDO! con confeti para el zombie, ¡POR POCO! al rescatar en el último momento, cuenta regresiva de los últimos 10 segundos y efecto de velocidad al correr.
 - Animaciones del cuerpo hechas a mano: apuntar y disparar la pistola de agua, batazo, forcejeo del humano atrapado, y agarre, salto y rugido del zombie.
 - Botones AGARRAR y ¡RESCATAR! rediseñados: redondos, oscuros con neón, con mano de zombie y flotador. AGARRAR lanza ondas y marca en verde al humano que vas a agarrar, destella al tocarlo, se sacude si fallas y muestra la espera.
+- Rugido nuevo: alcanza más lejos (30), el zombie ya no se queda quieto al rugir, y los humanos alcanzados se quedan sin energía para correr 3 segundos (ven "¡SIN ENERGÍA!").
 - Tablero de premios del final de la ronda rediseñado: oscuro con neón, cara de cada ganador, puntaje en píldora, etiqueta "¡TÚ!" y tarjetas que entran una tras otra.
 - Power-ups en el patio (solo en Infección): esferas que aparecen cada 15 s, máximo 3 a la vez, y se toman al acercarse. Rayo (todos) llena la energía; Burbuja (humanos) protege 3 s del agarre; Recarga (humanos) deja lista la habilidad; Olfato (zombies) marca 3 s al humano más cercano a través de las paredes.
 - "Prueba los poderes" en el lobby: cuatro pedestales para probar los power-ups mientras esperas.

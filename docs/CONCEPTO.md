@@ -73,7 +73,7 @@ Correr con energía es un control de todos (D-20), no una habilidad.
 | Zombies | Efecto |
 |---|---|
 | **Salto** | Se lanza hacia adelante para alcanzar a alguien |
-| **Rugido** | Frena a los humanos cercanos durante 2 s |
+| **Rugido** | Deja sin energía para correr a los humanos cercanos durante 3 s |
 | **Olfato** | Ve al humano más cercano a través de las paredes durante 3 s |
 | **Trepar** | Sube muros bajos por un momento |
 
