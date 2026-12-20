@@ -38,6 +38,8 @@ local SprintRules = require(ReplicatedStorage.Shared.SprintRules)
 
 local AimRules = require(ReplicatedStorage.Shared.AimRules)
 
+local MomentRules = require(ReplicatedStorage.Shared.MomentRules)
+
 local SkinLooks = require(script.Parent.Parent.SkinLooks)
 
 local SelfTests = {}
@@ -305,7 +307,21 @@ function SelfTests.run(): (number, number)
 	check("isStruggle sin actual", not GrabFxRules.isStruggle(3, nil))
 	check("isStruggle margen", not GrabFxRules.isStruggle(3, 3 + 1e-7))
 	-- Sonidos: las 4 entradas existen y tienen forma válida
-	for _, name in { "Grab", "Struggle", "Convert", "Rescue", "Whistle", "Hit", "Bonk" } do
+	for _, name in
+		{
+			"Grab",
+			"Struggle",
+			"Convert",
+			"Rescue",
+			"Whistle",
+			"Hit",
+			"Bonk",
+			"Streak",
+			"Tick",
+			"NearMiss",
+			"SprintStart",
+		}
+	do
 		local info = (Sounds :: any)[name]
 		check(
 			`Sounds {name}`,
@@ -1584,6 +1600,56 @@ function SelfTests.run(): (number, number)
 		aimIds(aimPick(Vector3.new(0, 1, 0), { aimC(1, 0, 0, -5) }), {})
 	)
 	check("aim pick encima", aimIds(aimPick(aimLook, { aimC(1, 0, 0, 0) }), { 1 }))
+
+	-- Momentos (más emoción)
+	local momentPal = { Color3.new(1, 0, 0), Color3.new(0, 1, 0), Color3.new(0, 0, 1) }
+	local function momentKind(kind: unknown, count: unknown): (string?, number)
+		return MomentRules.readMoment(kind, count, 999)
+	end
+	local mk, mc = momentKind("Rescue", 2)
+	check("moment read Rescue", mk == "Rescue" and mc == 2)
+	mk, mc = momentKind("NearMiss", 0)
+	check("moment read NearMiss", mk == "NearMiss" and mc == 0)
+	check("moment read tipo inválido", (momentKind("Nope", 2)) == nil)
+	check("moment read NaN", (momentKind("Rescue", 0 / 0)) == nil)
+	check("moment read decimal", (momentKind("Rescue", 2.5)) == nil)
+	check("moment read negativo", (momentKind("Rescue", -1)) == nil)
+	check("moment read sobre el tope", (momentKind("Rescue", 1000)) == nil)
+	check("moment read kind número", (momentKind(5, 2)) == nil)
+	check("moment read count texto", (momentKind("Rescue", "2")) == nil)
+	check("moment read nil", (momentKind(nil, nil)) == nil)
+	check("moment texto rescate 1", MomentRules.streakText("Rescue", 1) == nil)
+	check("moment texto rescate 2", MomentRules.streakText("Rescue", 2) == "¡x2 RESCATES!")
+	check(
+		"moment texto conversión 3",
+		MomentRules.streakText("Converted", 3) == "¡x3 CONVERSIONES!"
+	)
+	check("moment texto conversión 1", MomentRules.streakText("Converted", 1) == nil)
+	check("moment texto por poco", MomentRules.streakText("NearMiss", 5) == nil)
+	check("moment color 1", MomentRules.streakColor(1, momentPal) == momentPal[1])
+	check("moment color 2", MomentRules.streakColor(2, momentPal) == momentPal[1])
+	check("moment color 3", MomentRules.streakColor(3, momentPal) == momentPal[2])
+	check("moment color 4", MomentRules.streakColor(4, momentPal) == momentPal[3])
+	check("moment color 9", MomentRules.streakColor(9, momentPal) == momentPal[3])
+	check("moment nearMiss justo", MomentRules.isNearMiss(0.8, 0.8))
+	check("moment nearMiss bajo", not MomentRules.isNearMiss(0.79, 0.8))
+	check("moment nearMiss lleno", MomentRules.isNearMiss(1, 0.8))
+	check("moment nearMiss NaN", not MomentRules.isNearMiss(0 / 0, 0.8))
+	check("moment cuenta 10", MomentRules.countdownNumber("Round", "Infection", "", 10, 10) == 10)
+	check("moment cuenta 11", MomentRules.countdownNumber("Round", "Infection", "", 11, 10) == nil)
+	check("moment cuenta 0", MomentRules.countdownNumber("Round", "Infection", "", 0, 10) == nil)
+	check(
+		"moment cuenta HeadStart",
+		MomentRules.countdownNumber("HeadStart", "Infection", "", 5, 10) == nil
+	)
+	check(
+		"moment cuenta cruce",
+		MomentRules.countdownNumber("Round", "Stampede", "ZonaA", 3, 10) == 3
+	)
+	check(
+		"moment cuenta descanso",
+		MomentRules.countdownNumber("Round", "Stampede", "", 3, 10) == nil
+	)
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)

@@ -174,6 +174,14 @@ return table.freeze({
 	STAMINA_STEP = 0.05, -- redondeo del atributo de energía (fracción)
 	SPRINT_MAX_PER_SECOND = 10, -- tope de mensajes de sprint por jugador (mensajes/segundo)
 
+	-- Momentos (más emoción; propuesta hasta el playtest)
+	NEAR_MISS_PROGRESS = 0.8, -- fracción de la barra a partir de la cual un rescate cuenta "por poco" (fracción)
+	FINAL_COUNTDOWN_FROM = 10, -- desde qué segundo se cuenta al final de la ronda (segundos)
+	MOMENT_TEXT_TIME = 1.2, -- duración del texto grande de un momento (segundos)
+	MOMENT_MAX_COUNT = 999, -- tope del conteo aceptado en un momento (cantidad)
+	SPRINT_FOV_BOOST = 8, -- campo de visión extra al correr (grados)
+	SPRINT_FOV_TIME = 0.2, -- duración del cambio de campo de visión (segundos)
+
 	-- Rescate (3.4)
 	RESCUE_DISTANCE = 6, -- distancia a la que el cliente muestra el botón de rescatar (studs, GDD 7)
 	RESCUE_DISTANCE_MARGIN = 2, -- tolerancia extra del servidor por latencia (studs)
