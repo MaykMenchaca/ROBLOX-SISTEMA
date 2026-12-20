@@ -44,6 +44,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - "Prueba los poderes" en el lobby: cuatro pedestales para probar los power-ups mientras esperas.
 - "Prueba las habilidades" en el lobby: al pisar un pedestal usas gratis la pistola de agua, el bate, el salto o el rugido contra tres muñecos, para decidir cuál comprar. Al alejarte se quita.
 - Golpe del bate con efectos nuevos: estela de neón, destello, onda, chispas, humo, luz y un ¡BONK! grande que salta en la pantalla. Lo ven todos los que estén cerca (antes solo quien golpeaba) y la cámara tiembla un poco a quien da el golpe.
+- El bate ya suena: aire al moverlo y un golpe pesado al pegar. Además alcanza un poco más lejos (11 studs, antes 8), para poder pegarle al zombie antes de que te agarre.
 - Seguir corriendo solo (celular): al subir la palanca hasta el candado y soltar, el personaje corre hacia donde mira la cámara; se quita al tocar la palanca.
 
 ### Cambiado

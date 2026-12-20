@@ -176,7 +176,7 @@ return table.freeze({
 	AIM_SHOULDER_OFFSET = Vector3.new(1.75, 0.5, 0), -- cámara sobre el hombro (studs)
 	AIM_RAY_LENGTH = 300, -- largo del rayo de la cruz (studs)
 	WATER_COOLDOWN = WATER_COOLDOWN, -- recarga del agua (segundos)
-	PUSHER_RANGE = 8, -- alcance del empujador (studs)
+	PUSHER_RANGE = 11, -- alcance del bate (studs; el zombie agarra a 6, así da tiempo de reaccionar)
 	PUSHER_PUSH = 18, -- distancia que empuja el empujador (studs)
 	PUSHER_CONE = 120, -- apertura del cono del empujador (grados)
 	PUSHER_COOLDOWN = PUSHER_COOLDOWN, -- recarga del empujador (segundos)

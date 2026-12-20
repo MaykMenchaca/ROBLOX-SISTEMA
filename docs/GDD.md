@@ -200,7 +200,7 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 | `WATER_AIM_VERTICAL_SLACK` *(propuesta)* | 4 studs | 2–6 |
 | `WATER_AIM_MIN_FACING` | 0 (el servidor ignora la mira si apunta a más de 90° de hacia donde mira el personaje) | -0.2–0.5 |
 | `WATER_COOLDOWN` | 4 s (antes 8) | 3–8 |
-| `PUSHER_RANGE` / `PUSHER_PUSH` | 8 / 18 studs | 6–10 / 12–24 |
+| `PUSHER_RANGE` / `PUSHER_PUSH` | 11 / 18 studs | 9–13 / 12–24 |
 | `PUSHER_CONE` | 120° | 90–150 |
 | `PUSHER_COOLDOWN` | 12 s | 10–16 |
 | `PUSH_SLOW_MULTIPLIER` / `PUSH_SLOW_TIME` (las dos de arriba) | 0.5× / 1 s | 0.4–0.7 / 0.5–1.5 |

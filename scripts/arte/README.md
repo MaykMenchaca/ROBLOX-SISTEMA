@@ -6,6 +6,7 @@ Con esto se vuelven a crear los efectos del golpe del bate. Nada se descarga: to
 |---|---|
 | `vfx_dibujar.py` | Blender dibuja 16 cuadros de un efecto: `flash` (destello), `ring` (onda) o `puff` (humo) |
 | `vfx_hojas.py` | Junta los cuadros en una hoja de 4x4 (1024 px) lista para subir a Roblox |
+| `sonidos/` | Los sonidos del bate que ya están subidos a Roblox (golpe pesado y aire) |
 | `sonido_bate.json` | Receta de los sonidos del bate para la skill `sound-effects` |
 
 ```bash
