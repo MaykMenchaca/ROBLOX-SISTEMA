@@ -1733,9 +1733,17 @@ function SelfTests.run(): (number, number)
 		MomentRules.countdownNumber("Round", "Stampede", "", 3, 10) == nil
 	)
 
-	-- Animaciones (más emoción): las 6 entradas existen y tienen forma válida.
+	-- Animaciones (más emoción): las 7 entradas existen y tienen forma válida.
 	for _, name in
-		{ "WaterAim", "WaterShoot", "BatSwing", "ZombieGrab", "ZombieLeap", "ZombieRoar" }
+		{
+			"WaterAim",
+			"WaterShoot",
+			"BatSwing",
+			"ZombieGrab",
+			"ZombieLeap",
+			"ZombieRoar",
+			"HumanStruggle",
+		}
 	do
 		local info = (Animations :: any)[name]
 		check(

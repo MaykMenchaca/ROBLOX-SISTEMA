@@ -14,6 +14,7 @@ local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
+local AnimationPlayer = require(script.Parent.Parent.AnimationPlayer)
 local ConversionBar = require(script.Parent.Parent.ConversionBar)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
@@ -56,6 +57,12 @@ end
 local function activate()
 	local trove = Trove.new()
 	activeTrove = trove
+
+	-- El cuerpo forcejea mientras dura el agarre; al soltarte se detiene (en el Trove).
+	AnimationPlayer.play("HumanStruggle", true)
+	trove:Add(function()
+		AnimationPlayer.stop("HumanStruggle")
+	end)
 
 	-- Botón táctil y teclas (Espacio y A del mando) piden forcejear mientras estás atrapado.
 	-- Mientras tanto Espacio no hace saltar (la tecla se "consume").

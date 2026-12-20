@@ -39,7 +39,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 - Mira con cruz para la pistola de agua: cámara al hombro, el agua va a donde apuntas y una X te avisa si le diste. La pistola y el bate se ven en la mano.
 - Más emoción: avisos de racha (¡x2 RESCATES!, ¡x3 CONVERSIONES!), ¡CONVERTIDO! con confeti para el zombie, ¡POR POCO! al rescatar en el último momento, cuenta regresiva de los últimos 10 segundos y efecto de velocidad al correr.
-- Animaciones del cuerpo hechas a mano: apuntar y disparar la pistola de agua, batazo, y agarre, salto y rugido del zombie.
+- Animaciones del cuerpo hechas a mano: apuntar y disparar la pistola de agua, batazo, forcejeo del humano atrapado, y agarre, salto y rugido del zombie.
 - Power-ups en el patio (solo en Infección): esferas que aparecen cada 15 s, máximo 3 a la vez, y se toman al acercarse. Rayo (todos) llena la energía; Burbuja (humanos) protege 3 s del agarre; Recarga (humanos) deja lista la habilidad; Olfato (zombies) marca 3 s al humano más cercano a través de las paredes.
 - "Prueba los poderes" en el lobby: cuatro pedestales para probar los power-ups mientras esperas.
 - "Prueba las habilidades" en el lobby: al pisar un pedestal usas gratis la pistola de agua, el bate, el salto o el rugido contra tres muñecos, para decidir cuál comprar. Al alejarte se quita.

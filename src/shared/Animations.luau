@@ -11,6 +11,7 @@ export type AnimationName =
 	| "ZombieGrab"
 	| "ZombieLeap"
 	| "ZombieRoar"
+	| "HumanStruggle"
 export type AnimationInfo = {
 	id: string,
 	priority: Enum.AnimationPriority, -- gana la más alta: Action2 tapa a Action (disparar sobre apuntar)
@@ -35,6 +36,8 @@ local Animations: { [AnimationName]: AnimationInfo } = {
 	ZombieGrab = animation("rbxassetid://119948747889307", HOLD, 0.12),
 	ZombieLeap = animation("rbxassetid://139899111764753", HIT, 0.04),
 	ZombieRoar = animation("rbxassetid://127425625905147", HIT, 0.1),
+	-- Se mantiene, pero con prioridad alta: tapa un batazo o disparo que quedó a medias.
+	HumanStruggle = animation("rbxassetid://108808335052690", HIT, 0.12),
 }
 
 return table.freeze(Animations)
