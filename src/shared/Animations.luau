@@ -1,8 +1,8 @@
 --!strict
--- Animaciones de las habilidades y del agarre (más emoción).
--- id vacío = no se reproduce y no falla. Roblox solo deja usar animaciones del mismo
--- dueño del juego: hay que subirlas desde la cuenta que lo publica y pegar aquí su id.
--- `id` va con la forma "rbxassetid://123".
+-- Animaciones del cuerpo para las habilidades y el agarre. Son propias: se dibujan con
+-- scripts/arte/animaciones_cuerpo.luau y se suben desde la cuenta dueña del juego
+-- (Roblox solo deja usar animaciones del mismo dueño).
+-- id vacío = no se reproduce y no falla. `id` va con la forma "rbxassetid://123".
 
 export type AnimationName =
 	"WaterAim"
@@ -11,16 +11,30 @@ export type AnimationName =
 	| "ZombieGrab"
 	| "ZombieLeap"
 	| "ZombieRoar"
-export type AnimationInfo = { id: string }
+export type AnimationInfo = {
+	id: string,
+	priority: Enum.AnimationPriority, -- gana la más alta: Action2 tapa a Action (disparar sobre apuntar)
+	fadeIn: number, -- segundos para entrar en la pose (corto = golpe seco)
+}
+
+local HOLD = Enum.AnimationPriority.Action -- poses que se mantienen
+local HIT = Enum.AnimationPriority.Action2 -- acciones de un solo golpe
+
+local function animation(
+	id: string,
+	priority: Enum.AnimationPriority,
+	fadeIn: number
+): AnimationInfo
+	return table.freeze({ id = id, priority = priority, fadeIn = fadeIn })
+end
 
 local Animations: { [AnimationName]: AnimationInfo } = {
-	-- Vacíos hasta subir las animaciones propias.
-	WaterAim = table.freeze({ id = "" }),
-	WaterShoot = table.freeze({ id = "" }),
-	BatSwing = table.freeze({ id = "" }),
-	ZombieGrab = table.freeze({ id = "" }),
-	ZombieLeap = table.freeze({ id = "" }),
-	ZombieRoar = table.freeze({ id = "" }),
+	WaterAim = animation("rbxassetid://107161238979037", HOLD, 0.15),
+	WaterShoot = animation("rbxassetid://127705387354195", HIT, 0.03),
+	BatSwing = animation("rbxassetid://71608762565433", HIT, 0.04),
+	ZombieGrab = animation("rbxassetid://119948747889307", HOLD, 0.12),
+	ZombieLeap = animation("rbxassetid://139899111764753", HIT, 0.04),
+	ZombieRoar = animation("rbxassetid://127425625905147", HIT, 0.1),
 }
 
 return table.freeze(Animations)

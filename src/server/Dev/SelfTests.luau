@@ -1742,9 +1742,16 @@ function SelfTests.run(): (number, number)
 			`Animations {name}`,
 			typeof(info) == "table"
 				and typeof(info.id) == "string"
-				and (info.id == "" or string.sub(info.id, 1, 13) == "rbxassetid://")
+				and (info.id == "" or string.match(info.id, "^rbxassetid://%d+$") ~= nil)
+				and typeof(info.priority) == "EnumItem"
+				and typeof(info.fadeIn) == "number"
 		)
 	end
+	check(
+		"Animations disparar tapa a apuntar",
+		Animations.WaterShoot.priority == Enum.AnimationPriority.Action2
+			and Animations.WaterAim.priority == Enum.AnimationPriority.Action
+	)
 
 	-- Power-ups (más emoción)
 	do

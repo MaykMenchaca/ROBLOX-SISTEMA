@@ -32,7 +32,7 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── StickRules.luau        lógica pura de correr con la palanca (caminar, correr, candado)
 │   ├── BuffRules.luau         lógica pura de los power-ups
 │   ├── MomentRules.luau       lógica pura de rachas y avisos
-│   ├── Animations.luau        ids de las animaciones (vacío = no se reproduce)
+│   ├── Animations.luau        ids, prioridad y entrada de las animaciones del cuerpo (vacío = no se reproduce)
 │   ├── DataRules.luau         lógica pura de los datos del jugador (4.4)
 │   ├── RewardRules.luau       lógica pura de las monedas por hito (4.5)
 │   └── HudText.luau       lógica pura del texto del HUD
