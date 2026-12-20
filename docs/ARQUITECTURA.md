@@ -53,7 +53,7 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── GrabEffects.luau   dibujos y sonidos de los efectos
 │   ├── HitFx.luau         efectos de un golpe: estela, destello, onda, chispas, humo, luz, texto y sonido
 │   ├── SkillFx.luau       efectos del chorro de agua, el salto y el rugido
-│   ├── FxKit.luau         piezas que comparten HitFx y SkillFx (emisores, líneas de luz, piso)
+│   ├── FxKit.luau         piezas que comparten HitFx y SkillFx (emisores, líneas de luz, sonidos, piso)
 │   ├── CameraRig.luau     dueño de `Humanoid.CameraOffset` (temblor y hombro) y de `Camera.FieldOfView`
 │   ├── AwardsPanel.luau   dibujo del panel de premios
 │   │                      (módulos de apoyo del cliente: el arranque no los carga)
@@ -162,7 +162,7 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `SkillFeedbackController` | existe | 1b | Recibe `SkillFeedback` del servidor (`Hit`, `Swing`, `Bonk`, `Water`, `Leap`, `RoarWarn`, `Roar`) y llama al efecto: la X de la cruz, `HitFx` (bate) o `SkillFx` (agua, salto y rugido) |
 | `HitFx` (módulo de apoyo del cliente) | existe | 4.8 | Efectos de golpe reutilizables (3 a la vez; sin partículas nuevas por golpe). Texturas animadas 4x4 hechas en Blender (`scripts/arte/`), en gris para teñirlas por habilidad; no dibuja más lejos de `HIT_FX_MAX_DISTANCE` |
 | `SkillFx` (módulo de apoyo del cliente) | existe | 4.8 | Efectos del agua, el salto y el rugido, con piezas que se reutilizan. El aviso del rugido dibuja en el piso el radio real (`ROAR_RADIUS`) y dura lo mismo que `ROAR_WINDUP` |
-| `FxKit` (módulo de apoyo del cliente) | existe | 4.8 | Emisores, líneas de luz, búsqueda del piso y animaciones cortas que usan `HitFx` y `SkillFx` |
+| `FxKit` (módulo de apoyo del cliente) | existe | 4.8 | Emisores, líneas de luz, sonidos en un punto del mapa, búsqueda del piso y animaciones cortas que usan `HitFx` y `SkillFx` |
 | `HeldItemService` + `ToolModels` | existe | 1b | Servidor: pone la pistola o el bate en la mano del personaje (modelos de `ToolModels`); lo llama `SkillService`; se limpia con Trove al morir o salir |
 | `AimRules` (en `src/shared`) | existe | 1b | Lógica pura de la mira: valida dirección (largo unitario, `WATER_AIM_MIN_Y`, `WATER_AIM_MIN_FACING`) y el acierto por cono (`WATER_AIM_CONE`, `WATER_AIM_RADIUS`, `WATER_AIM_VERTICAL_SLACK`) |
 | `CameraRig` | existe | 1b | Cliente: único dueño de `Humanoid.CameraOffset` (temblor y hombro) y de `Camera.FieldOfView` |

@@ -72,37 +72,12 @@ local SWING_INFO = TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirecti
 local SWING_LIFE = 0.28
 local SWING_HEIGHT = Vector3.new(0, 0.6, 0)
 
-local PITCH_MIN, PITCH_MAX = 0.94, 1.08 -- cada golpe suena un poco distinto
-
 local rng = Random.new()
 local hits: { HitRig } = {}
 local swings: { SwingRig } = {}
 local nextHit, nextSwing = 1, 1
 
 local HitFx = {}
-
-local function newSound(name: Sounds.SoundName, parent: Instance): Sound?
-	local info = Sounds[name]
-	if info.id == "" then
-		return nil
-	end
-	local sound = Instance.new("Sound")
-	sound.Name = name
-	sound.SoundId = info.id
-	sound.Volume = info.volume
-	sound.RollOffMode = Enum.RollOffMode.InverseTapered
-	sound.RollOffMaxDistance = Config.FX_SOUND_MAX_DISTANCE
-	sound.Parent = parent
-	return sound
-end
-
-local function play(sound: Sound?)
-	if sound then
-		sound.PlaybackSpeed = rng:NextNumber(PITCH_MIN, PITCH_MAX)
-		sound.TimePosition = 0
-		sound:Play()
-	end
-end
 
 local function newHitRig(): HitRig
 	local anchor = Instance.new("Attachment")
@@ -221,7 +196,13 @@ local function newSwingRig(): SwingRig
 		NumberSequenceKeypoint.new(1, 0),
 	})
 	part.Parent = Workspace.Terrain
-	return { part = part, glow = glow, core = core, sound = newSound("BatSwing", part), uses = 0 }
+	return {
+		part = part,
+		glow = glow,
+		core = core,
+		sound = FxKit.newSound("BatSwing", part),
+		uses = 0,
+	}
 end
 
 -- Carga los dibujos y sonidos antes del primer golpe, para que no salga vacío.
@@ -234,8 +215,8 @@ function HitFx.preload()
 	end
 	task.spawn(function()
 		local assets: { Instance } = { hits[1].anchor }
-		for _, name in { "Bonk", "BatSwing" } :: { Sounds.SoundName } do
-			local sound = newSound(name, hits[1].anchor)
+		for _, name in { "Bonk", "BatSwing", "WaterSplash", "Roar" } :: { Sounds.SoundName } do
+			local sound = FxKit.newSound(name, hits[1].anchor)
 			if sound then
 				hits[1].sounds[name] = sound
 				table.insert(assets, sound)
@@ -268,7 +249,7 @@ function HitFx.swing(origin: Vector3, look: Vector3, color: Color3)
 	end
 	TweenService:Create(rig.part, SWING_INFO, { CFrame = facing * CFrame.Angles(0, SWING_TURN, 0) })
 		:Play()
-	play(rig.sound)
+	FxKit.play(rig.sound)
 
 	task.delay(SWING_LIFE, function()
 		if rig.uses == use then
@@ -350,10 +331,10 @@ function HitFx.hit(position: Vector3, style: HitStyle)
 
 	local soundName = style.sound
 	if soundName then
-		local sound = rig.sounds[soundName] or newSound(soundName, rig.anchor)
+		local sound = rig.sounds[soundName] or FxKit.newSound(soundName, rig.anchor)
 		if sound then
 			rig.sounds[soundName] = sound
-			play(sound)
+			FxKit.play(sound)
 		end
 	end
 

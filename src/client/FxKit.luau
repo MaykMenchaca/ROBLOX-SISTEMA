@@ -1,17 +1,27 @@
 --!strict
 -- FxKit: piezas que comparten los efectos de las habilidades (HitFx y SkillFx).
--- Módulo de apoyo del cliente: solo arma emisores, líneas de luz y animaciones cortas.
+-- Módulo de apoyo del cliente: solo arma emisores, líneas de luz, sonidos y animaciones cortas.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Sounds = require(Shared:WaitForChild("Sounds"))
+
+type Voices = { sounds: { Sound }, next: number }
 
 local GROUND_RAY = Vector3.new(0, -14, 0) -- hasta dónde se busca el piso (studs)
 local FEET_OFFSET = Vector3.new(0, -2.8, 0) -- de la raíz del personaje a sus pies (sin piso cerca)
 local GROUND_LIFT = Vector3.new(0, 0.25, 0) -- para que el efecto no se hunda en el piso
+local PITCH_MIN, PITCH_MAX = 0.94, 1.08 -- cada vez suena un poco distinto
+local VOICES = 2 -- veces que un mismo sonido suelto puede sonar a la vez
+
+local rng = Random.new()
+local voicesByName: { [string]: Voices } = {}
 
 local FxKit = {}
 
@@ -120,6 +130,79 @@ function FxKit.ground(position: Vector3): Vector3
 	params.FilterDescendantsInstances = ignore
 	local hit = Workspace:Raycast(position, GROUND_RAY, params)
 	return (if hit then hit.Position else position + FEET_OFFSET) + GROUND_LIFT
+end
+
+-- Sonido 3D (se oye más bajo cuanto más lejos). Con `id` vacío devuelve nil.
+function FxKit.newSound(name: Sounds.SoundName, parent: Instance): Sound?
+	local info = Sounds[name]
+	if info.id == "" then
+		return nil
+	end
+	local sound = Instance.new("Sound")
+	sound.Name = name
+	sound.SoundId = info.id
+	sound.Volume = info.volume
+	sound.RollOffMode = Enum.RollOffMode.InverseTapered
+	sound.RollOffMaxDistance = Config.FX_SOUND_MAX_DISTANCE
+	sound.Parent = parent
+	return sound
+end
+
+function FxKit.play(sound: Sound?)
+	if sound then
+		sound.PlaybackSpeed = rng:NextNumber(PITCH_MIN, PITCH_MAX)
+		sound.TimePosition = 0
+		sound:Play()
+	end
+end
+
+-- Sonidos de un nombre, cada uno en su propio punto. Se arman una vez y se reutilizan.
+local function voicesFor(name: Sounds.SoundName): Voices
+	local voices = voicesByName[name]
+	if not voices then
+		voices = { sounds = {}, next = 1 }
+		voicesByName[name] = voices
+		for _ = 1, VOICES do
+			local point = Instance.new("Attachment")
+			point.Name = `Sound{name}`
+			local sound = FxKit.newSound(name, point)
+			if not sound then
+				point:Destroy()
+				break
+			end
+			point.Parent = Workspace.Terrain
+			table.insert(voices.sounds, sound)
+		end
+	end
+	return voices
+end
+
+-- Suena en un punto del mundo.
+function FxKit.soundAt(name: Sounds.SoundName, position: Vector3)
+	local voices = voicesFor(name)
+	local sound = voices.sounds[voices.next]
+	if not sound then
+		return -- sin id todavía
+	end
+	voices.next = voices.next % #voices.sounds + 1
+	local point = sound.Parent
+	if point and point:IsA("Attachment") then
+		point.WorldPosition = position
+	end
+	FxKit.play(sound)
+end
+
+-- Descarga los sonidos antes del primer uso, para que no lleguen tarde. No espera.
+function FxKit.preloadSounds(names: { Sounds.SoundName })
+	local assets: { Instance } = {}
+	for _, name in names do
+		for _, sound in voicesFor(name).sounds do
+			table.insert(assets, sound)
+		end
+	end
+	task.spawn(function()
+		ContentProvider:PreloadAsync(assets)
+	end)
 end
 
 -- Llama a `step` en cada cuadro con un avance de 0 a 1 y se apaga sola al llegar a 1.
