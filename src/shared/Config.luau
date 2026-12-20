@@ -5,6 +5,7 @@
 
 local SkillRules = require(script.Parent.SkillRules)
 local ShopRules = require(script.Parent.ShopRules)
+local BuffRules = require(script.Parent.BuffRules)
 
 -- Recargas de las habilidades (segundos). Van aquí arriba para no repetir el número.
 local WATER_COOLDOWN = 4
@@ -24,6 +25,19 @@ local SKILLS: { [string]: SkillRules.SkillInfo } = {
 	Roar = skill({ side = "Zombie", label = "RUGIDO", cooldown = ROAR_COOLDOWN }),
 }
 table.freeze(SKILLS)
+
+-- Catálogo de power-ups. El tipo anotado deja pasarlo a BuffRules con --!strict.
+local function buff(info: BuffRules.BuffDef): BuffRules.BuffDef
+	return table.freeze(info)
+end
+
+local BUFFS: { [string]: BuffRules.BuffDef } = {
+	Energy = buff({ takers = "All" }),
+	Shield = buff({ takers = "Humano" }),
+	Recharge = buff({ takers = "Humano" }),
+	Scent = buff({ takers = "Zombie" }),
+}
+table.freeze(BUFFS)
 
 -- escalera de precios de skins (monedas); sin uso hasta las skins de Blender (GDD 10)
 local SKIN_PRICES = table.freeze({ 100, 250, 500, 800 })
@@ -181,6 +195,19 @@ return table.freeze({
 		Humano = table.freeze({ "Water", "Pusher" }),
 		Zombie = table.freeze({ "Leap", "Roar" }),
 	}),
+
+	-- Power-ups (más emoción; propuesta hasta el playtest)
+	BUFFS = BUFFS, -- catálogo de power-ups (quién puede tomarlos)
+	BUFF_ORDER = table.freeze({ "Energy", "Shield", "Recharge", "Scent" }), -- mismo peso
+	BUFF_MAX_ACTIVE = 3, -- power-ups a la vez como máximo (buffs)
+	BUFF_SPAWN_INTERVAL = 15, -- espera entre intentos de crear un power-up (segundos)
+	BUFF_FIRST_DELAY = 10, -- primer power-up tras soltar a los zombies (segundos)
+	BUFF_PICKUP_DISTANCE = 6, -- distancia para tomar un power-up (studs)
+	BUFF_PICKUP_TICK = 0.15, -- cada cuánto se revisa quién toma un power-up (segundos)
+	SHIELD_TIME = 3, -- duración del escudo (segundos)
+	SCENT_TIME = 3, -- duración del olfato (segundos)
+	BUFF_SPAWN_TAG = "BuffSpawn", -- etiqueta de los puntos de aparición en el mapa
+	BUFF_FOLDER = "Buffs", -- carpeta del Workspace con los power-ups activos
 
 	-- Modo Estampida (5.2; GDD 11, propuesta hasta el playtest)
 	STAMPEDE_MIN_PLAYERS = 3, -- jugadores mínimos para jugar Estampida (jugadores)

@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AwardRules = require(ReplicatedStorage.Shared.AwardRules)
 
+local BuffRules = require(ReplicatedStorage.Shared.BuffRules)
+
 local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
 
 local MovementRules = require(ReplicatedStorage.Shared.MovementRules)
@@ -1695,6 +1697,86 @@ function SelfTests.run(): (number, number)
 				and typeof(info.id) == "string"
 				and (info.id == "" or string.sub(info.id, 1, 13) == "rbxassetid://")
 		)
+	end
+
+	-- Power-ups (más emoción)
+	do
+		local defs = Config.BUFFS
+		local buffOrder = Config.BUFF_ORDER
+		local base: BuffRules.PickupInfo = {
+			alive = true,
+			state = "Libre",
+			rol = "Humano",
+			distance = 5,
+			maxDistance = 6,
+		}
+		local function with(over: { [string]: any }): BuffRules.PickupInfo
+			local info: { [string]: any } = table.clone(base :: any)
+			for key, value in over do
+				info[key] = value
+			end
+			return info :: any
+		end
+
+		check("isBuffId Energy", BuffRules.isBuffId("Energy", defs))
+		check("isBuffId desconocido", not BuffRules.isBuffId("Nope", defs))
+		check("isBuffId número", not BuffRules.isBuffId(5, defs))
+		check("isBuffId nil", not BuffRules.isBuffId(nil, defs))
+
+		check("canTake Energy Humano", BuffRules.canTake(defs.Energy, "Humano"))
+		check("canTake Energy Zombie", BuffRules.canTake(defs.Energy, "Zombie"))
+		check("canTake Shield Humano", BuffRules.canTake(defs.Shield, "Humano"))
+		check("canTake Scent Zombie", BuffRules.canTake(defs.Scent, "Zombie"))
+		check("canTake Energy sin rol", not BuffRules.canTake(defs.Energy, nil))
+		check("canTake Shield Zombie", not BuffRules.canTake(defs.Shield, "Zombie"))
+		check("canTake Recharge Zombie", not BuffRules.canTake(defs.Recharge, "Zombie"))
+		check("canTake Scent Humano", not BuffRules.canTake(defs.Scent, "Humano"))
+		check("canTake sin def", not BuffRules.canTake(nil, "Humano"))
+
+		check("canPickUp base", BuffRules.canPickUp(base, defs.Shield))
+		check(
+			"canPickUp distancia exacta",
+			BuffRules.canPickUp(with({ distance = 6 }), defs.Shield)
+		)
+		check("canPickUp lejos", not BuffRules.canPickUp(with({ distance = 6.1 }), defs.Shield))
+		check("canPickUp NaN", not BuffRules.canPickUp(with({ distance = 0 / 0 }), defs.Shield))
+		check("canPickUp muerto", not BuffRules.canPickUp(with({ alive = false }), defs.Shield))
+		check("canPickUp inmune", not BuffRules.canPickUp(with({ state = "Inmune" }), defs.Shield))
+		check(
+			"canPickUp atrapado",
+			not BuffRules.canPickUp(with({ state = "Atrapado" }), defs.Shield)
+		)
+		check("canPickUp zombie", not BuffRules.canPickUp(with({ rol = "Zombie" }), defs.Shield))
+
+		check("pickFreeSpot sin puntos", BuffRules.pickFreeSpot(0, {}, 0.5) == nil)
+		check("pickFreeSpot primero", BuffRules.pickFreeSpot(3, {}, 0) == 1)
+		check("pickFreeSpot último", BuffRules.pickFreeSpot(3, {}, 0.99) == 3)
+		check(
+			"pickFreeSpot salta ocupados",
+			BuffRules.pickFreeSpot(3, { [1] = true, [3] = true }, 0.7) == 2
+		)
+		check(
+			"pickFreeSpot todo ocupado",
+			BuffRules.pickFreeSpot(2, { [1] = true, [2] = true }, 0.3) == nil
+		)
+		check("pickFreeSpot NaN", BuffRules.pickFreeSpot(3, {}, 0 / 0) == 1)
+		check("pickFreeSpot roll 1", BuffRules.pickFreeSpot(3, {}, 1) == 3)
+
+		check("pickKind vacío", BuffRules.pickKind({}, 0.5) == nil)
+		check("pickKind primero", BuffRules.pickKind(buffOrder, 0) == "Energy")
+		check("pickKind medio", BuffRules.pickKind(buffOrder, 0.5) == "Recharge")
+		check("pickKind último", BuffRules.pickKind(buffOrder, 0.999) == "Scent")
+
+		check("isShielded futuro", BuffRules.isShielded(10.5, 10))
+		check("isShielded justo", not BuffRules.isShielded(10, 10))
+		check("isShielded nil", not BuffRules.isShielded(nil, 10))
+		check("isShielded texto", not BuffRules.isShielded("11", 10))
+		check("isShielded NaN", not BuffRules.isShielded(0 / 0, 10))
+
+		check("isActivePhase ronda", BuffRules.isActivePhase("Round", "Infection"))
+		check("isActivePhase ventaja", not BuffRules.isActivePhase("HeadStart", "Infection"))
+		check("isActivePhase estampida", not BuffRules.isActivePhase("Round", "Stampede"))
+		check("isActivePhase nil", not BuffRules.isActivePhase(nil, nil))
 	end
 
 	if passed == total then

@@ -30,4 +30,9 @@ return table.freeze({
 	-- Solo los escribe SprintService.
 	STAMINA = "Stamina",
 	SPRINTING = "Sprinting",
+	-- Power-ups: escudo hasta (hora de GetServerTimeNow), objetivo del olfato
+	-- (UserId) e id del buff en la parte. Solo los escribe BuffService.
+	SHIELD_UNTIL = "ShieldUntil",
+	SCENT_TARGET = "ScentTarget",
+	BUFF_ID = "BuffId",
 })
