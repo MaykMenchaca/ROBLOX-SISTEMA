@@ -161,7 +161,7 @@ return table.freeze({
 	STRUGGLE_MIN_INTERVAL = 0.2, -- intervalo mínimo entre toques que cuentan (segundos, D-11)
 	GRAB_DISTANCE = 6, -- distancia máxima para agarrar, con margen por latencia (studs)
 	GRAB_COOLDOWN = 1, -- espera del zombie antes de volver a agarrar (segundos, D-15)
-	GRAB_CHECK_INTERVAL = 0.1, -- cada cuánto se buscan agarres nuevos (segundos)
+	GRAB_MISS_COOLDOWN = 0.5, -- espera tras un AGARRAR fallido (segundos)
 	GRAB_FACE_DISTANCE = 3, -- distancia a la que queda la víctima frente al zombie (studs)
 	NET_MAX_PER_SECOND = 15, -- tope de mensajes por jugador y por remote (mensajes/segundo)
 

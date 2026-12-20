@@ -1374,6 +1374,64 @@ function SelfTests.run(): (number, number)
 	end
 	check("skins: piezas pequeñas y transparencia válida", partsOk)
 
+	-- Botón AGARRAR (más emoción)
+	local grabBase: GrabRules.GrabRequestInfo = {
+		active = true,
+		rol = "Zombie",
+		state = "Libre",
+		busy = false,
+		cooldownUntil = nil,
+		now = 10,
+		safe = false,
+	}
+	local function grabWith(over: { [string]: any }): GrabRules.GrabRequestInfo
+		local info: { [string]: any } = table.clone(grabBase :: any)
+		for key, value in over do
+			info[key] = value
+		end
+		return info :: any
+	end
+	check("checkGrabRequest Ok", GrabRules.checkGrabRequest(grabBase) == "Ok")
+	check(
+		"checkGrabRequest ronda inactiva",
+		GrabRules.checkGrabRequest(grabWith({ active = false })) == "NotActive"
+	)
+	check(
+		"checkGrabRequest humano",
+		GrabRules.checkGrabRequest(grabWith({ rol = "Humano" })) == "NotZombie"
+	)
+	local noRol = grabWith({})
+	noRol.rol = nil
+	check("checkGrabRequest sin rol", GrabRules.checkGrabRequest(noRol) == "NotZombie")
+	check(
+		"checkGrabRequest aturdido",
+		GrabRules.checkGrabRequest(grabWith({ state = "Aturdido" })) == "BadState"
+	)
+	check(
+		"checkGrabRequest agarrando",
+		GrabRules.checkGrabRequest(grabWith({ state = "Agarrando" })) == "BadState"
+	)
+	check(
+		"checkGrabRequest ocupado",
+		GrabRules.checkGrabRequest(grabWith({ busy = true })) == "Busy"
+	)
+	check(
+		"checkGrabRequest en espera",
+		GrabRules.checkGrabRequest(grabWith({ cooldownUntil = 10.4 })) == "Cooldown"
+	)
+	check(
+		"checkGrabRequest borde de la espera",
+		GrabRules.checkGrabRequest(grabWith({ cooldownUntil = 10 })) == "Ok"
+	)
+	check(
+		"checkGrabRequest zona segura",
+		GrabRules.checkGrabRequest(grabWith({ safe = true })) == "Safe"
+	)
+	check(
+		"checkGrabRequest el orden manda",
+		GrabRules.checkGrabRequest(grabWith({ active = false, rol = "Humano" })) == "NotActive"
+	)
+
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)
 	else

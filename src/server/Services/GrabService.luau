@@ -5,8 +5,8 @@
 -- Reglas: el estado se pide a PlayerStateService con trySet; la velocidad NUNCA se toca
 -- aquí (es de MovementService); el atributo GrabEndsAt solo lo escribe setGrabEndsAt.
 -- Los contadores de la ronda son de RoundStatsService: aquí solo se le avisa de cada conversión.
--- Ninguna función de este módulo cede (task.wait) salvo el hilo del temporizador y el
--- hilo del bucle de detección.
+-- El agarre lo pide el zombie con RequestGrab; ya no hay bucle de detección.
+-- Ninguna función de este módulo cede (task.wait) salvo el hilo del temporizador.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,7 +49,6 @@ local sessions: { [Player]: Session } = {} -- por víctima
 local sessionByZombie: { [Player]: Session } = {} -- por zombie
 local cooldownUntil: { [Player]: number } = {} -- os.clock() hasta el que no puede volver a agarrar
 local active = false -- ¿se permiten agarres nuevos? (solo durante la fase de juego)
-local loopThread: thread? = nil -- hilo del bucle que busca agarres
 -- ¿Está la posición en un lugar seguro? (nil = no hay lugares seguros)
 local safeArea: ((position: Vector3) -> boolean)? = nil
 
@@ -302,7 +301,7 @@ function GrabService.tryStart(zombie: Player, human: Player): boolean
 	return true
 end
 
--- ¿Puede este jugador entrar en un agarre ahora mismo? (filtro rápido del bucle)
+-- ¿Puede este jugador entrar en un agarre ahora mismo? (filtro rápido de tryGrab)
 local function isCandidate(player: Player): boolean
 	return InfectionService.getRol(player) ~= nil
 		and PlayerStateService.get(player) == "Libre"
@@ -311,46 +310,59 @@ local function isCandidate(player: Player): boolean
 		and CharacterQuery.getAlive(player) ~= nil
 end
 
--- Una vuelta del bucle: busca zombies cerca de humanos y prueba agarrarlos.
-local function checkGrabs()
-	local zombiePlayers: { Player } = {}
-	local humanPlayers: { Player } = {}
-	local zombieCandidates: { GrabRules.Candidate } = {}
-	local humanCandidates: { GrabRules.Candidate } = {}
-	local now = os.clock()
+-- El zombie pide agarrar (botón AGARRAR). El servidor decide todo: rol, estado, espera,
+-- zona segura y a quién. No cede. Un intento sin nadie cerca cuesta GRAB_MISS_COOLDOWN.
+function GrabService.tryGrab(zombie: Player): GrabRules.GrabRequestResult
+	if zombie.Parent ~= Players then
+		return "Dead"
+	end
+	local parts = CharacterQuery.getAlive(zombie)
+	if not parts then
+		return "Dead"
+	end
+	local root = parts.root
 
+	local result = GrabRules.checkGrabRequest({
+		active = active,
+		rol = InfectionService.getRol(zombie),
+		state = PlayerStateService.get(zombie),
+		busy = GrabService.isInSession(zombie),
+		cooldownUntil = cooldownUntil[zombie],
+		now = os.clock(),
+		safe = safeArea ~= nil and safeArea(root.Position),
+	})
+	if result ~= "Ok" then
+		return result
+	end
+
+	-- Candidatos: humanos libres y fuera de zona segura (el id es el índice en la lista).
+	local humanPlayers: { Player } = {}
+	local candidates: { GrabRules.Candidate } = {}
 	for _, player in Players:GetPlayers() do
-		if isCandidate(player) then
-			local parts = CharacterQuery.getAlive(player)
-			-- Quien está en una zona segura no entra al reparto: si entrara, haría de
-			-- escudo (el zombie lo elegiría y no probaría con nadie más).
-			if parts and not (safeArea and safeArea(parts.root.Position)) then
-				local rol = InfectionService.getRol(player)
-				if rol == "Zombie" and (cooldownUntil[player] or 0) <= now then
-					table.insert(zombiePlayers, player)
-					table.insert(
-						zombieCandidates,
-						{ id = #zombiePlayers, position = parts.root.Position }
-					)
-				elseif rol == "Humano" then
-					table.insert(humanPlayers, player)
-					table.insert(
-						humanCandidates,
-						{ id = #humanPlayers, position = parts.root.Position }
-					)
-				end
+		if
+			player ~= zombie
+			and isCandidate(player)
+			and InfectionService.getRol(player) == "Humano"
+		then
+			local humanParts = CharacterQuery.getAlive(player)
+			if humanParts and not (safeArea and safeArea(humanParts.root.Position)) then
+				table.insert(humanPlayers, player)
+				table.insert(
+					candidates,
+					{ id = #humanPlayers, position = humanParts.root.Position }
+				)
 			end
 		end
 	end
 
-	if #zombiePlayers == 0 or #humanPlayers == 0 then
-		return
+	local id = GrabRules.nearestInRange(root.Position, candidates, Config.GRAB_DISTANCE)
+	-- tryStart vuelve a revisar todo (paredes incluidas).
+	if id ~= nil and GrabService.tryStart(zombie, humanPlayers[id]) then
+		return "Ok"
 	end
-
-	for _, pair in GrabRules.pairUp(zombieCandidates, humanCandidates, Config.GRAB_DISTANCE) do
-		-- tryStart vuelve a revisar todo; aquí solo se le pasan los jugadores.
-		GrabService.tryStart(zombiePlayers[pair.zombieId], humanPlayers[pair.humanId])
-	end
+	cooldownUntil[zombie] =
+		math.max(cooldownUntil[zombie] or 0, os.clock() + Config.GRAB_MISS_COOLDOWN)
+	return "Miss"
 end
 
 -- Define dónde no pueden empezar agarres (nil = en ningún lado hay protección).
@@ -359,13 +371,9 @@ function GrabService.setSafeArea(isSafe: ((position: Vector3) -> boolean)?)
 	safeArea = isSafe
 end
 
--- Termina todos los agarres y apaga el bucle. Se puede llamar dos veces sin problema.
+-- Termina todos los agarres y cierra la ronda. Se puede llamar dos veces sin problema.
 function GrabService.endRound()
 	active = false
-	if loopThread then
-		task.cancel(loopThread)
-		loopThread = nil
-	end
 	-- Copia de la lista: finish borra de `sessions` mientras recorremos.
 	local list: { Session } = {}
 	for _, session in sessions do
@@ -389,19 +397,10 @@ function GrabService.endRound()
 	cooldownUntil = {}
 end
 
--- Activa los agarres y arranca el bucle de detección (empieza limpio).
+-- Activa los agarres (empieza limpio). No hay bucle: el zombie pide con RequestGrab.
 function GrabService.enable()
 	GrabService.endRound()
 	active = true
-	loopThread = task.spawn(function()
-		while true do
-			task.wait(Config.GRAB_CHECK_INTERVAL)
-			local ok, err = pcall(checkGrabs)
-			if not ok then
-				warn("[GrabService] checkGrabs falló:", err)
-			end
-		end
-	end)
 end
 
 -- Termina el agarre de esa víctima. Devuelve true si había sesión.
@@ -488,9 +487,12 @@ function GrabService.tryRescue(victim: Player): boolean
 	return true
 end
 
--- Conecta el remote del forcejeo. Net ya limita la frecuencia; el manejador IGNORA
--- cualquier argumento que mande el cliente: solo importa quién lo manda.
+-- Conecta los remotes del forcejeo y del agarre. Net ya limita la frecuencia; los
+-- manejadores IGNORAN cualquier argumento que mande el cliente: solo importa quién lo manda.
 function GrabService.Start()
+	Net.on(RemoteNames.REQUEST_GRAB, Config.NET_MAX_PER_SECOND, function(player: Player)
+		GrabService.tryGrab(player)
+	end)
 	Net.on(RemoteNames.REQUEST_STRUGGLE, Config.NET_MAX_PER_SECOND, function(player: Player)
 		GrabService.struggle(player)
 	end)
