@@ -46,21 +46,39 @@ local function setStamina(player: Player, value: number)
 end
 
 -- Único lugar que escribe Sprinting y el modificador de velocidad; solo si cambia.
-local function setSprinting(player: Player, on: boolean)
+-- Devuelve si el jugador quedó corriendo (false si MovementService rechazó el modificador).
+local function setSprinting(player: Player, on: boolean): boolean
 	if player:GetAttribute(Attributes.SPRINTING) == on then
-		return
+		return on
 	end
-	player:SetAttribute(Attributes.SPRINTING, on)
 	if on then
-		MovementService.add(player, SPRINT_ID, { walkMultiplier = Config.SPRINT_MULTIPLIER })
+		if
+			not MovementService.add(
+				player,
+				SPRINT_ID,
+				{ walkMultiplier = Config.SPRINT_MULTIPLIER }
+			)
+		then
+			warn(`[SprintService] no se pudo aplicar la velocidad de correr a {player.Name}`)
+			return false
+		end
 	else
 		MovementService.remove(player, SPRINT_ID)
 	end
+	player:SetAttribute(Attributes.SPRINTING, on)
+	return on
 end
 
+-- Único camino de escritura del estado: guarda, publica Sprinting y Stamina.
 local function applyState(player: Player, data: PlayerData, newState: SprintRules.SprintState)
+	if newState.sprinting and not setSprinting(player, true) then
+		-- No se pudo correr: el estado vuelve a no-corriendo (sin tocar la energía).
+		newState = table.clone(newState)
+		newState.sprinting = false
+	elseif not newState.sprinting then
+		setSprinting(player, false)
+	end
 	data.state = newState
-	setSprinting(player, newState.sprinting)
 	setStamina(player, newState.stamina)
 end
 
@@ -84,10 +102,7 @@ function SprintService.refill(player: Player)
 	if not data then
 		return
 	end
-	data.state = SprintRules.full()
-	setSprinting(player, false)
-	MovementService.remove(player, SPRINT_ID)
-	setStamina(player, 1)
+	applyState(player, data, SprintRules.full())
 end
 
 -- Pedido del cliente: correr (true) o dejar de correr (false).
