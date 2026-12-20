@@ -3,6 +3,8 @@
 -- Ojo: este archivo también lo ve el cliente. No pongas nada secreto aquí, y el
 -- servidor nunca confía en un valor de Config que le mande el cliente.
 
+local RunService = game:GetService("RunService")
+
 local SkillRules = require(script.Parent.SkillRules)
 local ShopRules = require(script.Parent.ShopRules)
 local BuffRules = require(script.Parent.BuffRules)
@@ -82,7 +84,24 @@ local SHOP_ITEMS: { [string]: ShopRules.ItemInfo } = {
 		color = ZOMBIE_SKILL_COLOR,
 	}),
 }
+-- Skin de prueba del método de Blender: usa un diseño ajeno, así que solo existe en Studio
+-- y nunca sale en el juego publicado. Su modelo vive solo en la copia local de pruebas.
+if RunService:IsStudio() then
+	SHOP_ITEMS.ZombiePrueba = item({
+		kind = "Skin",
+		side = "Humano",
+		price = 0,
+		label = "Zombie de prueba",
+		color = Color3.fromRGB(120, 170, 110),
+	})
+end
 table.freeze(SHOP_ITEMS)
+
+local SHOP_ORDER = { "Water", "Pusher", "Leap", "Roar" }
+if SHOP_ITEMS.ZombiePrueba ~= nil then
+	table.insert(SHOP_ORDER, "ZombiePrueba")
+end
+table.freeze(SHOP_ORDER)
 
 return table.freeze({
 	GAME_NAME = "El Zombie", -- nombre provisional (decisión P1 pendiente)
@@ -274,10 +293,5 @@ return table.freeze({
 	SHOP_EQUIP_MAX_PER_SECOND = 2, -- tope de peticiones de equipar (mensajes/segundo)
 	SHOP_ITEMS = SHOP_ITEMS,
 	-- Orden de las tarjetas en la tienda.
-	SHOP_ORDER = table.freeze({
-		"Water",
-		"Pusher",
-		"Leap",
-		"Roar",
-	}),
+	SHOP_ORDER = SHOP_ORDER,
 })

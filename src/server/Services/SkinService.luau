@@ -1,9 +1,11 @@
 --!strict
--- SkinService: único dueño del aspecto del personaje (colores, ropa oculta y piezas pegadas).
+-- SkinService: único dueño del aspecto del personaje (colores, ropa oculta, piezas pegadas y
+-- modelos de cuerpo hechos en Blender).
 -- El resplandor del zombie es de InfectionService; este servicio nunca cambia tamaños ni colisiones.
 -- Todo lo temporal vive en un Trove por personaje: al quitar la skin se restaura el avatar.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local Trove = require(ReplicatedStorage.Packages.Trove)
@@ -22,6 +24,9 @@ type Applied = {
 }
 
 local PART_NAME = "SkinPart"
+local MODEL_PART_NAME = "SkinModelPart"
+local MODELS_FOLDER = "SkinModels" -- carpeta en ServerStorage con los modelos de cuerpo
+local MIN_PIECE_SIZE = 0.05 -- una pieza más delgada que esto (studs) se ignora: sale aplastada
 
 local applied: { [Player]: Applied } = {}
 local playerTroves: { [Player]: TroveObject } = {}
@@ -55,6 +60,94 @@ local function findAttachPart(character: Model, attach: "Head" | "Torso"): BaseP
 		return part
 	end
 	return nil
+end
+
+-- Hace invisible una parte del avatar (y su cara) mientras la tapa una pieza del modelo.
+local function hidePart(part: BasePart, trove: TroveObject)
+	local oldTransparency = part.Transparency
+	part.Transparency = 1
+	trove:Add(function()
+		part.Transparency = oldTransparency
+	end)
+	for _, child in part:GetChildren() do
+		if child:IsA("Decal") then
+			local oldDecal = child.Transparency
+			child.Transparency = 1
+			trove:Add(function()
+				child.Transparency = oldDecal
+			end)
+		end
+	end
+end
+
+-- Copia una pieza del modelo sin sus uniones ni attachments (solo su apariencia) y la pega a `anchor`.
+local function weldPiece(
+	character: Model,
+	piece: BasePart,
+	anchor: BasePart,
+	cframe: CFrame,
+	size: Vector3,
+	trove: TroveObject
+)
+	local clone = piece:Clone()
+	for _, child in clone:GetChildren() do
+		if not child:IsA("SurfaceAppearance") then
+			child:Destroy()
+		end
+	end
+	clone.Name = MODEL_PART_NAME
+	clone.Anchored = false
+	clone.CanCollide = false
+	clone.CanTouch = false
+	clone.CanQuery = false
+	clone.Massless = true
+	clone.Size = size
+	clone.CFrame = cframe
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = anchor
+	weld.Part1 = clone
+	weld.Parent = clone
+	clone.Parent = character
+	trove:Add(clone)
+end
+
+-- Viste al personaje con un modelo de ServerStorage.SkinModels: cada pieza toma el tamaño y el
+-- lugar de la parte del mismo nombre, así sigue las animaciones. Las piezas extra (el pelo) se
+-- pegan a la cabeza, escaladas como la cabeza.
+local function dressModel(character: Model, modelName: string, trove: TroveObject)
+	local folder = ServerStorage:FindFirstChild(MODELS_FOLDER)
+	local template = if folder ~= nil then folder:FindFirstChild(modelName) else nil
+	if template == nil or not template:IsA("Model") then
+		warn(`[Skin] falta el modelo {modelName} en ServerStorage.{MODELS_FOLDER}`)
+		return
+	end
+	local templateHead = template:FindFirstChild("Head")
+	local head = character:FindFirstChild("Head")
+	for _, piece in template:GetChildren() do
+		if not piece:IsA("BasePart") or piece.Name == "HumanoidRootPart" then
+			continue
+		end
+		local size = piece.Size
+		if math.min(size.X, size.Y, size.Z) < MIN_PIECE_SIZE then
+			continue
+		end
+		local target = character:FindFirstChild(piece.Name)
+		if target ~= nil and target:IsA("BasePart") then
+			hidePart(target, trove)
+			weldPiece(character, piece, target, target.CFrame, target.Size, trove)
+		elseif
+			target == nil
+			and templateHead ~= nil
+			and templateHead:IsA("BasePart")
+			and head ~= nil
+			and head:IsA("BasePart")
+		then
+			local ratio = head.Size / templateHead.Size
+			local relative = templateHead.CFrame:ToObjectSpace(piece.CFrame)
+			local cframe = head.CFrame * CFrame.new(relative.Position * ratio) * relative.Rotation
+			weldPiece(character, piece, head, cframe, size * ratio, trove)
+		end
+	end
 end
 
 local function apply(character: Model, look: Look, trove: TroveObject)
@@ -117,6 +210,9 @@ local function apply(character: Model, look: Look, trove: TroveObject)
 			part.Parent = character
 			trove:Add(part)
 		end
+	end
+	if look.model ~= nil then
+		dressModel(character, look.model, trove)
 	end
 end
 

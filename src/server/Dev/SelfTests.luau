@@ -1332,17 +1332,19 @@ function SelfTests.run(): (number, number)
 		ShopRules.cardState(testItems.TestHumanSkin2, false, false, nil) == "CantAfford"
 	)
 
-	local orderComplete = #Config.SHOP_ORDER == 4
 	local itemCount = 0
 	for _ in items do
 		itemCount += 1
 	end
+	local orderComplete = #Config.SHOP_ORDER == itemCount
 	for _, id in Config.SHOP_ORDER do
 		if rawget(items, id) == nil then
 			orderComplete = false
 		end
 	end
-	check("catálogo: orden e ids coinciden", orderComplete and itemCount == 4)
+	-- 4 habilidades, más la skin de prueba que solo existe en Studio.
+	local expectedItems = if items.ZombiePrueba ~= nil then 5 else 4
+	check("catálogo: orden e ids coinciden", orderComplete and itemCount == expectedItems)
 
 	local skillsMatch = true
 	for id, info in items do
@@ -1355,13 +1357,13 @@ function SelfTests.run(): (number, number)
 	end
 	check("catálogo: habilidades existen con el mismo bando", skillsMatch)
 
-	local noSkins = true
-	for _, info in items do
-		if info.kind == "Skin" then
-			noSkins = false
+	local onlyTestSkin = true
+	for id, info in items do
+		if info.kind == "Skin" and id ~= "ZombiePrueba" then
+			onlyTestSkin = false
 		end
 	end
-	check("catálogo: sin skins (Próximamente)", noSkins)
+	check("catálogo: sin skins de venta todavía (solo la de prueba)", onlyTestSkin)
 
 	check(
 		"catálogo: skin vieja se ignora",
@@ -1378,7 +1380,19 @@ function SelfTests.run(): (number, number)
 	)
 
 	-- Skins (4.7)
-	check("skins: catálogo de aspectos vacío", next(SkinLooks.LOOKS) == nil)
+	local pruebaSkin = Config.SHOP_ITEMS.ZombiePrueba
+	check(
+		"skins: la de prueba solo existe en Studio",
+		(pruebaSkin ~= nil) == game:GetService("RunService"):IsStudio()
+	)
+	check(
+		"skins: la de prueba es gratis, de humano y con modelo",
+		pruebaSkin ~= nil
+			and pruebaSkin.price == 0
+			and pruebaSkin.side == "Humano"
+			and SkinLooks.LOOKS.ZombiePrueba ~= nil
+			and SkinLooks.LOOKS.ZombiePrueba.model == "ZombiePrueba"
+	)
 
 	local regionCases: { { name: string, want: string? } } = {
 		{ name = "Head", want = "Head" },

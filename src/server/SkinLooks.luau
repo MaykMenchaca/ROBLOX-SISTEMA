@@ -1,8 +1,11 @@
 --!strict
--- SkinLooks: datos puros de las skins (colores por región y piezas simples).
+-- SkinLooks: datos puros de las skins (colores por región, piezas simples y modelo de cuerpo).
 -- Sin `game` ni servicios: SkinService los aplica. Las posiciones se ajustan a ojo en Studio.
 -- Región sin color = se queda la del avatar.
--- Catálogo vacío hasta las skins de Blender; SkinService ignora ids que no estén aquí.
+-- `model` = nombre de un Model en ServerStorage.SkinModels con piezas que se llaman como las
+-- partes R15 (Head, UpperTorso, LeftUpperArm…): cada una tapa su parte. Las piezas con otro
+-- nombre (el pelo) se pegan a la cabeza. Así se usan los personajes hechos en Blender.
+-- SkinService ignora ids que no estén en el catálogo de la tienda (Config.SHOP_ITEMS).
 
 export type Region = "Head" | "Torso" | "Arms" | "Hands" | "Legs"
 export type LookPart = {
@@ -18,11 +21,19 @@ export type Look = {
 	colors: { [Region]: Color3 },
 	material: Enum.Material?,
 	parts: { LookPart },
+	model: string?,
 }
 
 local ZOMBIE_GREEN = Color3.fromRGB(90, 200, 90)
 
-local LOOKS: { [string]: Look } = {}
+local LOOKS: { [string]: Look } = {
+	-- Prueba del método de Blender: solo está en la tienda dentro de Studio (ver Config).
+	ZombiePrueba = {
+		colors = {},
+		parts = {},
+		model = "ZombiePrueba",
+	},
+}
 
 for _, look in LOOKS do
 	table.freeze(look.colors)
