@@ -21,6 +21,9 @@ local PlayerStateService = require(script.Parent.PlayerStateService)
 type TroveObject = typeof(Trove.new())
 type PlayerData = {
 	state: SprintRules.SprintState,
+	-- El jugador mantiene apretado el botón (lo fija request): permite reanudar solo
+	-- cuando el servidor cortó el sprint por cambio de fase, bando o estado.
+	wants: boolean,
 	trove: TroveObject,
 }
 
@@ -114,6 +117,7 @@ function SprintService.request(player: Player, on: unknown)
 	if not data then
 		return
 	end
+	data.wants = on
 	if on and not canSprintNow(player) then
 		return
 	end
@@ -123,6 +127,15 @@ end
 local function tick(dt: number)
 	for player, data in dataByPlayer do
 		stopIfCannot(player, data)
+		-- Reanuda si el jugador sigue apretando y el corte no fue por quedarse sin energía.
+		if
+			data.wants
+			and not data.state.sprinting
+			and not data.state.locked
+			and canSprintNow(player)
+		then
+			applyState(player, data, SprintRules.press(data.state, true, TUNING))
+		end
 		local state = data.state
 		if state.sprinting or state.stamina < 1 or state.waitLeft > 0 then
 			applyState(player, data, SprintRules.step(state, dt, TUNING))
@@ -170,7 +183,7 @@ function SprintService.OnPlayerAdded(player: Player)
 	player.DevEnableMouseLock = false
 
 	local trove = Trove.new()
-	local data: PlayerData = { state = SprintRules.full(), trove = trove }
+	local data: PlayerData = { state = SprintRules.full(), wants = false, trove = trove }
 	dataByPlayer[player] = data
 
 	trove:Connect(player.CharacterAdded, function()

@@ -4,7 +4,7 @@
 -- Aquí también se calcula hacia dónde apunta la cruz: esa dirección se manda al servidor
 -- al disparar (el servidor la valida; el cliente solo manda su intención).
 -- Único dueño de UserGameSettings.RotationType y de Mouse.MouseBehavior en el cliente.
--- Sin trabajo por cuadro salvo en PC: ahí se reaplica el bloqueo del ratón al centro.
+-- Solo mientras se apunta hay un paso por cuadro: reaplica CameraRelative (y en PC el ratón al centro).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,7 +25,8 @@ type TroveObject = typeof(Trove.new())
 
 local Colors = UiTheme.Colors
 
-local MOUSE_LOCK_STEP = "AimMouseLock"
+local AIM_STEP = "AimStep"
+local AIM_MIN_ZOOM = 4 -- zoom mínimo mientras se apunta (studs): evita la primera persona
 local CROSSHAIR_BOX = 28 -- caja de la cruz (px)
 local BAR_LENGTH = 8 -- largo de cada rayita (px)
 local BAR_THICKNESS = 2 -- grosor de cada rayita (px)
@@ -82,6 +83,16 @@ local function enterAim()
 		settings.RotationType = previousRotation
 	end)
 
+	-- Sin primera persona mientras se apunta: ahí el desplazamiento al hombro se rompe.
+	local player = Players.LocalPlayer
+	local previousMinZoom = player.CameraMinZoomDistance
+	if previousMinZoom < AIM_MIN_ZOOM then
+		player.CameraMinZoomDistance = AIM_MIN_ZOOM
+	end
+	trove:Add(function()
+		player.CameraMinZoomDistance = previousMinZoom
+	end)
+
 	local gui = crosshair
 	if gui then
 		gui.Enabled = true
@@ -90,20 +101,24 @@ local function enterAim()
 		end)
 	end
 
-	-- En PC el ratón se bloquea al centro (después de la cámara, para que no lo suelte).
-	if UserInputService.MouseEnabled then
-		RunService:BindToRenderStep(
-			MOUSE_LOCK_STEP,
-			Enum.RenderPriority.Camera.Value + 1,
-			function()
-				UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
-			end
-		)
-		trove:Add(function()
-			RunService:UnbindFromRenderStep(MOUSE_LOCK_STEP)
+	-- Paso por cuadro (después de la cámara) mientras se apunta: el PlayerModule vuelve a
+	-- poner MovementRelative al entrar o salir de primera persona, así que se reaplica
+	-- CameraRelative. Solo con ratón también se bloquea el cursor al centro.
+	local hasMouse = UserInputService.MouseEnabled
+	RunService:BindToRenderStep(AIM_STEP, Enum.RenderPriority.Camera.Value + 1, function()
+		if settings.RotationType ~= Enum.RotationType.CameraRelative then
+			settings.RotationType = Enum.RotationType.CameraRelative
+		end
+		if hasMouse then
+			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+		end
+	end)
+	trove:Add(function()
+		RunService:UnbindFromRenderStep(AIM_STEP)
+		if hasMouse then
 			UserInputService.MouseBehavior = Enum.MouseBehavior.Default
-		end)
-	end
+		end
+	end)
 end
 
 local function exitAim()
@@ -148,6 +163,7 @@ function AimController.getAimDirection(): Vector3?
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { character }
+	params.RespectCanCollide = true -- igual que el servidor: las zonas invisibles no desvían la mira
 	local result = workspace:Raycast(start, ray.Direction * Config.AIM_RAY_LENGTH, params)
 	local point = if result then result.Position else start + ray.Direction * Config.AIM_RAY_LENGTH
 

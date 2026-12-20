@@ -14,6 +14,7 @@ local BUTTON_SMALL = 84 -- lado del botón de habilidad en pantalla chica
 local BUTTON_LARGE = 124
 local SPRINT_SMALL = 72 -- lado del botón CORRER en pantalla chica
 local SPRINT_LARGE = 100
+local SPRINT_MIN = 64 -- el botón CORRER nunca es más chico que esto (píxeles)
 local GAP = 10 -- espacio entre botones vecinos
 local EDGE = 4 -- margen mínimo con el borde de abajo (píxeles)
 -- ¡RESCATAR! (RescueController) termina en este alto de la pantalla (fracción, su Position.Y).
@@ -59,8 +60,13 @@ end
 -- Botón CORRER: a la izquierda del de habilidad, en su misma línea de abajo.
 function TouchLayout.sprintRect(screenGui: ScreenGui): (Vector2, Vector2)
 	local skillPos, skillSize = TouchLayout.skillRect(screenGui)
-	-- Nunca más alto que el botón de habilidad (que se comprime en pantallas bajas).
-	local side = math.min(if isSmall(screenGui) then SPRINT_SMALL else SPRINT_LARGE, skillSize.Y)
+	-- Normalmente no más alto que el botón de habilidad (que se comprime en pantallas bajas),
+	-- pero nunca menor a SPRINT_MIN: crece hacia arriba y sigue a la izquierda de la habilidad,
+	-- así no choca con ella ni con el salto.
+	local side = math.max(
+		math.min(if isSmall(screenGui) then SPRINT_SMALL else SPRINT_LARGE, skillSize.Y),
+		SPRINT_MIN
+	)
 	local right = skillPos.X - GAP
 	local bottom = skillPos.Y + skillSize.Y
 	return Vector2.new(right - side, bottom - side), Vector2.new(side, side)

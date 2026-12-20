@@ -27,6 +27,7 @@ local KEY_HINT = "E"
 local BUTTON_SCREEN_FRACTION = 0.24 -- lado del botón = fracción del alto de la pantalla
 local GLOW_STROKE = 5 -- grosor del borde cuando hay objetivo (píxeles)
 local GLOW_BOUNCE = 1.12 -- rebote al encenderse
+local LOOK_INTERVAL = 0.1 -- cada cuánto se revisa el brillo (segundos)
 
 local Colors = UiTheme.Colors
 local COLOR_IDLE = UiTheme.darken(Colors.Zombie, 0.35) -- sin objetivo
@@ -45,6 +46,8 @@ local grabRemote: RemoteEvent? = nil
 local visibleTrove: TroveObject? = nil
 -- Último aspecto escrito (para tocar propiedades solo cuando cambian).
 local lastLook: string? = nil
+-- Tiempo acumulado desde la última revisión del brillo.
+local lookElapsed = 0
 
 local function getRoot(character: Model?): BasePart?
 	if not character then
@@ -203,7 +206,7 @@ function GrabButtonController.Start()
 		end
 	end)
 
-	RunService.Heartbeat:Connect(function()
+	RunService.Heartbeat:Connect(function(dt: number)
 		local visible = shouldShow()
 		if visible and not visibleTrove then
 			show()
@@ -213,6 +216,13 @@ function GrabButtonController.Start()
 		if not visible then
 			return
 		end
+
+		-- El brillo se revisa ~10 veces por segundo, no en cada cuadro.
+		lookElapsed += dt
+		if lookElapsed < LOOK_INTERVAL and lastLook ~= nil then
+			return
+		end
+		lookElapsed = 0
 
 		if Players.LocalPlayer:GetAttribute(Attributes.STATE) ~= "Libre" then
 			applyLook("blocked")

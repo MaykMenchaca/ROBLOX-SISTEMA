@@ -355,10 +355,23 @@ function GrabService.tryGrab(zombie: Player): GrabRules.GrabRequestResult
 		end
 	end
 
-	local id = GrabRules.nearestInRange(root.Position, candidates, Config.GRAB_DISTANCE)
-	-- tryStart vuelve a revisar todo (paredes incluidas).
-	if id ~= nil and GrabService.tryStart(zombie, humanPlayers[id]) then
-		return "Ok"
+	-- Del más cercano al más lejano (dentro de GRAB_DISTANCE): se agarra al primero con el
+	-- que tryStart funcione (revisa todo de nuevo, paredes incluidas); si uno falla, el
+	-- siguiente tiene su oportunidad. Solo si ninguno sirve se cobra la espera de fallo.
+	while true do
+		local id = GrabRules.nearestInRange(root.Position, candidates, Config.GRAB_DISTANCE)
+		if id == nil then
+			break
+		end
+		if GrabService.tryStart(zombie, humanPlayers[id]) then
+			return "Ok"
+		end
+		for index, candidate in candidates do
+			if candidate.id == id then
+				table.remove(candidates, index)
+				break
+			end
+		end
 	end
 	cooldownUntil[zombie] =
 		math.max(cooldownUntil[zombie] or 0, os.clock() + Config.GRAB_MISS_COOLDOWN)

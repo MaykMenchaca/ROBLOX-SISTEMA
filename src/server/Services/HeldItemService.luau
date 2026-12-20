@@ -157,7 +157,13 @@ local function clearCharacterTrove(player: Player)
 	local characterTrove = characterTroves[player]
 	if characterTrove then
 		characterTroves[player] = nil
-		characterTrove:Destroy()
+		local playerTrove = playerTroves[player]
+		if playerTrove then
+			-- Remove limpia el hijo Y lo saca del Trove del jugador (sin entradas muertas).
+			playerTrove:Remove(characterTrove)
+		else
+			characterTrove:Destroy()
+		end
 	end
 end
 
