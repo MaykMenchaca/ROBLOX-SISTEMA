@@ -127,6 +127,20 @@ local function playEffect(watched: Watched, kind: GrabFxRules.FxKind)
 	end
 end
 
+-- Confeti de un color sobre el personaje de un jugador (lo usa MomentController en
+-- las conversiones). Sin personaje cargado no hace nada.
+function GrabFxController.confetti(player: Player, color: Color3)
+	local watched = watchedByPlayer[player]
+	if not watched then
+		return
+	end
+	local rig = getRig(watched)
+	if not rig then
+		return
+	end
+	GrabEffects.burst(rig, color)
+end
+
 -- Forcejeo aceptado por el servidor (GrabEndsAt subió): sonido corto en el atrapado.
 local function onStruggle(watched: Watched)
 	local rig = getRig(watched)
