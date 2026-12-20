@@ -26,6 +26,7 @@ Cualquier idea es bienvenida: **anótala aquí sin miedo**. En la llamada semana
 | 19 | Riesgo: dos amigos repiten agarre y rescate para inflar sus números | Claude | Modo de juego | Por revisar | Del diseño 3.6; revisar antes de dar monedas |
 | 20 | Bots de prueba en Studio: muñecos que hagan de jugadores para probar agarre, rescate y premios sin abrir varias ventanas | Mayk | Otro | Por revisar | Pedido de Mayk; solo para pruebas (no sale en el juego publicado). Hoy el juego solo cuenta jugadores reales |
 | 21 | Disparar con clic izquierdo en modo apuntar (PC) | Claude | UI | Por revisar | Evaluar en el playtest; de la mira de "Más emoción 1b" |
+| 22 | Personajes elegibles: cada personaje = una skin hecha en Blender + su habilidad propia. Se desbloquean jugando, con monedas (como D-04: nunca con dinero real) | Mayk | Modo de juego | ⏳ Post-MVP | Orden: 1) rugido (hecho, D-21); 2) las demás habilidades de CONCEPTO.md (cáscara, humo, olfato, trepar); 3) juntarlas con las skins de Blender. Referencia: Forsaken. Personajes originales, nunca de otras series (derechos de autor) |
 |   |  |  |  |  |  |
 
 **Áreas:** modo de juego · habilidad · skin · mapa · evento · UI · sonido · monetización · marketing · otro
