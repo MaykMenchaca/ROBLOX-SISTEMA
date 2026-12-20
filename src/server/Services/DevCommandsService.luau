@@ -36,6 +36,7 @@ local HELP = table.concat({
 	"speed <jugador>",
 	"selftest",
 	"grab <zombie> <humano>",
+	"grabnow <zombie>  (como el botón AGARRAR; responde Ok, Miss, Cooldown...)",
 	"struggle <jugador>",
 	"rescue <rescatador>",
 	"grabs",
@@ -187,6 +188,8 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 			return HELP
 		end
 		return tostring(GrabService.tryStart(player, human))
+	elseif command == "grabnow" then
+		return GrabService.tryGrab(player)
 	elseif command == "struggle" then
 		return tostring(GrabService.struggle(player))
 	elseif command == "skill" then

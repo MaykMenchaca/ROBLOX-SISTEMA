@@ -4,7 +4,6 @@
 -- cambiar de estado se borra solo.
 -- Módulo de apoyo: el arranque no lo carga como controlador.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
@@ -12,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local CameraRig = require(script.Parent.CameraRig)
 local Sounds = require(Shared:WaitForChild("Sounds"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
@@ -38,6 +38,7 @@ GrabEffects.COLORS = table.freeze({
 	convert = Color3.fromRGB(90, 230, 110),
 	freed = Color3.fromRGB(90, 170, 255),
 	star = Color3.fromRGB(255, 220, 60),
+	bonk = Color3.fromRGB(255, 110, 190),
 })
 
 -- Textos flotantes ("¡ZOMBIE!", "¡LIBRE!"): tamaño en studs y cuánto suben.
@@ -69,24 +70,11 @@ local SOUND_SPEED_MIN = 0.95
 local SOUND_SPEED_MAX = 1.05
 local SOUND_GROUP_NAME = "GrabFx"
 
--- Sacudida de cámara: 3 empujones cada vez más pequeños y un último paso suave a cero.
-local SHAKE_STEPS = 4
-local SHAKE_TWEEN_INFO = TweenInfo.new(
-	Config.CAMERA_SHAKE_TIME / SHAKE_STEPS,
-	Enum.EasingStyle.Sine,
-	Enum.EasingDirection.InOut
-)
-
 -- Destello de pantalla completa (por ejemplo, verde al convertirte en zombie).
 local FLASH_START_TRANSPARENCY = 0.6
 local FLASH_TWEEN_INFO = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local rng = Random.new()
-
--- Estado de la sacudida en curso (solo hay una a la vez).
-local shakeThread: thread? = nil
-local shakeTween: Tween? = nil
-local shakeHumanoid: Humanoid? = nil
 
 -- Destello: el ScreenGui se crea una sola vez y se reutiliza.
 local flashGui: ScreenGui? = nil
@@ -296,75 +284,64 @@ function GrabEffects.playSound(rig: Rig, name: Sounds.SoundName)
 	sound:Play()
 end
 
--- ¿El jugador activó "reducir movimiento" en los ajustes de Roblox?
--- Se lee dentro de pcall: si la propiedad no existe, cuenta como que no.
-local function isReducedMotion(): boolean
-	local ok, value = pcall(function(): unknown
-		return (GuiService :: any).ReducedMotionEnabled
+-- Sonido 2D (sin distancia) para avisos de la interfaz. Un Sound por nombre en SoundService.
+-- Con `id` vacío no hace nada.
+function GrabEffects.playUiSound(name: Sounds.SoundName)
+	local info = Sounds[name]
+	if info.id == "" then
+		return
+	end
+	local soundName = `GrabFxUi{name}`
+	local existing = SoundService:FindFirstChild(soundName)
+	local sound: Sound
+	if existing and existing:IsA("Sound") then
+		sound = existing
+	else
+		sound = Instance.new("Sound")
+		sound.Name = soundName
+		sound.SoundId = info.id
+		sound.Volume = info.volume
+		sound.SoundGroup = getSoundGroup()
+		sound.Parent = SoundService
+	end
+	sound.PlaybackSpeed = rng:NextNumber(SOUND_SPEED_MIN, SOUND_SPEED_MAX)
+	sound.TimePosition = 0
+	sound:Play()
+end
+
+-- Texto que sube desde un punto del mundo y se desvanece en FX_TEXT_TIME segundos.
+function GrabEffects.floatTextAt(position: Vector3, text: string, color: Color3)
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "GrabFxTextAnchor"
+	attachment.Parent = workspace.Terrain
+	attachment.WorldPosition = position
+
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "GrabFxText"
+	gui.Adornee = attachment
+	gui.Size = FLOAT_GUI_SIZE
+	gui.StudsOffset = Vector3.zero
+	gui.MaxDistance = Config.GRAB_BAR_MAX_DISTANCE
+	gui.LightInfluence = 0
+	local label = newLabel("Text", text, color, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0))
+	label.Parent = gui
+	gui.Parent = attachment
+
+	local rise = FLOAT_END_OFFSET - FLOAT_START_OFFSET
+	TweenService:Create(gui, FLOAT_TWEEN_INFO, { StudsOffset = rise }):Play()
+	TweenService
+		:Create(label, FLOAT_TWEEN_INFO, { TextTransparency = 1, TextStrokeTransparency = 1 })
+		:Play()
+
+	task.delay(Config.FX_TEXT_TIME, function()
+		attachment:Destroy()
 	end)
-	return ok and value == true
 end
 
--- Para la sacudida en curso (si la hay) y devuelve la cámara a su sitio.
-local function stopShake()
-	local thread = shakeThread
-	shakeThread = nil
-	if thread and coroutine.status(thread) ~= "dead" then
-		task.cancel(thread)
-	end
-	local tween = shakeTween
-	shakeTween = nil
-	if tween then
-		tween:Cancel()
-	end
-	local humanoid = shakeHumanoid
-	shakeHumanoid = nil
-	if humanoid then
-		humanoid.CameraOffset = Vector3.zero
-	end
-end
-
--- Pequeño temblor de la cámara del jugador local. Es el ÚNICO sitio del juego que
--- escribe Humanoid.CameraOffset, y siempre termina en (0, 0, 0).
+-- Pequeño temblor de la cámara del jugador local. CameraRig es quien escribe
+-- Humanoid.CameraOffset; aquí solo se pide con los valores de Config.
 function GrabEffects.shakeCamera()
-	if isReducedMotion() then
-		return
-	end
-	stopShake()
-
-	local character = Players.LocalPlayer.Character
-	local found = character and character:FindFirstChildOfClass("Humanoid")
-	if not found then
-		return
-	end
-	local humanoid: Humanoid = found -- con tipo fijo para usarlo dentro del hilo
-	shakeHumanoid = humanoid
-
-	shakeThread = task.spawn(function()
-		for i = 0, SHAKE_STEPS - 1 do
-			-- Cada empujón es más pequeño: 100 %, 75 %, 50 %; el último vuelve a cero
-			-- para que la cámara termine suave, sin salto.
-			local target = Vector3.zero
-			if i < SHAKE_STEPS - 1 then
-				local size = Config.CAMERA_SHAKE_STRENGTH * (1 - i / SHAKE_STEPS)
-				target = rng:NextUnitVector() * size
-			end
-			local tween = TweenService:Create(humanoid, SHAKE_TWEEN_INFO, { CameraOffset = target })
-			shakeTween = tween
-			tween:Play()
-			task.wait(SHAKE_TWEEN_INFO.Time)
-		end
-		-- Se cancela el último tween ANTES de poner el cero: si no, su último paso
-		-- podría llegar después y dejar la cámara desviada.
-		local last = shakeTween
-		if last then
-			last:Cancel()
-		end
-		shakeTween = nil
-		shakeThread = nil
-		shakeHumanoid = nil
-		humanoid.CameraOffset = Vector3.zero
-	end)
+	CameraRig.shake(Config.CAMERA_SHAKE_STRENGTH, Config.CAMERA_SHAKE_TIME)
 end
 
 -- Crea (una sola vez) el ScreenGui del destello. Devuelve nil si no hay PlayerGui.

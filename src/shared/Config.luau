@@ -7,7 +7,7 @@ local SkillRules = require(script.Parent.SkillRules)
 local ShopRules = require(script.Parent.ShopRules)
 
 -- Recargas de las habilidades (segundos). Van aquí arriba para no repetir el número.
-local WATER_COOLDOWN = 8
+local WATER_COOLDOWN = 4
 local PUSHER_COOLDOWN = 12
 local LEAP_COOLDOWN = 10
 local ROAR_COOLDOWN = 20
@@ -19,7 +19,7 @@ end
 
 local SKILLS: { [string]: SkillRules.SkillInfo } = {
 	Water = skill({ side = "Humano", label = "AGUA", cooldown = WATER_COOLDOWN }),
-	Pusher = skill({ side = "Humano", label = "EMPUJE", cooldown = PUSHER_COOLDOWN }),
+	Pusher = skill({ side = "Humano", label = "BATE", cooldown = PUSHER_COOLDOWN }),
 	Leap = skill({ side = "Zombie", label = "SALTO", cooldown = LEAP_COOLDOWN }),
 	Roar = skill({ side = "Zombie", label = "RUGIDO", cooldown = ROAR_COOLDOWN }),
 }
@@ -50,7 +50,7 @@ local SHOP_ITEMS: { [string]: ShopRules.ItemInfo } = {
 		kind = "Skill",
 		side = "Humano",
 		price = PRICE_PUSHER,
-		label = "Empujador inflable",
+		label = "Bate inflable",
 		color = HUMAN_SKILL_COLOR,
 	}),
 	Leap = item({
@@ -161,9 +161,18 @@ return table.freeze({
 	STRUGGLE_MIN_INTERVAL = 0.2, -- intervalo mínimo entre toques que cuentan (segundos, D-11)
 	GRAB_DISTANCE = 6, -- distancia máxima para agarrar, con margen por latencia (studs)
 	GRAB_COOLDOWN = 1, -- espera del zombie antes de volver a agarrar (segundos, D-15)
-	GRAB_CHECK_INTERVAL = 0.1, -- cada cuánto se buscan agarres nuevos (segundos)
+	GRAB_MISS_COOLDOWN = 0.5, -- espera tras un AGARRAR fallido (segundos)
 	GRAB_FACE_DISTANCE = 3, -- distancia a la que queda la víctima frente al zombie (studs)
 	NET_MAX_PER_SECOND = 15, -- tope de mensajes por jugador y por remote (mensajes/segundo)
+
+	-- Sprint con energía (más emoción; D-20, propuesta hasta el playtest)
+	SPRINT_MULTIPLIER = 1.5, -- multiplicador de velocidad al correr (×)
+	SPRINT_DRAIN_TIME = 4, -- de energía llena a vacía corriendo (segundos)
+	SPRINT_REGEN_DELAY = 1, -- espera antes de recargar al soltar o vaciarse (segundos)
+	SPRINT_REGEN_TIME = 5, -- de energía vacía a llena (segundos)
+	SPRINT_TICK = 0.1, -- cada cuánto se recalcula la energía (segundos)
+	STAMINA_STEP = 0.05, -- redondeo del atributo de energía (fracción)
+	SPRINT_MAX_PER_SECOND = 10, -- tope de mensajes de sprint por jugador (mensajes/segundo)
 
 	-- Rescate (3.4)
 	RESCUE_DISTANCE = 6, -- distancia a la que el cliente muestra el botón de rescatar (studs, GDD 7)
@@ -186,7 +195,14 @@ return table.freeze({
 	-- Habilidades (4.8; GDD 10, propuesta hasta 4.9)
 	WATER_RANGE = 30, -- alcance del chorro de agua (studs)
 	WATER_PUSH = 8, -- distancia que empuja el agua (studs)
-	WATER_CONE = 60, -- apertura del cono del agua (grados)
+	WATER_AIM_CONE = 12, -- apertura de la mira del agua (grados)
+	WATER_AIM_RADIUS = 1.5, -- radio que siempre acierta junto a la mira (studs)
+	WATER_AIM_VERTICAL_SLACK = 4, -- margen vertical de la mira (studs)
+	WATER_AIM_MIN_Y = -0.8, -- componente Y mínima de la dirección de la mira
+	WATER_AIM_MIN_FACING = 0, -- coseno mínimo entre la mira y hacia donde mira el personaje (0 = hasta 90°; evita disparar a la espalda)
+	AIM_UNIT_TOLERANCE = 0.1, -- tolerancia del largo de la dirección enviada
+	AIM_SHOULDER_OFFSET = Vector3.new(1.75, 0.5, 0), -- cámara sobre el hombro (studs)
+	AIM_RAY_LENGTH = 300, -- largo del rayo de la cruz (studs)
 	WATER_COOLDOWN = WATER_COOLDOWN, -- recarga del agua (segundos)
 	PUSHER_RANGE = 8, -- alcance del empujador (studs)
 	PUSHER_PUSH = 18, -- distancia que empuja el empujador (studs)

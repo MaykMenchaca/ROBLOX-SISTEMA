@@ -4,7 +4,7 @@
 -- solo audio, nunca modelos con scripts.
 -- `id` va con la forma "rbxassetid://123"; `volume` de 0 a 1.
 
-export type SoundName = "Grab" | "Struggle" | "Convert" | "Rescue" | "Whistle"
+export type SoundName = "Grab" | "Struggle" | "Convert" | "Rescue" | "Whistle" | "Hit" | "Bonk"
 export type SoundInfo = { id: string, volume: number }
 
 local Sounds: { [SoundName]: SoundInfo } = {
@@ -14,6 +14,9 @@ local Sounds: { [SoundName]: SoundInfo } = {
 	Rescue = table.freeze({ id = "rbxassetid://99465753537158", volume = 0.8 }),
 	-- id vacío hasta elegir un silbato de la Creator Store (solo audio).
 	Whistle = table.freeze({ id = "", volume = 0.8 }),
+	-- ids vacíos hasta elegir sonidos de la Creator Store (solo audio).
+	Hit = table.freeze({ id = "", volume = 0.7 }),
+	Bonk = table.freeze({ id = "", volume = 0.7 }),
 }
 
 return table.freeze(Sounds)

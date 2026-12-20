@@ -53,7 +53,11 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 | `RESULTS_TIME` | 8 | s | Tiempo del resultado y los premios |
 | `AWARDS_MIN_SCORE` | 1 | rescates o conversiones | Mínimo para ganar Héroe o Mejor zombie |
 | `AWARDS_MAX_NAMES` | 2 | nombres | Nombres visibles en una tarjeta antes del "+N" |
-| `GRAB_CHECK_INTERVAL` | 0.1 | s | Cada cuánto se buscan agarres |
+| `GRAB_MISS_COOLDOWN` | 0.5 | s | Espera del zombie tras un AGARRAR que falla (D-19) |
+| `SPRINT_MULTIPLIER` | 1.5 | × | Velocidad al correr (D-20) *(propuesta)* |
+| `SPRINT_DRAIN_TIME` | 4 | s | De energía llena a vacía corriendo *(propuesta)* |
+| `SPRINT_REGEN_DELAY` | 1 | s | Espera antes de recargar *(propuesta)* |
+| `SPRINT_REGEN_TIME` | 5 | s | De energía vacía a llena *(propuesta)* |
 | `GRAB_FACE_DISTANCE` | 3 | studs | Separación cara a cara al agarrar |
 | `NET_MAX_PER_SECOND` | 15 | mensajes/s | Tope por jugador y remote (anti-inundación) |
 | `MAP_FALLBACK_RADIUS` | 60 | studs | Radio de respaldo si no hay mapa |
@@ -71,7 +75,7 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 Borrador: se confirma tras el playtest 2.6. Todo lo decide el servidor; el cliente solo pide ("agarrar", "forcejear", "rescatar") y muestra. El "agarre" es una atrapada de juego (un abrazo torpe de zombie de caricatura): sin morder ni dolor.
 
 ### Flujo
-1. **Agarrar:** el zombie (`State` Libre) toca a un humano Libre y no Inmune a menos de `GRAB_DISTANCE`. Zombie pasa a Agarrando y el humano a Atrapado; ambos quedan quietos, cara a cara. Empieza la barra de conversión.
+1. **Agarrar:** el zombie (`State` Libre) pulsa el botón AGARRAR (E en PC; D-19) y el servidor agarra al humano Libre y no Inmune más cercano a menos de `GRAB_DISTANCE`; si no hay nadie, falla y espera `GRAB_MISS_COOLDOWN`. Zombie pasa a Agarrando y el humano a Atrapado; ambos quedan quietos, cara a cara. Empieza la barra de conversión.
 2. **Forcejear:** el atrapado toca el botón grande "¡FORCEJEAR!" (o Espacio). Cada toque válido resta `STRUGGLE_REDUCTION` a la barra; los toques más rápidos que `STRUGGLE_MIN_INTERVAL` se ignoran, sin castigo. Forcejear **no libera solo**: gana tiempo para que llegue ayuda.
 3. **Rescatar:** un humano Libre a menos de `RESCUE_DISTANCE` del atrapado ve el botón "¡RESCATAR!" y lo toca (E en PC; D-16). El agarre se cancela; el zombie queda Aturdido `STUN_TIME`; el rescatado queda Inmune `IMMUNITY_TIME`; ambos humanos reciben impulso de velocidad. El rescatador suma 1 rescate y monedas extra *(3.6 y 5.x)*.
 4. **Convertir:** si la barra llega al final, el atrapado se vuelve zombie (velocidad `ZOMBIE_SPEED_CONVERTED`) y sigue jugando de inmediato; nadie se queda mirando.
@@ -147,7 +151,7 @@ Meta: unas 45 monedas por ronda promedio (unas 1000 por hora). Se mide en 4.9.
 ### Sumideros y precios
 | Qué | Nombre en Config | Precio | Rango |
 |---|---|---|---|
-| Empujador inflable | `PRICE_PUSHER` | 300 | 200–400 |
+| Bate inflable (antes empujador) | `PRICE_PUSHER` | 300 | 200–400 |
 | Rugido | `PRICE_ROAR` | 300 | 200–400 |
 | Skins (una de cada precio por bando) | `SKIN_PRICES` | 100 / 250 / 500 / 800 | ±30 % |
 
@@ -171,15 +175,18 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 | Habilidad | Se obtiene | Efecto |
 |---|---|---|
 | Pistola de agua (humano) | Gratis | De lejos: empuja poco y frena al primer zombie que tengas delante |
-| Empujador inflable (humano) | Monedas | De cerca: empuja fuerte a todos los zombies que tengas delante |
+| Bate inflable (humano) | Monedas | De cerca (arco de golpe y ¡BONK!): empuja fuerte a todos los zombies que tengas delante |
 | Salto (zombie) | Gratis | Impulso hacia adelante |
 | Rugido (zombie) | Monedas | Tras un aviso corto, frena a los humanos cercanos |
 
 | Nombre en Config | Valor | Rango |
 |---|---|---|
 | `WATER_RANGE` / `WATER_PUSH` | 30 / 8 studs | 20–40 / 5–12 |
-| `WATER_CONE` | 60° | 40–90 |
-| `WATER_COOLDOWN` | 8 s | 6–12 |
+| `WATER_AIM_CONE` (reemplaza a `WATER_CONE`) | 12° | 8–20 |
+| `WATER_AIM_RADIUS` *(propuesta)* | 1.5 studs | 1–3 |
+| `WATER_AIM_VERTICAL_SLACK` *(propuesta)* | 4 studs | 2–6 |
+| `WATER_AIM_MIN_FACING` | 0 (el servidor ignora la mira si apunta a más de 90° de hacia donde mira el personaje) | -0.2–0.5 |
+| `WATER_COOLDOWN` | 4 s (antes 8) | 3–8 |
 | `PUSHER_RANGE` / `PUSHER_PUSH` | 8 / 18 studs | 6–10 / 12–24 |
 | `PUSHER_CONE` | 120° | 90–150 |
 | `PUSHER_COOLDOWN` | 12 s | 10–16 |

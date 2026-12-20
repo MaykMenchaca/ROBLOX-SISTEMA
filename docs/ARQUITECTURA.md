@@ -28,6 +28,7 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── Sounds.luau            IDs y volúmenes de los sonidos
 │   ├── RemoteNames.luau       nombres de todos los remotes (una sola lista)
 │   ├── SkillRules.luau        lógica pura de las habilidades (4.8)
+│   ├── SprintRules.luau       lógica pura del sprint con energía (D-20)
 │   ├── DataRules.luau         lógica pura de los datos del jugador (4.4)
 │   ├── RewardRules.luau       lógica pura de las monedas por hito (4.5)
 │   └── HudText.luau       lógica pura del texto del HUD
@@ -46,6 +47,7 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── ActionButton.luau  botón de acción común (FORCEJEAR y RESCATAR)
 │   ├── ConversionBar.luau barra con tween
 │   ├── GrabEffects.luau   dibujos y sonidos de los efectos
+│   ├── CameraRig.luau     dueño de `Humanoid.CameraOffset` (temblor y cámara al hombro)
 │   ├── AwardsPanel.luau   dibujo del panel de premios
 │   │                      (módulos de apoyo del cliente: el arranque no los carga)
 │   └── Controllers/       un ModuleScript por controlador
@@ -88,6 +90,9 @@ DevCommandsService ──► SkillService
 DevCommandsService ──► ShopService
 
 SkillService ──► GrabService, InfectionService, PlayerStateService, MovementService
+SkillService ──► HeldItemService
+
+SprintService ──► MovementService, PlayerStateService
 
 ShopService ──► DataService, SkillService, SkinService
 SkinService ──► DataService, InfectionService
@@ -114,8 +119,9 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `Net` (servidor) + `RemoteNames` (shared) | existe | 3.3 | Crear **todos** los remotes desde una sola lista y pasar cada mensaje por la validación común (frecuencia, tipo) |
 | `PlayerStateService` | existe | 3.2 | Atributo `State` (Libre, Agarrando, Atrapado, Aturdido, Inmune) y sus transiciones permitidas |
 | `MovementService` | existe | 3.2 | **Única** que escribe `WalkSpeed` y `JumpHeight`; los demás piden `add`/`remove` modificadores con id (y `setBase` para la base) |
-| `DevCommandsService` | existe (solo Studio) | 3.2 | Comandos de prueba (`state`, `mod`, `freeze`, `speed`, `selftest`, `grab`, `struggle`, `grabs`, `rescue`, `zombie`, `stats`, `skill`, `skillready`, `mode` (5.2), `coins`, `data`, `datareload` (4.4), `buy` y `equip` (4.6)) vía `ServerStorage.DevCommands`; no hace nada fuera de Studio |
-| `GrabService` | existe | 3.3 / 3.4 | Detecta agarres solo (D-15: zombie Libre y humano Libre a `GRAB_DISTANCE`, sin pared sólida en medio), una sesión por víctima con Trove, forcejeo y un único fin (`finish`). Motivos: conversión, `ZombieGone`, `VictimGone`, `RoundEnd`, `Aborted` (si falla la apertura, ambos quedan Libres). Rescate: `tryRescue` → `finish("Rescued")` (3.4) |
+| `DevCommandsService` | existe (solo Studio) | 3.2 | Comandos de prueba (`state`, `mod`, `freeze`, `speed`, `selftest`, `grab`, `grabnow`, `struggle`, `grabs`, `rescue`, `zombie`, `stats`, `skill`, `skillready`, `mode` (5.2), `coins`, `data`, `datareload` (4.4), `buy` y `equip` (4.6)) vía `ServerStorage.DevCommands`; no hace nada fuera de Studio |
+| `GrabService` | existe | 3.3 / 3.4 | Ya no detecta agarres solo (D-19): `tryGrab` responde a `RequestGrab` (zombie Libre y humano Libre más cercano a `GRAB_DISTANCE`, sin pared sólida en medio; si falla, espera `GRAB_MISS_COOLDOWN`), una sesión por víctima con Trove, forcejeo y un único fin (`finish`). Motivos: conversión, `ZombieGone`, `VictimGone`, `RoundEnd`, `Aborted` (si falla la apertura, ambos quedan Libres). Rescate: `tryRescue` → `finish("Rescued")` (3.4) |
+| `SprintService` | existe | D-20 | Dueño de la energía del sprint y de los atributos `Stamina` y `Sprinting`; atiende `RequestSprint`; usa `MovementService` (modificador de velocidad) y `PlayerStateService` (solo corre quien está `Libre`) |
 | `RescueService` | existe | 3.4 | Quién puede rescatar (Humano `Libre`, vivo), a quién (el atrapado más cercano, con la barra sin llenar y sin pared en medio) y el impulso de velocidad `"RescueBoost"` para rescatador y rescatado. El fin del agarre lo hace GrabService |
 | `RoundStatsService` | existe | 3.6 | Contadores de la ronda (rescates, conversiones, orden de conversión) y premios; envía `RoundAwards` |
 | `DataService` | existe | 4.4 | Perfiles con ProfileStore: **el único que carga y guarda datos** (`_DEV` en pruebas); monedas (`addCoins`) y la bienvenida (`WelcomeClaimed`); comandos `coins`, `data`, `datareload` |
@@ -131,8 +137,16 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `StampedeService` | existe | 5.2 | Zonas, cruces, llegada, conversión al fallar y zombies fuera de las zonas. Es el ÚNICO que escribe los atributos `CrossNumber`, `CrossTarget` y `CrossTargetPosition`; usa `GrabService`, `InfectionService`, `PlayerStateService`, `RoundStatsService` y `MapService` |
 | `GrabController` | existe | 3.3 / 3.5 | Barra y forcejeo: Espacio/mando por `ContextActionService`; barra con `ConversionBar` (sin trabajo por cuadro) y botón con `ActionButton` ("¡FORCEJEAR!" en pantallas táctiles) |
 | `RescueController` | existe | 3.4 / 3.5 | Botón ¡RESCATAR! cuando eres Humano `Libre` y hay un atrapado cerca; también E en PC y `ButtonX` en mando. Solo pide (`RequestRescue`) y muestra; botón con `ActionButton` + aro amarillo (único `Highlight` local) |
+| `GrabButtonController` | existe | D-19 | Botón AGARRAR (E en PC) para el zombie Libre; brilla cuando hay un humano al alcance. Solo pide (`RequestGrab`) y muestra |
+| `SprintController` | existe | D-20 | Shift (PC) o botón CORRER (mantener) y barra de energía bajo el personaje; solo pide (`RequestSprint`) y lee `Stamina` y `Sprinting` |
+| `TouchLayout` (módulo de apoyo del cliente) | existe | D-19 / D-20 | Coloca los botones táctiles para que no se encimen; no decide nada de juego |
 | `GrabFxController` | existe | 3.5 | Barras sobre la cabeza de cada atrapado, efectos y sonidos; solo lee `State`, `Rol` y `GrabEndsAt` |
 | `AwardsController` | existe | 3.6 | Dibuja los premios con `AwardsPanel`; oculta el texto del HUD mientras se ve el panel |
+| `AimController` | existe | 1b | Modo apuntar con la pistola de agua: cruz, cámara al hombro (vía `CameraRig`) y dirección de la mira; dueño de `RotationType` y `MouseBehavior`; usa `AimRules` y `Config.AIM_*` |
+| `SkillFeedbackController` | existe | 1b | Recibe `SkillFeedback` del servidor y muestra la X de acierto en la cruz y el ¡BONK! |
+| `HeldItemService` + `ToolModels` | existe | 1b | Servidor: pone la pistola o el bate en la mano del personaje (modelos de `ToolModels`); lo llama `SkillService`; se limpia con Trove al morir o salir |
+| `AimRules` (en `src/shared`) | existe | 1b | Lógica pura de la mira: valida dirección (largo unitario, `WATER_AIM_MIN_Y`, `WATER_AIM_MIN_FACING`) y el acierto por cono (`WATER_AIM_CONE`, `WATER_AIM_RADIUS`, `WATER_AIM_VERTICAL_SLACK`) |
+| `CameraRig` | existe | 1b | Cliente: único dueño de `Humanoid.CameraOffset` (temblor y hombro) |
 | `SkillController` | existe | 4.8 | Botón de habilidad con recarga visible; solo pide (`RequestSkill`) y muestra. Ya no tiene "cambiar": la habilidad se elige en la tienda (4.6) |
 | `StampedeController` (cliente) | existe | 5.2 | Silbato, aviso del cruce (con `HudController.announce`) y flecha "¡AQUÍ!" (solo humanos); solo lee `CrossNumber`, `CrossTarget` y `CrossTargetPosition` y muestra |
 | `CoinsController` (cliente) | existe | 4.5 / v2 | Píldora de monedas arriba al centro (fila compartida `UiTheme.topRow`), con "+N" que vuela hacia ella; solo lee el atributo `Coins` |
@@ -168,6 +182,8 @@ Compras con Robux (Fase 5) irán en un único `MonetizationService` con `Process
 | `Rol` | string o nil (`Types.Rol`) | InfectionService | RoundService (vía `getRol`), controladores, GrabFxController | existe |
 | `State` | string (`Types.PlayerState`) | PlayerStateService | GrabService, SkillService, controladores, GrabFxController | existe |
 | `GrabEndsAt` | number (hora del servidor) | GrabService | GrabController (dibuja la barra con `workspace:GetServerTimeNow()`, sin mandar datos cada frame), GrabFxController, RescueController | existe |
+| `Stamina` | number (energía del sprint, 0 a 1) | SprintService | SprintController | existe (D-20) |
+| `Sprinting` | boolean | SprintService | SprintController | existe (D-20) |
 | `HumanSkill` | string (id de habilidad) | SkillService | SkillController | existe (4.8) |
 | `ZombieSkill` | string (id de habilidad) | SkillService | SkillController | existe (4.8) |
 | `SkillReadyAt` | number (hora del servidor) | SkillService | SkillController (dibuja la recarga con `workspace:GetServerTimeNow()`) | existe (4.8) |
@@ -184,7 +200,7 @@ Reglas: los nombres de atributos van en `Attributes.luau`; cada atributo tiene *
 
 ## 6. Matriz de remotes
 
-**Hoy: `RequestStruggle`, `RequestRescue`, `RoundAwards`, `RequestSkill`, `RequestBuyItem` y `RequestEquipItem`.** El resto del estado llega al cliente con atributos replicados.
+**Hoy: `RequestGrab`, `RequestSprint`, `RequestStruggle`, `RequestRescue`, `RoundAwards`, `RequestSkill`, `RequestBuyItem` y `RequestEquipItem`.** El resto del estado llega al cliente con atributos replicados.
 
 **Monedas (4.4/4.5): sin remotes nuevos.** El cliente solo lee el atributo `Coins`.
 
@@ -192,12 +208,15 @@ Todos los remotes del cliente al servidor son **de intención** ("quiero agarrar
 
 | Remote | Dirección | Argumentos | Validación en el servidor |
 |---|---|---|---|
-| `RequestStruggle` (existe) | cliente → servidor | ninguno | `Net.on`: máx. `NET_MAX_PER_SECOND` por jugador; quien pide debe ser la víctima de una sesión abierta con la barra sin llenar; cuenta como máximo 1 toque cada `STRUGGLE_MIN_INTERVAL` (0.2 s); los extra se ignoran (no castigan). No hay `RequestGrab`: el agarre lo detecta el servidor (D-15) |
+| `RequestStruggle` (existe) | cliente → servidor | ninguno | `Net.on`: máx. `NET_MAX_PER_SECOND` por jugador; quien pide debe ser la víctima de una sesión abierta con la barra sin llenar; cuenta como máximo 1 toque cada `STRUGGLE_MIN_INTERVAL` (0.2 s); los extra se ignoran (no castigan). |
+| `RequestGrab` (existe; D-19) | cliente → servidor | ninguno (se ignora cualquier argumento) | `Net.on`: máx. `NET_MAX_PER_SECOND` (15/s) por jugador; `checkGrabRequest`: quien pide está en el juego y vivo, es Zombie y `Libre`, y no está en espera (`GRAB_COOLDOWN` o `GRAB_MISS_COOLDOWN`); el servidor elige al humano `Libre` más cercano a ≤ `GRAB_DISTANCE`, sin pared sólida en medio; `GrabService.tryGrab` revisa todo otra vez |
+| `RequestSprint` (existe; D-20) | cliente → servidor | `on: boolean` | `Net.on`: máx. `SPRINT_MAX_PER_SECOND` (10) por jugador; el tipo debe ser booleano; solo corre quien está vivo y `Libre` y con energía; el servidor lleva la energía y quita el sprint al vaciarse |
 | `RequestRescue` (existe) | cliente → servidor | ninguno (se ignora cualquier argumento) | `Net.on`: máx. `NET_MAX_PER_SECOND` por jugador; quien pide está en el juego y vivo; es Humano y `Libre` (Inmune, Atrapado o Agarrando no rescatan; D-16); el servidor elige al atrapado más cercano a ≤ `RESCUE_DISTANCE + RESCUE_DISTANCE_MARGIN` con la barra sin llenar; sin pared sólida en medio; `GrabService.tryRescue` revisa otra vez la sesión antes de terminarla |
 | `RoundAwards` (existe) | servidor → cliente | tabla de premios | Solo el servidor la envía, con `Net.fireAll` al pasar a Results; en el servidor hay un sumidero (`Net.on` vacío) que descarta lo que mande un cliente |
 | `RequestBuyItem` (existe 4.6; reemplaza `RequestBuySkin`) | cliente → servidor | `itemId: string` | `Net.on`: máx. `SHOP_BUY_MAX_PER_SECOND` (1) por segundo; `ShopRules.findItem` revisa tipo y largo (`SHOP_ID_MAX_LENGTH`) y que exista en `Config.SHOP_ITEMS`; la tienda está abierta (fase Lobby, Intermission o Results); no lo tiene ya; saldo suficiente (todo en DataService) |
 | `RequestEquipItem` (existe 4.6; reemplaza `RequestEquipSkin`) | cliente → servidor | `itemId: string` | `Net.on`: máx. `SHOP_EQUIP_MAX_PER_SECOND` (2) por segundo; mismas revisiones de id; lo tiene en el inventario; si es una skin, la pone o la quita si ya estaba puesta |
-| `RequestSkill` (existe 4.8) | cliente → servidor | ninguno (se ignora cualquier argumento) | `Net.on`: máx. por segundo por jugador; el servidor usa la habilidad equipada de su bando; `SkillRules.canUse` revisa fase `Round`, bando con habilidad y `State` (los humanos, si están Libres o Inmunes; los zombies, solo Libres); `SkillRules.isReady` revisa la recarga del servidor (`SkillReadyAt`) |
+| `SkillFeedback` (existe 1b) | servidor → cliente (`Net.fireClient`, sumidero) | acierto o golpe de la habilidad | el cliente solo lo muestra; no responde nada |
+| `RequestSkill(aim: Vector3?)` (existe 4.8; `aim` desde 1b) | cliente → servidor | `aim` opcional: dirección de la mira | `aim` debe ser Vector3 finito, de largo ≈1 (`AIM_UNIT_TOLERANCE`), con Y ≥ `WATER_AIM_MIN_Y` y a ≤ 90° de hacia donde mira el personaje (`WATER_AIM_MIN_FACING`); si no vale, se ignora la mira. Además `Net.on`: máx. por segundo por jugador; el servidor usa la habilidad equipada de su bando; `SkillRules.canUse` revisa fase `Round`, bando con habilidad y `State` (los humanos, si están Libres o Inmunes; los zombies, solo Libres); `SkillRules.isReady` revisa la recarga del servidor (`SkillReadyAt`) |
 Se borró `RequestEquipSkill` (4.8) en la 4.6: la habilidad equipada se elige en la tienda con `RequestEquipItem`, y ya no se cambia durante la ronda.
 
 Validación común (en `Net`): si el tipo no es el esperado o pasa el límite de frecuencia, se ignora el mensaje y se anota un `warn` limitado. Nunca se usa `RemoteFunction` del servidor al cliente (el cliente podría no responder nunca). Los remotes se conectan en `Start()`, no en `Init()`.
@@ -229,13 +248,15 @@ Regla: si un servicio guarda algo por jugador, tiene `OnPlayerRemoving` y lo bor
 | Contadores y premios de la ronda | RoundStatsService | GrabService y RescueService llaman `record*`; RoundService, `startRound`/`finishRound`/`reset` |
 | `Anchored` y soldadura del agarre | GrabPhysics | GrabService llama `pin` y su limpieza |
 | Estado del jugador (`State`) | PlayerStateService | piden la transición; si no es válida, se rechaza |
+| Energía del sprint (`Stamina`, `Sprinting`) | SprintService | piden correr con `RequestSprint`; la velocidad la aplica MovementService |
 | `WalkSpeed` / `JumpHeight` | MovementService | agregan o quitan modificadores con nombre (`add`/`remove`) |
 | Posición al aparecer / teletransporte | MapService | llaman `teleportToMap` / `sendToLobby` |
 | Habilidades, recargas (`SkillReadyAt`) y empuje o salto | SkillService (la física visual, SkillPhysics) | `SkillController` solo pide con `RequestSkill` y muestra |
 | Habilidad equipada | ShopService decide (compra y equipa) | SkillService la aplica (atributos `HumanSkill` / `ZombieSkill`) |
 | Aspecto del personaje (skin) | SkinService | aplica las piezas de `SkinLooks`; DataService guarda `HumanSkin` / `ZombieSkin` |
 | Remotes | `Net` | registran su manejador con `Net.on` |
-| `Humanoid.CameraOffset` | `GrabEffects.shakeCamera` (cliente) | no lo tocan |
+| `Humanoid.CameraOffset` | `CameraRig` (cliente; `GrabEffects.shakeCamera` ya no lo toca, pide el temblor a CameraRig) | no lo tocan |
+| `Humanoid.RotationType` y `UserInputService.MouseBehavior` | `AimController` (cliente, al apuntar) | no lo tocan |
 | Qué efecto toca | `GrabFxController` con `GrabFxRules` | cómo se dibuja → `ConversionBar` / `GrabEffects` |
 | Guardar datos y monedas | DataService | usan su API (`addCoins`, `trySpend`…); nunca DataStore directo |
 | Entrada y salida de jugadores | `init.server.luau` | implementan `OnPlayerAdded` / `OnPlayerRemoving` |

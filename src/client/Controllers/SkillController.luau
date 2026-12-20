@@ -1,6 +1,6 @@
 --!strict
 -- Habilidades (lado del cliente): botón redondo para usar la habilidad equipada.
--- El cliente solo PIDE (RequestSkill, sin argumentos) y MUESTRA lo que dicen los
+-- El cliente solo PIDE (RequestSkill, con la dirección de la mira si apunta) y MUESTRA lo que dicen los
 -- atributos del servidor. Si se puede usar, la recarga y los efectos los decide el servidor.
 -- Sin trabajo por cuadro: se redibuja al cambiar un atributo y el anillo de recarga
 -- se llena con un tween.
@@ -16,7 +16,9 @@ local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local SkillRules = require(Shared:WaitForChild("SkillRules"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
+local AimController = require(script.Parent.AimController)
 local ActionButton = require(script.Parent.Parent.ActionButton)
+local TouchLayout = require(script.Parent.Parent.TouchLayout)
 local UiIcons = require(script.Parent.Parent.UiIcons)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
@@ -28,16 +30,6 @@ local Colors = UiTheme.Colors
 local ACTION_NAME = "Skill"
 local KEY_HINT = "Q"
 local FACE_SIZE = 0.82 -- la cara ocupa esto del botón; el resto es el anillo
--- Botón de salto de Roblox (mismas cuentas que los controles táctiles), en píxeles.
-local SMALL_SCREEN = 500 -- lado corto hasta el que la pantalla cuenta como "chica"
-local JUMP_SMALL = 70
-local JUMP_LARGE = 120
-local BUTTON_SMALL = 84 -- lado del botón de habilidad en pantalla chica
-local BUTTON_LARGE = 124
-local GAP = 10 -- espacio entre el botón de habilidad y el de salto
-local EDGE = 4 -- margen mínimo con el borde de abajo (píxeles)
--- ¡RESCATAR! (RescueController) termina en este alto de la pantalla (fracción, su Position.Y).
-local RESCUE_BOTTOM = 0.6
 -- Transparencias del anillo: 0 = se ve, 1 = no se ve (corte en la mitad del degradado).
 local RIGHT_HALF = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 0),
@@ -117,7 +109,8 @@ local function sendSkill()
 	end
 	local remote = skillRemote
 	if remote then
-		remote:FireServer()
+		-- Si se apunta, va la dirección de la cruz; si no, nil (el servidor usa hacia dónde mira).
+		remote:FireServer(AimController.getAimDirection())
 	end
 end
 
@@ -220,39 +213,14 @@ local function draw(refs: ButtonRefs, side: SkillRules.Side)
 	end
 end
 
--- Rectángulo del botón de salto de Roblox en píxeles de `screenGui`. Usa el botón real
--- (PlayerGui.TouchGui.TouchControlFrame.JumpButton) y, si no existe, las cuentas de Roblox.
-local function jumpRect(screenGui: ScreenGui): (Vector2, Vector2)
-	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	local touchGui = playerGui and playerGui:FindFirstChild("TouchGui")
-	local frame = touchGui and touchGui:FindFirstChild("TouchControlFrame")
-	local jump = frame and frame:FindFirstChild("JumpButton")
-	if jump and jump:IsA("GuiObject") and jump.AbsoluteSize.X > 0 then
-		return jump.AbsolutePosition - screenGui.AbsolutePosition, jump.AbsoluteSize
-	end
-	local screen = screenGui.AbsoluteSize
-	local small = math.min(screen.X, screen.Y) <= SMALL_SCREEN
-	local size = if small then JUMP_SMALL else JUMP_LARGE
-	local left = screen.X - (size * 1.5 - 10)
-	local top = screen.Y - (if small then size + 20 else size * 1.75)
-	return Vector2.new(left, top), Vector2.new(size, size)
-end
-
--- Coloca el botón a la izquierda del salto (sin taparlo) y siempre por debajo de
--- ¡RESCATAR!, que va justo encima del salto: así nunca se rozan.
+-- Coloca el botón según TouchLayout (a la izquierda del salto, bajo ¡RESCATAR!).
 local function place(root: TextButton, screenGui: ScreenGui)
-	local screen = screenGui.AbsoluteSize
-	if screen.Y <= 0 then
+	if screenGui.AbsoluteSize.Y <= 0 then
 		return
 	end
-	local jumpPos, jumpSize = jumpRect(screenGui)
-	local small = math.min(screen.X, screen.Y) <= SMALL_SCREEN
-	local side = if small then BUTTON_SMALL else BUTTON_LARGE
-	local bottom = jumpPos.Y + jumpSize.Y * 0.5
-	local top = math.max(bottom - side, screen.Y * RESCUE_BOTTOM + GAP)
-	side = math.max(math.min(side, screen.Y - EDGE - top), JUMP_SMALL * 0.8)
-	root.Size = UDim2.fromOffset(side, side)
-	root.Position = UDim2.fromOffset(jumpPos.X - GAP, top + side)
+	local pos, size = TouchLayout.skillRect(screenGui)
+	root.Size = UDim2.fromOffset(size.X, size.Y)
+	root.Position = UDim2.fromOffset(pos.X + size.X, pos.Y + size.Y)
 end
 
 local function show()

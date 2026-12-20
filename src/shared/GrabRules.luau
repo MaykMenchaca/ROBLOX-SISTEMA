@@ -132,6 +132,47 @@ function GrabRules.nearestInRange(
 	return bestId
 end
 
+-- Botón AGARRAR: lo que el servidor sabe del zombie que pide agarrar.
+export type GrabRequestInfo = {
+	active: boolean,
+	rol: string?,
+	state: string?,
+	busy: boolean,
+	cooldownUntil: number?,
+	now: number,
+	safe: boolean,
+}
+
+-- "Dead" y "Miss" los pone el servicio (GrabService), no esta función.
+export type GrabRequestResult =
+	"Ok"
+	| "NotActive"
+	| "NotZombie"
+	| "BadState"
+	| "Busy"
+	| "Cooldown"
+	| "Safe"
+	| "Dead"
+	| "Miss"
+
+-- ¿Puede este zombie intentar un agarre ahora? Se revisa en este orden.
+function GrabRules.checkGrabRequest(info: GrabRequestInfo): GrabRequestResult
+	if not info.active then
+		return "NotActive"
+	elseif info.rol ~= "Zombie" then
+		return "NotZombie"
+	elseif info.state ~= "Libre" then
+		return "BadState"
+	elseif info.busy then
+		return "Busy"
+	elseif info.cooldownUntil ~= nil and info.cooldownUntil > info.now then
+		return "Cooldown"
+	elseif info.safe then
+		return "Safe"
+	end
+	return "Ok"
+end
+
 -- Rescate: ¿la barra de conversión ya se llenó? Si `endsAt <= now`, la conversión está
 -- decidida y ya no se puede rescatar. La usan el servidor y el cliente.
 -- Ojo con el reloj: `now` debe ser `workspace:GetServerTimeNow()` (el mismo reloj con
