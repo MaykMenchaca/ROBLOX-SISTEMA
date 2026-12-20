@@ -19,7 +19,7 @@ export type RoundAwards = AwardRules.RoundAwards
 export type SkillId = SkillRules.SkillId
 export type SkillResult = SkillRules.SkillResult
 export type MomentKind = MomentRules.MomentKind
-export type SkillFeedbackKind = "Hit" | "Bonk"
+export type SkillFeedbackKind = "Hit" | "Bonk" | "Swing"
 export type Mode = StampedeRules.Mode
 export type ZoneName = StampedeRules.ZoneName
 

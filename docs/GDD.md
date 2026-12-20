@@ -59,8 +59,8 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 | `SPRINT_REGEN_DELAY` | 1.5 | s | Espera antes de recargar *(propuesta)* |
 | `SPRINT_REGEN_TIME` | 9 | s | De energía vacía a llena *(propuesta)* |
 | `SPRINT_AUTO_RESUME` | 0.5 | fracción | Energía con la que la palanca vuelve a correr sola *(propuesta)* |
-| `STICK_RUN_DISTANCE` | 42 | píxeles | Cuánto se sube la palanca para correr *(propuesta)* |
-| `STICK_LOCK_DISTANCE` | 140 | píxeles | Altura del candado para seguir corriendo *(propuesta)* |
+| `STICK_RUN_DISTANCE` | 95 | píxeles | Cuánto se sube la palanca para correr *(propuesta)* |
+| `STICK_LOCK_DISTANCE` | 180 | píxeles | Altura del candado para seguir corriendo *(propuesta)* |
 | `TRAINING_COOLDOWN` | 2 | s | Recarga al practicar habilidades en el lobby *(propuesta)* |
 | `BUFF_SPAWN_INTERVAL` | 15 | s | Cada cuánto aparece un power-up *(propuesta)* |
 | `BUFF_FIRST_DELAY` | 10 | s | Primer power-up tras soltar a los zombies *(propuesta)* |

@@ -131,8 +131,8 @@ return table.freeze({
 	SPRINT_TICK = 0.1, -- cada cuánto se recalcula la energía (segundos)
 	STAMINA_STEP = 0.05, -- redondeo del atributo de energía (fracción)
 	SPRINT_AUTO_RESUME = 0.5, -- energía con la que la palanca vuelve a correr sola tras vaciarse (fracción)
-	STICK_RUN_DISTANCE = 42, -- cuánto se sube la palanca para correr (píxeles)
-	STICK_LOCK_DISTANCE = 140, -- a qué altura queda el candado para seguir corriendo (píxeles)
+	STICK_RUN_DISTANCE = 95, -- cuánto se sube la palanca para correr (píxeles; caminar normal usa unos 60)
+	STICK_LOCK_DISTANCE = 180, -- a qué altura queda el candado para seguir corriendo (píxeles)
 	SPRINT_MAX_PER_SECOND = 10, -- tope de mensajes de sprint por jugador (mensajes/segundo)
 
 	-- Momentos (más emoción; propuesta hasta el playtest)
@@ -156,6 +156,9 @@ return table.freeze({
 	FX_SOUND_MAX_DISTANCE = 80, -- a partir de esta distancia no se oye (studs)
 	CAMERA_SHAKE_TIME = 0.25, -- duración del temblor de cámara (segundos)
 	CAMERA_SHAKE_STRENGTH = 0.3, -- desplazamiento máximo de la cámara (studs)
+	HIT_FX_MAX_DISTANCE = 110, -- más lejos que esto no se dibujan los golpes (studs)
+	HIT_SHAKE_TIME = 0.22, -- temblor de cámara de quien da el golpe (segundos)
+	HIT_SHAKE_STRENGTH = 0.45, -- fuerza de ese temblor (studs)
 
 	-- Premios (3.6)
 	AWARDS_MIN_SCORE = 1, -- mínimo para ganar Héroe o Mejor zombie (rescates o conversiones)

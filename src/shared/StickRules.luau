@@ -9,7 +9,7 @@ export type Zone = "Walk" | "Run" | "Lock"
 -- run y lock: cuánto hay que subir el dedo (píxeles).
 export type StickTuning = { run: number, lock: number }
 
-local RUN_ANGLE = 50 -- qué tan de lado se puede ir y empezar a correr (grados desde arriba)
+local RUN_ANGLE = 35 -- qué tan de lado se puede ir y empezar a correr (grados desde arriba)
 local KEEP_ANGLE = 70 -- ya corriendo se permite girar más, para no cortar en las curvas
 local LOCK_ANGLE = 30 -- el candado está justo arriba
 local KEEP = 0.75 -- ya dentro de una zona, se sale al bajar de esta fracción (evita parpadeos)

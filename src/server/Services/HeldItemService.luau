@@ -26,8 +26,11 @@ type Held = {
 	tween: Tween?,
 }
 
-local SWING_ANGLE = math.rad(-100)
-local SWING_INFO = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, true)
+-- El bate barre de derecha a izquierda (igual que la estela de HitFx) y vuelve.
+local SWING_FROM = CFrame.Angles(0, math.rad(-70), 0)
+local SWING_TO = CFrame.Angles(0, math.rad(85), 0)
+local SWING_INFO = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local RETURN_INFO = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut)
 local WAIT_TIMEOUT = 10
 
 local held: { [Player]: Held } = {}
@@ -117,7 +120,7 @@ local function refresh(player: Player)
 	if isR6 then
 		grip = ToolModels.R6_ARM_OFFSET * grip
 	end
-	handle.CFrame = hand.CFrame * grip
+	-- Se mueve el modelo entero: mover solo el Handle dejaba las demás piezas tiradas lejos.
 	model:PivotTo(hand.CFrame * grip)
 
 	local weld = Instance.new("Weld")
@@ -138,7 +141,24 @@ local function refresh(player: Player)
 	model.Parent = character
 end
 
--- Gira el bate hacia delante y vuelve. No hace nada si no tiene el bate.
+-- Mueve el bate a `goal`; `onDone` se llama solo si nadie interrumpió el movimiento.
+local function playTween(entry: Held, info: TweenInfo, goal: CFrame, onDone: (() -> ())?)
+	local tween = TweenService:Create(entry.weld, info, { C0 = goal })
+	entry.tween = tween
+	tween.Completed:Once(function()
+		if entry.tween ~= tween then
+			return
+		end
+		entry.tween = nil
+		tween:Destroy()
+		if onDone then
+			onDone()
+		end
+	end)
+	tween:Play()
+end
+
+-- Barre con el bate y vuelve. No hace nada si no tiene el bate.
 function HeldItemService.swing(player: Player)
 	local entry = held[player]
 	if entry == nil or entry.kind ~= "Pusher" or entry.model.Parent == nil then
@@ -149,17 +169,10 @@ function HeldItemService.swing(player: Player)
 		return
 	end
 	stopTween(entry)
-	local tween = TweenService:Create(entry.weld, SWING_INFO, {
-		C0 = entry.grip * CFrame.Angles(SWING_ANGLE, 0, 0),
-	})
-	entry.tween = tween
-	tween.Completed:Once(function()
-		if entry.tween == tween then
-			entry.tween = nil
-			tween:Destroy()
-		end
+	entry.weld.C0 = SWING_FROM * entry.grip
+	playTween(entry, SWING_INFO, SWING_TO * entry.grip, function()
+		playTween(entry, RETURN_INFO, entry.grip, nil)
 	end)
-	tween:Play()
 end
 
 local function clearCharacterTrove(player: Player)

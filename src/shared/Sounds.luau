@@ -12,6 +12,7 @@ export type SoundName =
 	| "Whistle"
 	| "Hit"
 	| "Bonk"
+	| "BatSwing"
 	| "Streak"
 	| "Tick"
 	| "NearMiss"
@@ -28,7 +29,8 @@ local Sounds: { [SoundName]: SoundInfo } = {
 	Whistle = table.freeze({ id = "", volume = 0.8 }),
 	-- ids vacíos hasta elegir sonidos de la Creator Store (solo audio).
 	Hit = table.freeze({ id = "", volume = 0.7 }),
-	Bonk = table.freeze({ id = "", volume = 0.7 }),
+	Bonk = table.freeze({ id = "", volume = 0.9 }),
+	BatSwing = table.freeze({ id = "", volume = 0.5 }),
 	-- ids vacíos hasta elegir sonidos de la Creator Store (solo audio).
 	Streak = table.freeze({ id = "", volume = 0.6 }),
 	Tick = table.freeze({ id = "", volume = 0.4 }),

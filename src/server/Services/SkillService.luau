@@ -43,11 +43,9 @@ local ROAR_WINDUP_ID = "RoarWindup" -- zombie quieto mientras avisa que va a rug
 
 -- Colores y duración de los efectos visuales (segundos).
 local WATER_COLOR = Color3.fromRGB(60, 160, 255)
-local PUSHER_COLOR = Color3.fromRGB(255, 110, 190)
 local ROAR_COLOR = Color3.fromRGB(230, 50, 50)
 local FX_TIME = 0.25
 local ROAR_FX_TIME = 0.2
-local PUSHER_ARC_TIME = 0.2
 -- Por debajo de este largo horizontal una dirección se considera vertical (sin rumbo).
 local AIM_FACING_EPSILON = 0.01
 
@@ -277,18 +275,12 @@ local function usePusher(player: Player, parts: CharacterQuery.AliveParts)
 	local look = parts.root.CFrame.LookVector
 
 	HeldItemService.swing(player)
+	-- La estela y el golpe los dibuja cada cliente (HitFx): aquí solo se avisa dónde fueron.
+	Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Swing", origin, look, player)
 	for _, target in findPushTargets(player, parts, Config.PUSHER_RANGE, Config.PUSHER_CONE) do
 		target.push(origin, look, Config.PUSHER_PUSH)
-		Net.fireClient(RemoteNames.SKILL_FEEDBACK, player, "Bonk", target.position)
+		Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Bonk", target.position, look, player)
 	end
-	SkillPhysics.arc(
-		origin,
-		look,
-		Config.PUSHER_RANGE * 0.6,
-		Config.PUSHER_CONE,
-		PUSHER_COLOR,
-		PUSHER_ARC_TIME
-	)
 end
 
 -- Salto del zombie hacia donde mira. Las paredes las frena la física.

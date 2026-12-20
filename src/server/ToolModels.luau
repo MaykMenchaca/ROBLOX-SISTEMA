@@ -10,10 +10,12 @@ type PartSpec = {
 	color: Color3,
 	shape: Enum.PartType,
 	offset: CFrame, -- respecto al Handle
+	neon: boolean?, -- brilla en la oscuridad
 }
 
 local MODEL_NAME = "HeldItem"
 local HANDLE_NAME = "Handle"
+local UPRIGHT = CFrame.Angles(0, 0, math.rad(90)) -- pone de pie un cilindro
 
 -- La primera pieza de cada lista es el Handle (el resto se une a ella).
 local SPECS: { [ToolKind]: { PartSpec } } = {
@@ -42,18 +44,41 @@ local SPECS: { [ToolKind]: { PartSpec } } = {
 	},
 	Pusher = {
 		{
-			name = HANDLE_NAME, -- mango amarillo
+			name = HANDLE_NAME, -- mango oscuro
 			size = Vector3.new(0.3, 1.4, 0.3),
-			color = Color3.fromRGB(255, 220, 40),
+			color = Color3.fromRGB(35, 37, 48),
 			shape = Enum.PartType.Block,
 			offset = CFrame.new(),
 		},
 		{
-			name = "Head", -- cabeza rosa gruesa
-			size = Vector3.new(0.8, 1.4, 0.8),
-			color = Color3.fromRGB(255, 110, 190),
-			shape = Enum.PartType.Block,
-			offset = CFrame.new(0, 1.4, 0),
+			name = "Head", -- cuerpo rosa inflado (el cilindro va acostado sobre su eje X)
+			size = Vector3.new(1.7, 0.85, 0.85),
+			color = Color3.fromRGB(255, 70, 170),
+			shape = Enum.PartType.Cylinder,
+			offset = CFrame.new(0, 1.5, 0) * UPRIGHT,
+		},
+		{
+			name = "Cap", -- punta redonda
+			size = Vector3.new(0.85, 0.85, 0.85),
+			color = Color3.fromRGB(255, 70, 170),
+			shape = Enum.PartType.Ball,
+			offset = CFrame.new(0, 2.35, 0),
+		},
+		{
+			name = "BandLow", -- aros de luz
+			size = Vector3.new(0.14, 0.93, 0.93),
+			color = Color3.fromRGB(255, 190, 230),
+			shape = Enum.PartType.Cylinder,
+			offset = CFrame.new(0, 0.95, 0) * UPRIGHT,
+			neon = true,
+		},
+		{
+			name = "BandHigh",
+			size = Vector3.new(0.14, 0.93, 0.93),
+			color = Color3.fromRGB(255, 190, 230),
+			shape = Enum.PartType.Cylinder,
+			offset = CFrame.new(0, 2.05, 0) * UPRIGHT,
+			neon = true,
 		},
 	},
 }
@@ -80,7 +105,7 @@ function ToolModels.build(kind: ToolKind): (Model, BasePart)
 		part.Size = spec.size
 		part.Color = spec.color
 		part.Shape = spec.shape
-		part.Material = Enum.Material.SmoothPlastic
+		part.Material = if spec.neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
 		part.Massless = true
 		part.CanCollide = false
 		part.CanQuery = false

@@ -322,6 +322,7 @@ function SelfTests.run(): (number, number)
 			"Whistle",
 			"Hit",
 			"Bonk",
+			"BatSwing",
 			"Streak",
 			"Tick",
 			"NearMiss",
@@ -1841,6 +1842,21 @@ function SelfTests.run(): (number, number)
 		check("palanca NaN", zoneAt(0 / 0, 0 / 0, "Run") == "Walk")
 		check("palanca sin espacio", StickRules.tuningFor(40, 90, 1, 70).lock == 70)
 		check("palanca pegada arriba", StickRules.tuningFor(40, 90, 1, 5).lock == 56)
+		-- Con los valores reales, caminar normal (unos 60 px hacia arriba) nunca corre solo.
+		local real =
+			StickRules.tuningFor(Config.STICK_RUN_DISTANCE, Config.STICK_LOCK_DISTANCE, 1, 500)
+		check(
+			"palanca caminar normal no corre",
+			StickRules.zone(Vector2.new(0, -70), "Walk", real) == "Walk"
+		)
+		check(
+			"palanca diagonal no arranca a correr",
+			StickRules.zone(Vector2.new(100, -110), "Walk", real) == "Walk"
+		)
+		check(
+			"palanca arriba del todo corre",
+			StickRules.zone(Vector2.new(0, -100), "Walk", real) == "Run"
+		)
 		check("palanca tableta", StickRules.tuningFor(40, 90, 1.5, 500).lock == 135)
 	end
 

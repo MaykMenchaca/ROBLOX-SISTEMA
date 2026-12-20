@@ -51,6 +51,7 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── ActionButton.luau  botón de acción común (FORCEJEAR y RESCATAR)
 │   ├── ConversionBar.luau barra con tween
 │   ├── GrabEffects.luau   dibujos y sonidos de los efectos
+│   ├── HitFx.luau         efectos de un golpe: estela, destello, onda, chispas, humo, luz, texto y sonido
 │   ├── CameraRig.luau     dueño de `Humanoid.CameraOffset` (temblor y hombro) y de `Camera.FieldOfView`
 │   ├── AwardsPanel.luau   dibujo del panel de premios
 │   │                      (módulos de apoyo del cliente: el arranque no los carga)
@@ -156,7 +157,8 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `GrabFxController` | existe | 3.5 | Barras sobre la cabeza de cada atrapado, efectos y sonidos; solo lee `State`, `Rol` y `GrabEndsAt` |
 | `AwardsController` | existe | 3.6 | Dibuja los premios con `AwardsPanel`; oculta el texto del HUD mientras se ve el panel |
 | `AimController` | existe | 1b | Modo apuntar con la pistola de agua: cruz, cámara al hombro (vía `CameraRig`) y dirección de la mira; dueño de `RotationType` y `MouseBehavior`; usa `AimRules` y `Config.AIM_*` |
-| `SkillFeedbackController` | existe | 1b | Recibe `SkillFeedback` del servidor y muestra la X de acierto en la cruz y el ¡BONK! |
+| `SkillFeedbackController` | existe | 1b | Recibe `SkillFeedback` del servidor y muestra la X de acierto en la cruz; el golpe y la estela del bate los dibuja `HitFx` |
+| `HitFx` (módulo de apoyo del cliente) | existe | 4.8 | Efectos de golpe reutilizables (3 a la vez; sin partículas nuevas por golpe). Texturas animadas 4x4 hechas en Blender (`scripts/arte/`), en gris para teñirlas por habilidad; no dibuja más lejos de `HIT_FX_MAX_DISTANCE` |
 | `HeldItemService` + `ToolModels` | existe | 1b | Servidor: pone la pistola o el bate en la mano del personaje (modelos de `ToolModels`); lo llama `SkillService`; se limpia con Trove al morir o salir |
 | `AimRules` (en `src/shared`) | existe | 1b | Lógica pura de la mira: valida dirección (largo unitario, `WATER_AIM_MIN_Y`, `WATER_AIM_MIN_FACING`) y el acierto por cono (`WATER_AIM_CONE`, `WATER_AIM_RADIUS`, `WATER_AIM_VERTICAL_SLACK`) |
 | `CameraRig` | existe | 1b | Cliente: único dueño de `Humanoid.CameraOffset` (temblor y hombro) y de `Camera.FieldOfView` |
@@ -231,7 +233,7 @@ Todos los remotes del cliente al servidor son **de intención** ("quiero agarrar
 | `RoundAwards` (existe) | servidor → cliente | tabla de premios | Solo el servidor la envía, con `Net.fireAll` al pasar a Results; en el servidor hay un sumidero (`Net.on` vacío) que descarta lo que mande un cliente |
 | `RequestBuyItem` (existe 4.6; reemplaza `RequestBuySkin`) | cliente → servidor | `itemId: string` | `Net.on`: máx. `SHOP_BUY_MAX_PER_SECOND` (1) por segundo; `ShopRules.findItem` revisa tipo y largo (`SHOP_ID_MAX_LENGTH`) y que exista en `Config.SHOP_ITEMS`; la tienda está abierta (fase Lobby, Intermission o Results); no lo tiene ya; saldo suficiente (todo en DataService) |
 | `RequestEquipItem` (existe 4.6; reemplaza `RequestEquipSkin`) | cliente → servidor | `itemId: string` | `Net.on`: máx. `SHOP_EQUIP_MAX_PER_SECOND` (2) por segundo; mismas revisiones de id; lo tiene en el inventario; si es una skin, la pone o la quita si ya estaba puesta |
-| `SkillFeedback` (existe 1b) | servidor → cliente (`Net.fireClient`, sumidero) | acierto o golpe de la habilidad | el cliente solo lo muestra; no responde nada |
+| `SkillFeedback` (existe 1b) | servidor → cliente (`Net.fireClient` para "Hit"; `Net.fireAll` para "Swing" y "Bonk"; sumidero) | acierto, estela o golpe de la habilidad: posición, dirección y quién golpeó | el cliente solo lo muestra; no responde nada |
 | `RoundMoment` (existe) | servidor → cliente (`Net.fireClient`, sumidero) | `(kind, count)`: racha, conversión o rescate en el último momento | lo envían `RoundStatsService` y `RescueService`; el cliente solo lo muestra |
 | `BuffTaken` (existe) | servidor → cliente (`Net.fireClient`, sumidero) | `(buffId)`: power-up que acabas de tomar | el cliente solo lo muestra |
 | `RequestSkill(aim: Vector3?)` (existe 4.8; `aim` desde 1b) | cliente → servidor | `aim` opcional: dirección de la mira | `aim` debe ser Vector3 finito, de largo ≈1 (`AIM_UNIT_TOLERANCE`), con Y ≥ `WATER_AIM_MIN_Y` y a ≤ 90° de hacia donde mira el personaje (`WATER_AIM_MIN_FACING`); si no vale, se ignora la mira. Además `Net.on`: máx. por segundo por jugador; el servidor usa la habilidad equipada de su bando; `SkillRules.canUse` revisa fase `Round`, bando con habilidad y `State` (los humanos, si están Libres o Inmunes; los zombies, solo Libres); `SkillRules.isReady` revisa la recarga del servidor (`SkillReadyAt`) |

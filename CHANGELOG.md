@@ -43,10 +43,13 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Power-ups en el patio (solo en Infección): esferas que aparecen cada 15 s, máximo 3 a la vez, y se toman al acercarse. Rayo (todos) llena la energía; Burbuja (humanos) protege 3 s del agarre; Recarga (humanos) deja lista la habilidad; Olfato (zombies) marca 3 s al humano más cercano a través de las paredes.
 - "Prueba los poderes" en el lobby: cuatro pedestales para probar los power-ups mientras esperas.
 - "Prueba las habilidades" en el lobby: al pisar un pedestal usas gratis la pistola de agua, el bate, el salto o el rugido contra tres muñecos, para decidir cuál comprar. Al alejarte se quita.
+- Golpe del bate con efectos nuevos: estela de neón, destello, onda, chispas, humo, luz y un ¡BONK! grande que salta en la pantalla. Lo ven todos los que estén cerca (antes solo quien golpeaba) y la cámara tiembla un poco a quien da el golpe.
 - Seguir corriendo solo (celular): al subir la palanca hasta el candado y soltar, el personaje corre hacia donde mira la cámara; se quita al tocar la palanca.
 
 ### Cambiado
 - En celular se corre subiendo la palanca de moverse; ya no hay botón CORRER.
+- En celular hay que subir más la palanca para correr (95 px; antes 42), así ya no se corre sin querer al caminar; el candado también queda más arriba.
+- El bate ahora es redondo, con aros de luz, y barre de lado a lado.
 - Pantalla más cómoda: marcador, monedas, botones y tienda más chicos, con el mismo estilo; el marcador y las monedas van en la barra de arriba para no tapar la vista.
 - El empujador inflable ahora es el bate inflable (mismo efecto): arco de golpe y ¡BONK! sobre el zombie. La pistola de agua apunta en un cono más angosto y recarga en 4 s (antes 8).
 - El zombie ya no agarra solo al acercarse: ahora pulsa el botón AGARRAR (E en PC), que brilla cuando tiene un humano al alcance. Si falla, espera medio segundo.
@@ -70,3 +73,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Eliminado
 - Las 8 skins provisionales (se rehacen más adelante); la pestaña Skins de la tienda dice "Próximamente".
+
+### Arreglado
+
+- La pistola de agua y el bate se ven completos en la mano: antes solo se movía el mango y las demás piezas quedaban lejos.
