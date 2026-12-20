@@ -25,17 +25,29 @@ function CharacterQuery.getAlive(player: Player): AliveParts?
 	return { character = character, humanoid = humanoid, root = root }
 end
 
--- ¿Hay una pared sólida entre `from` y `to`? Lanza un rayo que ignora lo que haya en
--- `ignore` (por ejemplo, los dos personajes); si choca con algo, hay un obstáculo.
--- Solo cuentan paredes sólidas: se ignoran el agua y las partes que no chocan
--- (zonas invisibles).
-function CharacterQuery.isBlocked(from: Vector3, to: Vector3, ignore: { Instance }): boolean
+-- Parámetros de rayo comunes: solo paredes sólidas, sin agua, ignorando `ignore`.
+local function solidParams(ignore: { Instance }): RaycastParams
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignore
 	params.RespectCanCollide = true
 	params.IgnoreWater = true
-	return workspace:Raycast(from, to - from, params) ~= nil
+	return params
+end
+
+-- ¿Hay una pared sólida entre `from` y `to`? Lanza un rayo que ignora lo que haya en
+-- `ignore` (por ejemplo, los dos personajes); si choca con algo, hay un obstáculo.
+-- Solo cuentan paredes sólidas: se ignoran el agua y las partes que no chocan
+-- (zonas invisibles).
+function CharacterQuery.isBlocked(from: Vector3, to: Vector3, ignore: { Instance }): boolean
+	return workspace:Raycast(from, to - from, solidParams(ignore)) ~= nil
+end
+
+-- Punto donde un rayo de `from` a `from + offset` choca con algo sólido (mismas reglas
+-- que `isBlocked`), o nil si no choca con nada.
+function CharacterQuery.firstHit(from: Vector3, offset: Vector3, ignore: { Instance }): Vector3?
+	local result = workspace:Raycast(from, offset, solidParams(ignore))
+	return if result then result.Position else nil
 end
 
 return CharacterQuery

@@ -1,6 +1,6 @@
 --!strict
 -- SkillService: dueño de qué habilidad tiene equipada cada jugador y de su recarga (4.8).
--- El cliente solo pide "usar" (sin argumentos); el servidor decide si se puede, con su
+-- El cliente solo pide "usar" (con la dirección de la mira, opcional); el servidor decide si se puede, con su
 -- propia fase, bando, estado y reloj. `equip` solo lo llaman ShopService y DevCommands
 -- (confía en que el dueño ya revisó la compra).
 -- Los atributos HumanSkill, ZombieSkill y SkillReadyAt solo se escriben aquí.
@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local AimRules = require(ReplicatedStorage.Shared.AimRules)
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local Config = require(ReplicatedStorage.Shared.Config)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
@@ -25,7 +26,7 @@ local PlayerStateService = require(script.Parent.PlayerStateService)
 
 type TroveObject = typeof(Trove.new())
 type Loadout = { [SkillRules.Side]: SkillRules.SkillId }
-type Effect = (player: Player, parts: CharacterQuery.AliveParts) -> ()
+type Effect = (player: Player, parts: CharacterQuery.AliveParts, aim: Vector3?) -> ()
 
 -- Ids de los modificadores de MovementService.
 local SLOW_ID = "SkillSlow" -- freno del agua, el empujador y el rugido
@@ -37,6 +38,7 @@ local PUSHER_COLOR = Color3.fromRGB(255, 110, 190)
 local ROAR_COLOR = Color3.fromRGB(230, 50, 50)
 local FX_TIME = 0.25
 local ROAR_FX_TIME = 0.2
+local PUSHER_ARC_TIME = 0.2
 
 local equipped: { [Player]: Loadout } = {}
 -- Hora (workspace:GetServerTimeNow) a partir de la cual se puede volver a usar.
@@ -112,20 +114,12 @@ local function allCharacters(): { Instance }
 	return list
 end
 
--- Zombies que alcanza `shooter`, del más cercano al más lejano. Todo se decide con las
--- posiciones que ve el servidor.
-local function findPushTargets(
-	shooter: Player,
-	parts: CharacterQuery.AliveParts,
-	range: number,
-	cone: number
-): { Player }
+-- Zombies que `shooter` puede empujar ahora (vivos, sin agarrar, sin protección) y su
+-- posición. El id de cada Candidate es su índice en la primera lista.
+local function zombieTargets(shooter: Player): ({ Player }, { AimRules.Candidate })
 	local now = os.clock()
-	local origin = parts.root.Position
-
-	-- El id de cada Candidate es su índice en `zombies`.
 	local zombies: { Player } = {}
-	local candidates: { SkillRules.Candidate } = {}
+	local candidates: { AimRules.Candidate } = {}
 	for _, player in Players:GetPlayers() do
 		local protected = protectedUntil[player]
 		if
@@ -141,6 +135,19 @@ local function findPushTargets(
 			end
 		end
 	end
+	return zombies, candidates
+end
+
+-- Zombies que alcanza `shooter` con un cono hacia donde mira, del más cercano al más
+-- lejano. Todo se decide con las posiciones que ve el servidor.
+local function findPushTargets(
+	shooter: Player,
+	parts: CharacterQuery.AliveParts,
+	range: number,
+	cone: number
+): { Player }
+	local origin = parts.root.Position
+	local zombies, candidates = zombieTargets(shooter)
 
 	local ids = SkillRules.pickInCone(origin, parts.root.CFrame.LookVector, candidates, range, cone)
 	local ignore = allCharacters()
@@ -177,38 +184,63 @@ local function pushZombie(
 	protectedUntil[target] = os.clock() + Config.PUSH_PROTECTION_TIME
 end
 
--- Chorro de agua: empuja solo al zombie más cercano.
-local function useWater(player: Player, parts: CharacterQuery.AliveParts)
+-- Chorro de agua: va hacia donde apunta la cruz (`aim`, ya limpia) o, sin ella, hacia
+-- donde mira el personaje. Empuja solo al primer zombie acertado que no tenga pared.
+local function useWater(player: Player, parts: CharacterQuery.AliveParts, aim: Vector3?)
 	local origin = parts.root.Position
 	local look = parts.root.CFrame.LookVector
-	local flatLook = SkillRules.flatDirection(Vector3.zero, look, look)
-	local beamEnd = origin + flatLook * Config.WATER_RANGE
+	local dir = aim or SkillRules.flatDirection(Vector3.zero, look, look)
 
-	local target = findPushTargets(player, parts, Config.WATER_RANGE, Config.WATER_AIM_CONE)[1]
-	if target then
+	local zombies, candidates = zombieTargets(player)
+	local ids = AimRules.pickAimTargets(origin, dir, candidates, {
+		range = Config.WATER_RANGE,
+		coneDegrees = Config.WATER_AIM_CONE,
+		radius = Config.WATER_AIM_RADIUS,
+		verticalSlack = Config.WATER_AIM_VERTICAL_SLACK,
+	})
+
+	local ignore = allCharacters()
+	for _, id in ids do
+		local candidate = candidates[id]
+		if CharacterQuery.isBlocked(origin, candidate.position, ignore) then
+			continue
+		end
+		local target = zombies[id]
 		local targetParts = CharacterQuery.getAlive(target)
 		if targetParts then
-			beamEnd = targetParts.root.Position
-			pushZombie(target, targetParts.root, origin, look, Config.WATER_PUSH)
+			pushZombie(target, targetParts.root, origin, dir, Config.WATER_PUSH)
+			SkillPhysics.beam(origin, targetParts.root.Position, WATER_COLOR, FX_TIME)
+			Net.fireClient(RemoteNames.SKILL_FEEDBACK, player, "Hit", targetParts.root.Position)
+			return
 		end
 	end
+
+	-- Sin acierto: el chorro llega a la primera pared o a su alcance máximo.
+	local beamEnd = CharacterQuery.firstHit(origin, dir * Config.WATER_RANGE, ignore)
+		or origin + dir * Config.WATER_RANGE
 	SkillPhysics.beam(origin, beamEnd, WATER_COLOR, FX_TIME)
 end
 
--- Empujador inflable: empuja a todos los zombies que tiene delante.
+-- Bate inflable: empuja a todos los zombies que tiene delante.
 local function usePusher(player: Player, parts: CharacterQuery.AliveParts)
 	local origin = parts.root.Position
 	local look = parts.root.CFrame.LookVector
-	local flatLook = SkillRules.flatDirection(Vector3.zero, look, look)
 
 	for _, target in findPushTargets(player, parts, Config.PUSHER_RANGE, Config.PUSHER_CONE) do
 		local targetParts = CharacterQuery.getAlive(target)
 		if targetParts then
 			pushZombie(target, targetParts.root, origin, look, Config.PUSHER_PUSH)
+			Net.fireClient(RemoteNames.SKILL_FEEDBACK, player, "Bonk", targetParts.root.Position)
 		end
 	end
-	local radius = Config.PUSHER_RANGE / 2
-	SkillPhysics.sphere(origin + flatLook * radius, radius, PUSHER_COLOR, 0.6, FX_TIME)
+	SkillPhysics.arc(
+		origin,
+		look,
+		Config.PUSHER_RANGE * 0.6,
+		Config.PUSHER_CONE,
+		PUSHER_COLOR,
+		PUSHER_ARC_TIME
+	)
 end
 
 -- Salto del zombie hacia donde mira. Las paredes las frena la física.
@@ -305,12 +337,13 @@ local EFFECTS: { [SkillRules.SkillId]: Effect } = {
 local function runEffect(
 	player: Player,
 	skillId: SkillRules.SkillId,
-	parts: CharacterQuery.AliveParts
+	parts: CharacterQuery.AliveParts,
+	aim: Vector3?
 ): nil
 	if RunService:IsStudio() then
 		print(("[SkillService] %s usa %s"):format(player.Name, skillId))
 	end
-	EFFECTS[skillId](player, parts)
+	EFFECTS[skillId](player, parts, aim)
 	-- Devuelve nil para que pcall tenga un segundo valor tipado (el error, si lo hay).
 	return nil
 end
@@ -350,7 +383,8 @@ end
 
 -- Intenta usar la habilidad equipada del bando actual. No cede (no espera nunca):
 -- así dos peticiones seguidas no pueden saltarse la recarga.
-function SkillService.tryUse(player: Player): SkillRules.SkillResult
+-- `aim` es la dirección que manda el cliente (hostil): se limpia aquí; si no sirve, es nil.
+function SkillService.tryUse(player: Player, aim: unknown?): SkillRules.SkillResult
 	-- 1. En el juego y vivo.
 	if player.Parent ~= Players then
 		return "Dead"
@@ -395,7 +429,8 @@ function SkillService.tryUse(player: Player): SkillRules.SkillResult
 	setReadyAt(player, now + Config.SKILLS[id].cooldown)
 
 	-- 7. El efecto. Si falla, se avisa; la recarga ya se gastó.
-	local ok, problem = pcall(runEffect, player, id, parts)
+	local aimDir = AimRules.sanitizeAim(aim, Config.WATER_AIM_MIN_Y, Config.AIM_UNIT_TOLERANCE)
+	local ok, problem = pcall(runEffect, player, id, parts, aimDir)
 	if not ok then
 		warn(`[SkillService] falló {id} de {player.Name}: {tostring(problem)}`)
 	end
@@ -408,10 +443,16 @@ function SkillService.resetCooldown(player: Player)
 end
 
 function SkillService.Start()
-	-- El manejador IGNORA cualquier argumento: solo importa quién lo manda.
-	Net.on(RemoteNames.REQUEST_SKILL, Config.SKILL_MAX_PER_SECOND, function(player: Player)
-		SkillService.tryUse(player)
-	end)
+	-- El único argumento es la dirección de la mira; tryUse la valida (tipo, NaN, rango).
+	Net.on(
+		RemoteNames.REQUEST_SKILL,
+		Config.SKILL_MAX_PER_SECOND,
+		function(player: Player, aim: unknown)
+			SkillService.tryUse(player, aim)
+		end
+	)
+	-- SkillFeedback solo va del servidor al cliente: si un cliente lo dispara, se ignora.
+	Net.on(RemoteNames.SKILL_FEEDBACK, Config.NET_MAX_PER_SECOND, function() end)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(function()
 		if ReplicatedStorage:GetAttribute(Attributes.PHASE) ~= "Round" then
 			clearRound()
