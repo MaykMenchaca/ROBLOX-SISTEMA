@@ -9,6 +9,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -30,10 +31,20 @@ local BAR_LENGTH = 8 -- largo de cada rayita (px)
 local BAR_THICKNESS = 2 -- grosor de cada rayita (px)
 local DOT_SIZE = 4 -- punto del centro (px)
 local MIN_AIM_LENGTH = 0.01 -- debajo de esto no hay dirección útil
+local HIT_MARKER_BOX = 24 -- caja de la X de acierto (px)
+local HIT_MARKER_BAR = Vector2.new(18, 3) -- largo y grosor de cada barra de la X (px)
+local HIT_MARKER_START_SCALE = 0.6
+local HIT_MARKER_END_SCALE = 1.2
+local HIT_MARKER_TIME = 0.3 -- segundos
+local HIT_MARKER_TWEEN =
+	TweenInfo.new(HIT_MARKER_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local AimController = {}
 
 local crosshair: ScreenGui? = nil
+local hitMarker: Frame? = nil -- la X de acierto (dentro de la cruz)
+local hitMarkerScale: UIScale? = nil
+local hitMarkerTweens: { Tween } = {}
 local aimingTrove: TroveObject? = nil -- nil = no se está apuntando
 local characterTrove: TroveObject? = nil -- conexiones del personaje actual
 -- false desde CharacterAdded hasta que el Humanoid existe: así el hombro no lo borra CameraRig.reset.
@@ -184,10 +195,83 @@ local function createCrosshair(): ScreenGui
 	return gui
 end
 
+-- Crea la X de acierto (dos barras giradas ±45°), invisible hasta que haya un acierto.
+local function createHitMarker(parent: ScreenGui)
+	local box = Instance.new("Frame")
+	box.Name = "HitMarker"
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.5)
+	box.Size = UDim2.fromOffset(HIT_MARKER_BOX, HIT_MARKER_BOX)
+	box.BackgroundTransparency = 1
+	box.Visible = false
+	box.Parent = parent
+
+	local scale = Instance.new("UIScale")
+	scale.Scale = HIT_MARKER_START_SCALE
+	scale.Parent = box
+
+	for _, rotation in { 45, -45 } do
+		local frame = Instance.new("Frame")
+		frame.Name = "Arm"
+		frame.AnchorPoint = Vector2.new(0.5, 0.5)
+		frame.Position = UDim2.fromScale(0.5, 0.5)
+		frame.Size = UDim2.fromOffset(HIT_MARKER_BAR.X, HIT_MARKER_BAR.Y)
+		frame.Rotation = rotation
+		frame.BackgroundColor3 = Colors.White
+		frame.BorderSizePixel = 0
+		UiTheme.stroke(frame, Colors.Outline, 1)
+		frame.Parent = box
+	end
+	hitMarker = box
+	hitMarkerScale = scale
+end
+
+-- Muestra la X de acierto: crece de 0.6 a 1.2 y se desvanece en 0.3 s. Si llega otra, reinicia.
+function AimController.showHitMarker()
+	local box = hitMarker
+	local scale = hitMarkerScale
+	if not box or not scale then
+		return
+	end
+	for _, tween in hitMarkerTweens do
+		tween:Cancel()
+	end
+	table.clear(hitMarkerTweens)
+
+	box.Visible = true
+	scale.Scale = HIT_MARKER_START_SCALE
+	local scaleTween =
+		TweenService:Create(scale, HIT_MARKER_TWEEN, { Scale = HIT_MARKER_END_SCALE })
+	table.insert(hitMarkerTweens, scaleTween)
+	for _, arm in box:GetChildren() do
+		if arm:IsA("Frame") then
+			arm.BackgroundTransparency = 0
+			local stroke = arm:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				stroke.Transparency = 0
+				local strokeTween =
+					TweenService:Create(stroke, HIT_MARKER_TWEEN, { Transparency = 1 })
+				table.insert(hitMarkerTweens, strokeTween)
+				strokeTween:Play()
+			end
+			local fade = TweenService:Create(arm, HIT_MARKER_TWEEN, { BackgroundTransparency = 1 })
+			table.insert(hitMarkerTweens, fade)
+			fade:Play()
+		end
+	end
+	scaleTween.Completed:Once(function(state: Enum.PlaybackState)
+		if state == Enum.PlaybackState.Completed then
+			box.Visible = false
+		end
+	end)
+	scaleTween:Play()
+end
+
 function AimController.Init()
 	local gui = createCrosshair()
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	crosshair = gui
+	createHitMarker(gui)
 end
 
 -- Engancha un personaje nuevo: al morir se deja de apuntar.

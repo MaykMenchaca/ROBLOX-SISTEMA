@@ -305,7 +305,7 @@ function SelfTests.run(): (number, number)
 	check("isStruggle sin actual", not GrabFxRules.isStruggle(3, nil))
 	check("isStruggle margen", not GrabFxRules.isStruggle(3, 3 + 1e-7))
 	-- Sonidos: las 4 entradas existen y tienen forma válida
-	for _, name in { "Grab", "Struggle", "Convert", "Rescue", "Whistle" } do
+	for _, name in { "Grab", "Struggle", "Convert", "Rescue", "Whistle", "Hit", "Bonk" } do
 		local info = (Sounds :: any)[name]
 		check(
 			`Sounds {name}`,
