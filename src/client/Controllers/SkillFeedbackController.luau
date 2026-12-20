@@ -10,14 +10,19 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Attributes = require(Shared:WaitForChild("Attributes"))
+local Config = require(Shared:WaitForChild("Config"))
 local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 
 local AimController = require(script.Parent.AimController)
+local HudController = require(script.Parent.HudController)
 local GrabEffects = require(script.Parent.Parent.GrabEffects)
 local HitFx = require(script.Parent.Parent.HitFx)
 local SkillFx = require(script.Parent.Parent.SkillFx)
+local UiTheme = require(script.Parent.Parent.UiTheme)
 
 local BONK_TEXT = "¡BONK!"
+local EXHAUSTED_TEXT = "¡SIN ENERGÍA!" -- aviso al humano que alcanzó el rugido
 local BONK_DELAY = 0.05 -- el golpe llega un instante después de la estela (segundos)
 
 local SkillFeedbackController = {}
@@ -40,6 +45,20 @@ local function myPosition(): Vector3?
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	return if root and root:IsA("BasePart") then root.Position else nil
+end
+
+-- Si el rugido te alcanzó (eres humano libre dentro del área), avisa que te quedaste sin
+-- energía. Solo es un aviso: quién quedó cansado lo decidió el servidor.
+local function warnIfExhausted(origin: Vector3, mine: Vector3?)
+	local player = Players.LocalPlayer
+	if
+		mine
+		and (mine - origin).Magnitude <= Config.ROAR_RADIUS
+		and player:GetAttribute(Attributes.ROL) == "Humano"
+		and player:GetAttribute(Attributes.STATE) ~= "Atrapado"
+	then
+		HudController.announce(EXHAUSTED_TEXT, UiTheme.Colors.Red, Config.ROAR_EXHAUST_TIME)
+	end
 end
 
 -- Los argumentos llegan de la red: se validan antes de usarlos.
@@ -76,7 +95,9 @@ local function onFeedback(
 	elseif kind == "RoarWarn" then
 		SkillFx.roarWarning(position)
 	elseif kind == "Roar" then
-		SkillFx.roar(position, myPosition())
+		local mine = myPosition()
+		SkillFx.roar(position, mine)
+		warnIfExhausted(position, mine)
 	end
 end
 

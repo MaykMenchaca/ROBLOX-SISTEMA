@@ -47,6 +47,12 @@ function SprintRules.topUp(state: SprintState): SprintState
 	}
 end
 
+-- Deja sin energía y sin correr; no recarga durante `waitTime` segundos (rugido del zombie).
+-- No queda "locked": como la energía está en 0, no se puede volver a correr hasta recargar.
+function SprintRules.exhaust(waitTime: number): SprintState
+	return { stamina = 0, sprinting = false, waitLeft = math.max(0, waitTime), locked = false }
+end
+
 -- El jugador aprieta (on = true) o suelta (on = false) el botón de correr.
 function SprintRules.press(state: SprintState, on: boolean, tuning: SprintTuning): SprintState
 	local new = copy(state)

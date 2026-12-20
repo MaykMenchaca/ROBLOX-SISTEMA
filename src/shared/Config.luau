@@ -11,7 +11,7 @@ local BuffRules = require(script.Parent.BuffRules)
 local WATER_COOLDOWN = 4
 local PUSHER_COOLDOWN = 12
 local LEAP_COOLDOWN = 10
-local ROAR_COOLDOWN = 20
+local ROAR_COOLDOWN = 18
 
 -- Catálogo de habilidades. El tipo anotado deja pasarlo a SkillRules con --!strict.
 local function skill(info: SkillRules.SkillInfo): SkillRules.SkillInfo
@@ -190,10 +190,12 @@ return table.freeze({
 	LEAP_DISTANCE = 20, -- distancia del salto del zombie (studs)
 	LEAP_TIME = 0.5, -- duración del salto (segundos)
 	LEAP_COOLDOWN = LEAP_COOLDOWN, -- recarga del salto (segundos)
-	ROAR_WINDUP = 0.5, -- aviso antes del rugido (segundos)
-	ROAR_RADIUS = 20, -- radio del rugido (studs)
-	ROAR_SLOW_MULTIPLIER = 0.7, -- velocidad de los humanos frenados por el rugido (×)
-	ROAR_SLOW_TIME = 2, -- duración del freno del rugido (segundos)
+	ROAR_WINDUP = 0.4, -- aviso antes del rugido (segundos)
+	ROAR_WINDUP_WALK = 0.5, -- velocidad del zombie durante el aviso: sigue moviéndose, más lento (×)
+	ROAR_RADIUS = 30, -- radio del rugido (studs)
+	ROAR_SLOW_MULTIPLIER = 0.85, -- velocidad de los humanos alcanzados por el rugido (×)
+	ROAR_SLOW_TIME = 3, -- duración del freno del rugido (segundos)
+	ROAR_EXHAUST_TIME = 3, -- segundos sin energía (no recarga) de los humanos alcanzados
 	ROAR_COOLDOWN = ROAR_COOLDOWN, -- recarga del rugido (segundos)
 	SKILL_MAX_PER_SECOND = 4, -- tope de peticiones de usar habilidad (mensajes/segundo)
 	SKILL_ID_MAX_LENGTH = 32, -- largo máximo del nombre de habilidad que manda el cliente (caracteres)

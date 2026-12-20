@@ -83,6 +83,10 @@ Reemplaza la primera parte de D-15 (el agarre ya no empieza solo al acercarse). 
 Correr deja de ser una habilidad y pasa a ser un control de todos: se mantiene Shift (PC) o el botón CORRER (celular). Velocidad ×1.5 (`SPRINT_MULTIPLIER`), 4 s de gasto de energía llena a vacía, 1 s de espera y 5 s de recarga completa. El servidor lleva la energía.
 **Por qué:** da más emoción a las persecuciones sin ocupar el espacio de la habilidad. Decidió: MaykMenchaca (pedido el 2026-12-19).
 
+### D-21 · 2026-12-20 · Rugido que cansa
+El rugido deja sin energía a los humanos dentro de `ROAR_RADIUS` (30 studs): no pueden correr ni recargar durante `ROAR_EXHAUST_TIME` (3 s) y caminan a ×0.85 ese tiempo. Durante el aviso (0.4 s) el zombie ya no se queda quieto: camina a la mitad y no salta. Recarga de 18 s. No afecta a Atrapados. Reemplaza el "frena 2 s" del rugido en CONCEPTO.md y los números de la sección 10 del GDD.
+**Por qué:** el rugido de antes casi no alcanzaba a nadie (20 studs en un mapa de 260 × 230), frenaba poco y dejaba al zombie quieto; quitar la energía usa el sprint de D-20 y sigue siendo justo: quien se mantiene lejos se salva. Se descartó que llegue a todo el mapa: con varios zombies los humanos nunca podrían correr. Decidió: MaykMenchaca (pedido el 2026-12-20).
+
 ---
 
 ## Pendientes de decidir

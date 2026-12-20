@@ -27,6 +27,7 @@ local HeldItemService = require(script.Parent.HeldItemService)
 local InfectionService = require(script.Parent.InfectionService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
+local SprintService = require(script.Parent.SprintService)
 
 type TroveObject = typeof(Trove.new())
 type Loadout = { [SkillRules.Side]: SkillRules.SkillId }
@@ -39,7 +40,7 @@ type Effect = (player: Player, parts: CharacterQuery.AliveParts, aim: Vector3?) 
 
 -- Ids de los modificadores de MovementService.
 local SLOW_ID = "SkillSlow" -- freno del agua, el empujador y el rugido
-local ROAR_WINDUP_ID = "RoarWindup" -- zombie quieto mientras avisa que va a rugir
+local ROAR_WINDUP_ID = "RoarWindup" -- zombie más lento (y sin saltar) mientras avisa que va a rugir
 
 -- Por debajo de este largo horizontal una dirección se considera vertical (sin rumbo).
 local AIM_FACING_EPSILON = 0.01
@@ -305,7 +306,8 @@ local function releasePracticeRoar(player: Player, origin: Vector3)
 	Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Roar", origin)
 end
 
--- Termina el aviso del rugido: frena a los humanos cercanos (ignora paredes: es un sonido).
+-- Termina el aviso del rugido: cansa a los humanos cercanos (ignora paredes: es un sonido).
+-- Se quedan sin energía (no pueden correr ni recargan un rato) y caminan un poco más lento.
 local function releaseRoar(player: Player, character: Model, origin: Vector3)
 	-- Durante el aviso pudo cambiar todo: se vuelve a revisar.
 	if
@@ -344,6 +346,7 @@ local function releaseRoar(player: Player, character: Model, origin: Vector3)
 			{ walkMultiplier = Config.ROAR_SLOW_MULTIPLIER },
 			Config.ROAR_SLOW_TIME
 		)
+		SprintService.exhaust(humans[id], Config.ROAR_EXHAUST_TIME)
 	end
 	Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Roar", origin)
 end
@@ -356,7 +359,7 @@ local function cancelWindup(player: Player)
 	end
 end
 
--- Rugido: el zombie se queda quieto y se ve el área (el aviso); después frena.
+-- Rugido: el zombie avisa (se ve el área y camina más lento, sin saltar); después cansa.
 local function useRoar(player: Player, parts: CharacterQuery.AliveParts)
 	cancelWindup(player)
 	-- Se guardan ahora: el rugido sale de donde se dibujó el aviso y del mismo personaje.
@@ -365,7 +368,7 @@ local function useRoar(player: Player, parts: CharacterQuery.AliveParts)
 	MovementService.add(
 		player,
 		ROAR_WINDUP_ID,
-		{ walkOverride = 0, jumpOverride = 0 },
+		{ walkMultiplier = Config.ROAR_WINDUP_WALK, jumpOverride = 0 },
 		Config.ROAR_WINDUP
 	)
 	Net.fireAll(RemoteNames.SKILL_FEEDBACK, "RoarWarn", origin)
