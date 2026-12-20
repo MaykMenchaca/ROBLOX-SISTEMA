@@ -267,6 +267,7 @@ function SkillFx.preload()
 	for _ = #dust + 1, JET_POOL do
 		table.insert(dust, newDust())
 	end
+	FxKit.preloadSounds({ "WaterShot", "Leap", "LeapLand", "RoarWarn" })
 end
 
 -- Chorro de agua de `from` a `to`. `didHit` = le dio a un zombie (salpicón grande con texto).
@@ -284,6 +285,7 @@ function SkillFx.water(from: Vector3, to: Vector3, didHit: boolean)
 	rig.glow.Enabled = true
 	rig.core.Enabled = true
 	rig.spray:Emit(8)
+	FxKit.soundAt("WaterShot", from)
 
 	local splashed = false
 	rig.animation = FxKit.animate(JET_TIME, function(alpha)
@@ -305,7 +307,10 @@ function SkillFx.water(from: Vector3, to: Vector3, didHit: boolean)
 			rig.drops:Emit(if didHit then 16 else 8)
 			rig.mist:Emit(2)
 			if didHit then
-				HitFx.hit(to, { text = SPLASH_TEXT, color = WATER_COLOR, size = 0.8 })
+				HitFx.hit(
+					to,
+					{ text = SPLASH_TEXT, color = WATER_COLOR, size = 0.8, sound = "WaterSplash" }
+				)
 			else
 				rig.ring:Emit(1)
 			end
@@ -359,6 +364,7 @@ function SkillFx.leap(origin: Vector3, character: Model?, isMine: boolean)
 		return
 	end
 	leapDust(origin)
+	FxKit.soundAt("Leap", origin)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root or not root:IsA("BasePart") then
 		return
@@ -370,6 +376,7 @@ function SkillFx.leap(origin: Vector3, character: Model?, isMine: boolean)
 			return
 		end
 		leapDust(root.Position)
+		FxKit.soundAt("LeapLand", root.Position)
 		if isMine then
 			CameraRig.shake(Config.HIT_SHAKE_STRENGTH * 0.6, Config.HIT_SHAKE_TIME)
 		end
@@ -382,6 +389,7 @@ function SkillFx.roarWarning(origin: Vector3)
 	if #discs == 0 or FxKit.isFar(origin) then
 		return
 	end
+	FxKit.soundAt("RoarWarn", origin)
 	local ground = FxKit.ground(origin)
 	groundRing(
 		ground,
@@ -412,7 +420,10 @@ function SkillFx.roar(origin: Vector3, viewer: Vector3?)
 		return
 	end
 	local ground = FxKit.ground(origin)
-	HitFx.hit(origin + HEAD_HEIGHT, { text = ROAR_TEXT, color = ROAR_COLOR, size = ROAR_SIZE })
+	HitFx.hit(
+		origin + HEAD_HEIGHT,
+		{ text = ROAR_TEXT, color = ROAR_COLOR, size = ROAR_SIZE, sound = "Roar" }
+	)
 	puff(ground, ROAR_DUST)
 	for wave = 0, ROAR_WAVES - 1 do
 		task.delay(wave * ROAR_WAVE_GAP, function()
