@@ -18,6 +18,8 @@ local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("T
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
 local AnimationPlayer = require(script.Parent.Parent.AnimationPlayer)
+local ActionButtonFx = require(script.Parent.Parent.ActionButtonFx)
+local UiIcons = require(script.Parent.Parent.UiIcons)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
 type TroveObject = typeof(Trove.new())
@@ -27,29 +29,27 @@ local ACTION_NAME = "Grab"
 local BUTTON_TITLE = "AGARRAR"
 local KEY_HINT = "E"
 local BUTTON_SCREEN_FRACTION = 0.18 -- lado del botón = fracción del alto de la pantalla
-local GLOW_STROKE = 5 -- grosor del borde cuando hay objetivo (píxeles)
-local GLOW_BOUNCE = 1.12 -- rebote al encenderse
 local LOOK_INTERVAL = 0.1 -- cada cuánto se revisa el brillo (segundos)
 
 local Colors = UiTheme.Colors
-local COLOR_IDLE = UiTheme.darken(Colors.Zombie, 0.35) -- sin objetivo
-local COLOR_GLOW = Colors.Zombie -- con objetivo
-local COLOR_BLOCKED = Colors.Gray -- no estás Libre
 
 local GrabButtonController = {}
 
 local hud: ScreenGui? = nil
 local grabButton: TextButton? = nil
-local buttonStroke: UIStroke? = nil
-local bounceScale: UIScale? = nil
+-- Dibujo y efectos del botón.
+local fx: ActionButtonFx.ActionButtonFx? = nil
 -- El remote llega después (lo crea el servidor); mientras sea nil, los toques se ignoran.
 local grabRemote: RemoteEvent? = nil
 -- Trove de lo que existe solo mientras el botón se ve; nil = está oculto.
 local visibleTrove: TroveObject? = nil
--- Último aspecto escrito (para tocar propiedades solo cuando cambian).
-local lastLook: string? = nil
 -- Tiempo acumulado desde la última revisión del brillo.
-local lookElapsed = 0
+local lookElapsed = math.huge
+-- Hora (os.clock) hasta la que el botón muestra su espera.
+local waitUntil = 0
+-- Marca verde sobre el humano al alcance y el personaje que la lleva.
+local mark: Highlight? = nil
+local markedCharacter: Model? = nil
 
 local function getRoot(character: Model?): BasePart?
 	if not character then
@@ -76,13 +76,14 @@ local function shouldShow(): boolean
 	return humanoid ~= nil and humanoid.Health > 0
 end
 
--- ¿Hay un humano libre al alcance? Solo lee atributos y posiciones (solo visual).
-local function hasTarget(): boolean
+-- El humano libre más cercano al alcance, o nil. Solo lee atributos y posiciones (solo visual).
+local function findTarget(): Player?
 	local localPlayer = Players.LocalPlayer
 	local myRoot = getRoot(localPlayer.Character)
 	if not myRoot then
-		return false
+		return nil
 	end
+	local targets: { Player } = {}
 	local candidates: { GrabRules.Candidate } = {}
 	for _, other in Players:GetPlayers() do
 		if
@@ -96,49 +97,67 @@ local function hasTarget(): boolean
 		then
 			local root = getRoot(other.Character)
 			if root then
-				table.insert(candidates, { id = #candidates + 1, position = root.Position })
+				table.insert(targets, other)
+				table.insert(candidates, { id = #targets, position = root.Position })
 			end
 		end
 	end
-	if #candidates == 0 then
-		return false
-	end
-	return GrabRules.nearestInRange(myRoot.Position, candidates, Config.GRAB_DISTANCE) ~= nil
+	local index = GrabRules.nearestInRange(myRoot.Position, candidates, Config.GRAB_DISTANCE)
+	return if index then targets[index] else nil
 end
 
--- Pinta el botón según el aspecto ("glow", "idle" o "blocked"); solo si cambió.
-local function applyLook(look: string)
-	if look == lastLook then
+-- Marca en verde al humano que se agarraría ahora (solo lo ve este zombie); nil = quita la marca.
+-- Occluded: no se ve a través de paredes, así no sirve para espiar.
+local function setTargetMark(target: Player?)
+	local character = if target then target.Character else nil
+	if character == markedCharacter then
 		return
 	end
-	lastLook = look
-	local button = grabButton
-	local stroke = buttonStroke
-	if not button or not stroke then
-		return
+	markedCharacter = character
+	if mark then
+		mark:Destroy()
+		mark = nil
 	end
-	if look == "glow" then
-		button.BackgroundColor3 = COLOR_GLOW
-		stroke.Color = Colors.Yellow
-		stroke.Thickness = GLOW_STROKE
-		local scale = bounceScale
-		if scale then
-			UiTheme.bounce(scale, GLOW_BOUNCE) -- solo al encenderse
-		end
-	else
-		button.BackgroundColor3 = if look == "blocked" then COLOR_BLOCKED else COLOR_IDLE
-		stroke.Color = Colors.Outline
-		stroke.Thickness = UiTheme.STROKE
+	if character then
+		local highlight = Instance.new("Highlight")
+		highlight.Name = "GrabTargetMark"
+		highlight.Adornee = character
+		highlight.FillColor = Colors.Zombie
+		highlight.FillTransparency = 0.75
+		highlight.OutlineColor = Colors.Yellow
+		highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+		highlight.Parent = character
+		mark = highlight
+	end
+end
+
+-- Muestra la espera en el botón. Solo es visual: el servidor lleva la espera real.
+local function startWait(seconds: number)
+	waitUntil = os.clock() + seconds
+	local effects = fx
+	if effects then
+		effects.recharge(seconds)
 	end
 end
 
 -- El ÚNICO sitio que pide agarrar (lo usan el botón y el teclado/mando).
 local function sendGrab()
 	local remote = grabRemote
-	if remote then
-		-- Sin argumentos: el servidor elige a quién agarrar con sus propias posiciones.
-		remote:FireServer()
+	if not remote then
+		return
 	end
+	local effects = fx
+	if effects and os.clock() >= waitUntil then
+		effects.press()
+		local localPlayer = Players.LocalPlayer
+		if localPlayer:GetAttribute(Attributes.STATE) == "Libre" and not findTarget() then
+			-- Nadie al alcance: mano que se sacude y espera corta (la de verdad la lleva el servidor).
+			effects.miss()
+			startWait(Config.GRAB_MISS_COOLDOWN)
+		end
+	end
+	-- Sin argumentos: el servidor elige a quién agarrar con sus propias posiciones.
+	remote:FireServer()
 end
 
 local function show()
@@ -169,7 +188,13 @@ local function hide()
 	local trove = visibleTrove
 	if trove then
 		visibleTrove = nil
-		lastLook = nil -- al volver a mostrarse se repinta (y rebota si hay objetivo)
+		lookElapsed = math.huge -- al volver a mostrarse se revisa en el primer cuadro
+		waitUntil = 0
+		setTargetMark(nil)
+		local effects = fx
+		if effects then
+			effects.reset()
+		end
 		trove:Clean()
 	end
 end
@@ -184,7 +209,7 @@ function GrabButtonController.Init()
 	local button = ActionButton.create(screenGui, {
 		name = "GrabButton",
 		title = BUTTON_TITLE,
-		color = COLOR_IDLE,
+		color = Colors.Panel,
 		position = UDim2.fromScale(0.95, 0.6),
 		sizeFraction = BUTTON_SCREEN_FRACTION,
 		keyHint = KEY_HINT,
@@ -193,11 +218,15 @@ function GrabButtonController.Init()
 	screenGui.Parent = playerGui
 	hud = screenGui
 	grabButton = button
-	buttonStroke = button:FindFirstChildOfClass("UIStroke")
-	local scale = button:FindFirstChild("BounceScale")
-	if scale and scale:IsA("UIScale") then
-		bounceScale = scale
-	end
+	local hand, paintHand = UiIcons.zombieHand()
+	fx = ActionButtonFx.create(button, {
+		title = BUTTON_TITLE,
+		accent = Colors.Zombie,
+		icon = hand,
+		paintIcon = function(iconColor: Color3)
+			paintHand(iconColor)
+		end,
+	})
 end
 
 function GrabButtonController.Start()
@@ -213,10 +242,16 @@ function GrabButtonController.Start()
 	end)
 
 	-- El zombie sacude a su víctima mientras dura el agarre (id vacío = no pasa nada).
+	local wasGrabbing = false
 	Players.LocalPlayer:GetAttributeChangedSignal(Attributes.STATE):Connect(function()
 		if Players.LocalPlayer:GetAttribute(Attributes.STATE) == "Agarrando" then
+			wasGrabbing = true
 			AnimationPlayer.play("ZombieGrab", true)
 		else
+			if wasGrabbing and visibleTrove then
+				startWait(Config.GRAB_COOLDOWN) -- al terminar un agarre hay que esperar
+			end
+			wasGrabbing = false
 			AnimationPlayer.stop("ZombieGrab")
 		end
 	end)
@@ -228,23 +263,26 @@ function GrabButtonController.Start()
 		elseif not visible and visibleTrove then
 			hide()
 		end
-		if not visible then
+		local effects = fx
+		if not visible or not effects then
 			return
 		end
+		effects.step(os.clock())
 
 		-- El brillo se revisa ~10 veces por segundo, no en cada cuadro.
 		lookElapsed += dt
-		if lookElapsed < LOOK_INTERVAL and lastLook ~= nil then
+		if lookElapsed < LOOK_INTERVAL then
 			return
 		end
 		lookElapsed = 0
 
 		if Players.LocalPlayer:GetAttribute(Attributes.STATE) ~= "Libre" then
-			applyLook("blocked")
-		elseif hasTarget() then
-			applyLook("glow")
+			setTargetMark(nil)
+			effects.setLook("blocked")
 		else
-			applyLook("idle")
+			local target = findTarget()
+			setTargetMark(target)
+			effects.setLook(if target then "glow" else "idle")
 		end
 	end)
 end

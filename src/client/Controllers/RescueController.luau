@@ -16,6 +16,8 @@ local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
+local ActionButtonFx = require(script.Parent.Parent.ActionButtonFx)
+local UiIcons = require(script.Parent.Parent.UiIcons)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
 type TroveObject = typeof(Trove.new())
@@ -30,6 +32,8 @@ local RescueController = {}
 
 local hud: ScreenGui? = nil
 local rescueButton: TextButton? = nil
+-- Dibujo y efectos del botón (solo se ve cuando hay alguien a quien rescatar: siempre brilla).
+local fx: ActionButtonFx.ActionButtonFx? = nil
 -- El remote llega después (lo crea el servidor); mientras sea nil, los toques se ignoran.
 local rescueRemote: RemoteEvent? = nil
 -- Trove de lo que existe solo mientras el botón se ve; nil = está oculto.
@@ -38,7 +42,7 @@ local visibleTrove: TroveObject? = nil
 local ringTarget: Player? = nil
 local ringCharacter: Model? = nil -- personaje que lleva el aro (cambia si reaparece)
 local ringTrove: TroveObject? = nil
-local RING_COLOR = Color3.fromRGB(255, 220, 40)
+local RING_COLOR = UiTheme.Colors.Yellow
 
 -- Devuelve la raíz (HumanoidRootPart) de un personaje, o nil si no existe.
 local function getRoot(character: Model?): BasePart?
@@ -141,6 +145,10 @@ end
 -- El ÚNICO sitio que pide rescatar (lo usan el botón y el teclado/mando).
 local function sendRescue()
 	local remote = rescueRemote
+	local effects = fx
+	if effects then
+		effects.press()
+	end
 	if remote then
 		-- Sin argumentos: el servidor elige a quién rescatar con sus propias posiciones.
 		remote:FireServer()
@@ -161,6 +169,15 @@ local function show()
 			{ Enum.KeyCode.E, Enum.KeyCode.ButtonX },
 			sendRescue
 		)
+	end
+
+	local effects = fx
+	if effects then
+		effects.setLook("glow")
+		trove:Add(effects.reset)
+		trove:Connect(RunService.Heartbeat, function()
+			effects.step(os.clock())
+		end)
 	end
 
 	local gui = hud
@@ -192,7 +209,7 @@ function RescueController.Init()
 	local button = ActionButton.create(screenGui, {
 		name = "RescueButton",
 		title = BUTTON_TITLE,
-		color = Color3.fromRGB(255, 200, 40),
+		color = UiTheme.Colors.Panel,
 		position = UDim2.fromScale(0.95, 0.6),
 		sizeFraction = BUTTON_SCREEN_FRACTION,
 		keyHint = KEY_HINT,
@@ -201,6 +218,13 @@ function RescueController.Init()
 	screenGui.Parent = playerGui
 	hud = screenGui
 	rescueButton = button
+	local ring, paintRing = UiIcons.lifeRing()
+	fx = ActionButtonFx.create(button, {
+		title = BUTTON_TITLE,
+		accent = UiTheme.Colors.Orange,
+		icon = ring,
+		paintIcon = paintRing,
+	})
 end
 
 function RescueController.Start()
