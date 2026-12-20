@@ -77,6 +77,28 @@ local function grabPose(shake: number): { [string]: CFrame }
 	}
 end
 
+-- Forcejeo del humano atrapado: se echa hacia atrás y empuja con un brazo y luego con el otro.
+-- `side` 1 = empuja el derecho, -1 = empuja el izquierdo, 0 = a la mitad.
+local function strugglePose(side: number): { [string]: CFrame }
+	return {
+		LowerTorso = root(-0.12, -12, side * 10),
+		UpperTorso = deg(4, side * 20, side * 7),
+		Head = deg(6, -side * 26, -side * 10),
+		RightUpperArm = arm(74 + side * 12, 10),
+		RightLowerArm = deg(44 - side * 38),
+		RightHand = deg(24),
+		LeftUpperArm = arm(74 - side * 12, -10),
+		LeftLowerArm = deg(44 + side * 38),
+		LeftHand = deg(24),
+		RightUpperLeg = deg(16 - side * 22),
+		RightLowerLeg = deg(-24 + side * 14),
+		RightFoot = deg(-4 + side * 8),
+		LeftUpperLeg = deg(16 + side * 22),
+		LeftLowerLeg = deg(-24 - side * 14),
+		LeftFoot = deg(-4 - side * 8),
+	}
+end
+
 -- Rugido: pecho afuera, brazos abiertos con garras y cabeza arriba; `shake` lo hace temblar.
 local function roarPose(shake: number): { [string]: CFrame }
 	return {
@@ -240,6 +262,21 @@ local CLIPS: { [string]: Clip } = {
 			{ t = 0.28, pose = grabPose(0) },
 			{ t = 0.42, pose = grabPose(-1) },
 			{ t = 0.56, pose = grabPose(0) },
+		},
+	},
+
+	-- Forcejeo: se repite mientras el humano está atrapado.
+	HumanStruggle = {
+		loop = true,
+		priority = Action2,
+		frames = {
+			{ t = 0, pose = strugglePose(0) },
+			{ t = 0.1, pose = strugglePose(1) },
+			{ t = 0.2, pose = strugglePose(0.8) },
+			{ t = 0.3, pose = strugglePose(0) },
+			{ t = 0.4, pose = strugglePose(-1) },
+			{ t = 0.5, pose = strugglePose(-0.8) },
+			{ t = 0.6, pose = strugglePose(0) },
 		},
 	},
 
@@ -441,8 +478,15 @@ local CLIPS: { [string]: Clip } = {
 
 local AnimacionesCuerpo = {}
 
-AnimacionesCuerpo.NAMES =
-	{ "WaterAim", "WaterShoot", "BatSwing", "ZombieGrab", "ZombieLeap", "ZombieRoar" }
+AnimacionesCuerpo.NAMES = {
+	"WaterAim",
+	"WaterShoot",
+	"BatSwing",
+	"ZombieGrab",
+	"ZombieLeap",
+	"ZombieRoar",
+	"HumanStruggle",
+}
 
 -- Arma la KeyframeSequence. Las piezas intermedias que no se animan van con peso 0.
 function AnimacionesCuerpo.build(name: string): KeyframeSequence
