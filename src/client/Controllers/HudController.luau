@@ -11,7 +11,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
 local Config = require(Shared:WaitForChild("Config"))
 local HudText = require(Shared:WaitForChild("HudText"))
+local MomentRules = require(Shared:WaitForChild("MomentRules"))
 
+local GrabEffects = require(script.Parent.Parent.GrabEffects)
 local UiIcons = require(script.Parent.Parent.UiIcons)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
@@ -33,6 +35,7 @@ local HudController = {}
 
 type CardRefs = {
 	root: Frame,
+	face: Frame,
 	center: Frame,
 	title: TextLabel,
 	main: TextLabel,
@@ -43,6 +46,7 @@ type CardRefs = {
 }
 
 local card: CardRefs? = nil
+local lastCountdown: number? = nil -- último número de la cuenta final mostrado
 local resultsHidden = false -- true mientras se ve el panel de premios
 local announceLabel: TextLabel? = nil
 local announceScale: UIScale? = nil
@@ -73,6 +77,32 @@ local function countZombies(): number
 		end
 	end
 	return count
+end
+
+-- Cuenta final: número grande en rojo cada segundo; la tarjeta late mientras dura.
+local function updateCountdown(
+	refs: CardRefs,
+	phase: string,
+	mode: string,
+	crossTarget: string,
+	timeLeft: number
+)
+	local n =
+		MomentRules.countdownNumber(phase, mode, crossTarget, timeLeft, Config.FINAL_COUNTDOWN_FROM)
+	if n and n ~= lastCountdown then
+		HudController.announce(tostring(n), Colors.Red, math.min(0.8, Config.MOMENT_TEXT_TIME))
+		GrabEffects.playUiSound("Tick")
+	end
+	if lastCountdown == nil and n then
+		-- Empieza la cuenta: la tarjeta late en rojo.
+		UiTheme.play(refs.face, UiTheme.Tweens.Pulse, {
+			BackgroundColor3 = UiTheme.darken(Colors.Red, 0.3),
+		})
+	elseif n == nil and lastCountdown then
+		-- Termina: la tarjeta vuelve a su color y se cancela el latido.
+		UiTheme.play(refs.face, UiTheme.Tweens.Fast, { BackgroundColor3 = Colors.Panel })
+	end
+	lastCountdown = n
 end
 
 local function render()
@@ -112,6 +142,7 @@ local function render()
 		refs.humansText.Text = tostring(state.humansLeft)
 		refs.zombiesText.Text = tostring(countZombies())
 	end
+	updateCountdown(refs, state.phase, state.mode, state.crossTarget, state.timeLeft)
 end
 
 -- Esconde o muestra la tarjeta del HUD (lo usa la pantalla de premios).
@@ -213,6 +244,7 @@ local function createCard(): CardRefs
 	local zombies, zombiesText = createCount(panel.face, "Zombies", true, 1)
 	return {
 		root = root,
+		face = panel.face,
 		center = center,
 		title = title,
 		main = main,
