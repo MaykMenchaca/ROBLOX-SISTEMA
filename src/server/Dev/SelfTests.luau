@@ -36,6 +36,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 
 local SprintRules = require(ReplicatedStorage.Shared.SprintRules)
 
+local AimRules = require(ReplicatedStorage.Shared.AimRules)
+
 local SkinLooks = require(script.Parent.Parent.SkinLooks)
 
 local SelfTests = {}
@@ -1510,6 +1512,78 @@ function SelfTests.run(): (number, number)
 	check("sprint rounded 0.737", sprintNear(SprintRules.rounded(0.737, 0.05), 0.75))
 	check("sprint rounded 1.02", SprintRules.rounded(1.02, 0.05) == 1)
 	check("sprint rounded negativo", SprintRules.rounded(-0.1, 0.05) == 0)
+
+	-- Mira (más emoción)
+	local aimLook = Vector3.new(0, 0, -1)
+	local aimTuning: AimRules.AimTuning =
+		{ range = 30, coneDegrees = 12, radius = 1.5, verticalSlack = 4 }
+	local function aimC(id: number, px: number, py: number, pz: number): AimRules.Candidate
+		return { id = id, position = Vector3.new(px, py, pz) }
+	end
+	local function aimIds(a: { number }, b: { number }): boolean
+		if #a ~= #b then
+			return false
+		end
+		for i, v in a do
+			if b[i] ~= v then
+				return false
+			end
+		end
+		return true
+	end
+	local function aimPick(aim: Vector3, list: { AimRules.Candidate }): { number }
+		return AimRules.pickAimTargets(Vector3.zero, aim, list, aimTuning)
+	end
+	local aimUnit = AimRules.sanitizeAim(Vector3.new(0, 0, -1), -0.8, 0.1)
+	check("aim sanitize unidad", aimUnit ~= nil and (aimUnit - aimLook).Magnitude < 1e-6)
+	local sanitizedNear = AimRules.sanitizeAim(Vector3.new(0, 0, -1.05), -0.8, 0.1)
+	check(
+		"aim sanitize casi unidad",
+		sanitizedNear ~= nil and math.abs(sanitizedNear.Magnitude - 1) < 1e-6
+	)
+	check("aim sanitize largo 2", AimRules.sanitizeAim(Vector3.new(0, 0, -2), -0.8, 0.1) == nil)
+	check("aim sanitize cero", AimRules.sanitizeAim(Vector3.zero, -0.8, 0.1) == nil)
+	check("aim sanitize NaN", AimRules.sanitizeAim(Vector3.new(0 / 0, 0, -1), -0.8, 0.1) == nil)
+	check(
+		"aim sanitize infinito",
+		AimRules.sanitizeAim(Vector3.new(math.huge, 0, 0), -0.8, 0.1) == nil
+	)
+	check("aim sanitize hacia abajo", AimRules.sanitizeAim(Vector3.new(0, -1, 0), -0.8, 0.1) == nil)
+	check("aim sanitize texto", AimRules.sanitizeAim("x", -0.8, 0.1) == nil)
+	check("aim sanitize nil", AimRules.sanitizeAim(nil, -0.8, 0.1) == nil)
+	check("aim sanitize tabla", AimRules.sanitizeAim({}, -0.8, 0.1) == nil)
+	check("aim isAimMode Round", AimRules.isAimMode("Round", "Humano", "Water", "Libre"))
+	check("aim isAimMode HeadStart", AimRules.isAimMode("HeadStart", "Humano", "Water", "Inmune"))
+	check(
+		"aim isAimMode otra habilidad",
+		not AimRules.isAimMode("Round", "Humano", "Pusher", "Libre")
+	)
+	check("aim isAimMode zombie", not AimRules.isAimMode("Round", "Zombie", "Water", "Libre"))
+	check("aim isAimMode lobby", not AimRules.isAimMode("Lobby", "Humano", "Water", "Libre"))
+	check("aim isAimMode atrapado", not AimRules.isAimMode("Round", "Humano", "Water", "Atrapado"))
+	check("aim pick al frente", aimIds(aimPick(aimLook, { aimC(1, 0, 0, -20) }), { 1 }))
+	check("aim pick fuera del cono", aimIds(aimPick(aimLook, { aimC(1, 3, 0, -20) }), {}))
+	check("aim pick por radio", aimIds(aimPick(aimLook, { aimC(1, 1, 0, -3) }), { 1 }))
+	check("aim pick detrás", aimIds(aimPick(aimLook, { aimC(1, 0, 0, 10) }), {}))
+	check("aim pick fuera de alcance", aimIds(aimPick(aimLook, { aimC(1, 0, 0, -31) }), {}))
+	check("aim pick fuera de vertical", aimIds(aimPick(aimLook, { aimC(1, 0, 6, -10) }), {}))
+	check(
+		"aim pick mira inclinada",
+		aimIds(aimPick(Vector3.new(0, 0.5, -1).Unit, { aimC(1, 0, 10, -20) }), { 1 })
+	)
+	check(
+		"aim pick orden por distancia",
+		aimIds(aimPick(aimLook, { aimC(2, 0, 0, -15), aimC(1, 0, 0, -5) }), { 1, 2 })
+	)
+	check(
+		"aim pick empate por id",
+		aimIds(aimPick(aimLook, { aimC(2, 0, 0, -5), aimC(1, 0, 0, -5) }), { 1, 2 })
+	)
+	check(
+		"aim pick mira vertical",
+		aimIds(aimPick(Vector3.new(0, 1, 0), { aimC(1, 0, 0, -5) }), {})
+	)
+	check("aim pick encima", aimIds(aimPick(aimLook, { aimC(1, 0, 0, 0) }), { 1 }))
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)

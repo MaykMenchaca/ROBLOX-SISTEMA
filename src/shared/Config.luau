@@ -7,7 +7,7 @@ local SkillRules = require(script.Parent.SkillRules)
 local ShopRules = require(script.Parent.ShopRules)
 
 -- Recargas de las habilidades (segundos). Van aquí arriba para no repetir el número.
-local WATER_COOLDOWN = 8
+local WATER_COOLDOWN = 4
 local PUSHER_COOLDOWN = 12
 local LEAP_COOLDOWN = 10
 local ROAR_COOLDOWN = 20
@@ -19,7 +19,7 @@ end
 
 local SKILLS: { [string]: SkillRules.SkillInfo } = {
 	Water = skill({ side = "Humano", label = "AGUA", cooldown = WATER_COOLDOWN }),
-	Pusher = skill({ side = "Humano", label = "EMPUJE", cooldown = PUSHER_COOLDOWN }),
+	Pusher = skill({ side = "Humano", label = "BATE", cooldown = PUSHER_COOLDOWN }),
 	Leap = skill({ side = "Zombie", label = "SALTO", cooldown = LEAP_COOLDOWN }),
 	Roar = skill({ side = "Zombie", label = "RUGIDO", cooldown = ROAR_COOLDOWN }),
 }
@@ -50,7 +50,7 @@ local SHOP_ITEMS: { [string]: ShopRules.ItemInfo } = {
 		kind = "Skill",
 		side = "Humano",
 		price = PRICE_PUSHER,
-		label = "Empujador inflable",
+		label = "Bate inflable",
 		color = HUMAN_SKILL_COLOR,
 	}),
 	Leap = item({
@@ -195,7 +195,13 @@ return table.freeze({
 	-- Habilidades (4.8; GDD 10, propuesta hasta 4.9)
 	WATER_RANGE = 30, -- alcance del chorro de agua (studs)
 	WATER_PUSH = 8, -- distancia que empuja el agua (studs)
-	WATER_CONE = 60, -- apertura del cono del agua (grados)
+	WATER_AIM_CONE = 12, -- apertura de la mira del agua (grados)
+	WATER_AIM_RADIUS = 1.5, -- radio que siempre acierta junto a la mira (studs)
+	WATER_AIM_VERTICAL_SLACK = 4, -- margen vertical de la mira (studs)
+	WATER_AIM_MIN_Y = -0.8, -- componente Y mínima de la dirección de la mira
+	AIM_UNIT_TOLERANCE = 0.1, -- tolerancia del largo de la dirección enviada
+	AIM_SHOULDER_OFFSET = Vector3.new(1.75, 0.5, 0), -- cámara sobre el hombro (studs)
+	AIM_RAY_LENGTH = 300, -- largo del rayo de la cruz (studs)
 	WATER_COOLDOWN = WATER_COOLDOWN, -- recarga del agua (segundos)
 	PUSHER_RANGE = 8, -- alcance del empujador (studs)
 	PUSHER_PUSH = 18, -- distancia que empuja el empujador (studs)

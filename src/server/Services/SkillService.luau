@@ -184,7 +184,7 @@ local function useWater(player: Player, parts: CharacterQuery.AliveParts)
 	local flatLook = SkillRules.flatDirection(Vector3.zero, look, look)
 	local beamEnd = origin + flatLook * Config.WATER_RANGE
 
-	local target = findPushTargets(player, parts, Config.WATER_RANGE, Config.WATER_CONE)[1]
+	local target = findPushTargets(player, parts, Config.WATER_RANGE, Config.WATER_AIM_CONE)[1]
 	if target then
 		local targetParts = CharacterQuery.getAlive(target)
 		if targetParts then
