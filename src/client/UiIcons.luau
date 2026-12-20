@@ -13,6 +13,7 @@ local UiIcons = {}
 local WATER = Color3.fromRGB(70, 200, 255)
 local GLOVE = Color3.fromRGB(255, 95, 120)
 local ROAR = Color3.fromRGB(255, 150, 50)
+local LIFE_RED = Color3.fromRGB(235, 60, 70)
 
 -- Cuadro cuadrado transparente donde se dibuja el ícono.
 local function holder(name: string): Frame
@@ -201,6 +202,71 @@ local function drawRoar(icon: Frame)
 		Vector2.new(0.5, 0.32),
 		UiTheme.Radius.Pill
 	)
+end
+
+-- Mano de zombie abierta, con garras. Devuelve el ícono y la función que cambia su color.
+-- Cada pieza se dibuja dos veces (borde oscuro detrás, color delante) para que las uniones
+-- entre dedos y palma no muestren rayas.
+function UiIcons.zombieHand(): (Frame, (color: Color3) -> ())
+	local icon = holder("ZombieHand")
+	local skin: { Frame } = {}
+	local function part(center: Vector2, size: Vector2, rotation: number, radius: UDim)
+		local border = piece(icon, "Border", Colors.Outline, center, size, radius)
+		border.Size += UDim2.fromScale(0.08, 0.08)
+		border.Rotation = rotation
+		local front = piece(icon, "Skin", Colors.Zombie, center, size, radius)
+		front.Rotation = rotation
+		front.ZIndex = 2
+		table.insert(skin, front)
+	end
+
+	part(Vector2.new(0.52, 0.7), Vector2.new(0.5, 0.46), 0, UDim.new(0.35, 0)) -- palma
+	part(Vector2.new(0.16, 0.62), Vector2.new(0.15, 0.4), -48, UiTheme.Radius.Pill) -- pulgar
+	part(Vector2.new(0.3, 0.32), Vector2.new(0.15, 0.48), -14, UiTheme.Radius.Pill)
+	part(Vector2.new(0.49, 0.26), Vector2.new(0.15, 0.52), -2, UiTheme.Radius.Pill)
+	part(Vector2.new(0.67, 0.31), Vector2.new(0.15, 0.48), 10, UiTheme.Radius.Pill)
+	part(Vector2.new(0.84, 0.44), Vector2.new(0.14, 0.4), 24, UiTheme.Radius.Pill)
+
+	return icon,
+		function(color: Color3)
+			for _, front in skin do
+				front.BackgroundColor3 = color
+			end
+		end
+end
+
+-- Flotador salvavidas: aro blanco con 4 franjas rojas. El agujero toma el color del fondo.
+-- Devuelve el ícono y la función que lo recolorea (color del ícono, color del fondo).
+function UiIcons.lifeRing(): (Frame, (iconColor: Color3, backColor: Color3) -> ())
+	local icon = holder("LifeRing")
+	local ring = circle(icon, "Ring", Colors.White, Vector2.new(0.5, 0.5), 0.9)
+	UiTheme.stroke(ring, Colors.Outline, 2)
+	local bands: { Frame } = {}
+	for index, angle in { 45, 135, 225, 315 } do
+		local radians = math.rad(angle)
+		local band = piece(
+			icon,
+			`Band{index}`,
+			LIFE_RED,
+			Vector2.new(0.5 + math.cos(radians) * 0.33, 0.5 + math.sin(radians) * 0.33),
+			Vector2.new(0.2, 0.27),
+			UiTheme.Radius.Small
+		)
+		band.Rotation = angle + 90
+		table.insert(bands, band)
+	end
+	local hole = circle(icon, "Hole", Colors.Panel, Vector2.new(0.5, 0.5), 0.42)
+	UiTheme.stroke(hole, Colors.Outline, 2)
+
+	return icon,
+		function(iconColor: Color3, backColor: Color3)
+			hole.BackgroundColor3 = backColor
+			local blocked = iconColor == Colors.Gray
+			ring.BackgroundColor3 = if blocked then Colors.Muted else Colors.White
+			for _, band in bands do
+				band.BackgroundColor3 = if blocked then Colors.Gray else LIFE_RED
+			end
+		end
 end
 
 local SKILL_DRAWERS: { [string]: (icon: Frame) -> () } = {
