@@ -258,18 +258,24 @@ function SprintController.Start()
 	player:GetAttributeChangedSignal(Attributes.STATE):Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(refresh)
 
-	local function onCharacter(character: Model)
-		resetHeld() -- al reaparecer, el servidor ya llenó y paró
+	-- Pega la barra al personaje (con su propia espera, en otro hilo).
+	local function attachBar(character: Model)
 		local bar = staminaBar
-		if bar then
-			bar.Adornee = nil
-			bar.Enabled = false
+		if not bar then
+			return
 		end
+		bar.Adornee = nil
+		bar.Enabled = false
 		local root = character:WaitForChild("HumanoidRootPart", ROOT_WAIT)
-		if bar and root and root:IsA("BasePart") and player.Character == character then
+		if root and root:IsA("BasePart") and player.Character == character then
 			bar.Adornee = root
 			updateStaminaBar()
 		end
+	end
+
+	local function onCharacter(character: Model)
+		resetHeld() -- al reaparecer, el servidor ya llenó y paró
+		task.spawn(attachBar, character) -- la espera de la raíz no frena el resto
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:IsA("Humanoid") then
 			humanoid.Died:Connect(refresh)
