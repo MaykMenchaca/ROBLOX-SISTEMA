@@ -7,6 +7,7 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
@@ -175,6 +176,14 @@ function SprintController.Start()
 		Enum.KeyCode.LeftShift,
 		Enum.KeyCode.ButtonL3
 	)
+
+	-- Si se pierde el End de la tecla (Alt-Tab o escribir en el chat), se suelta y se avisa.
+	local function release()
+		forgetInput()
+		setHeld(false)
+	end
+	UserInputService.WindowFocusReleased:Connect(release)
+	UserInputService.TextBoxFocused:Connect(release)
 
 	local player = Players.LocalPlayer
 	player:GetAttributeChangedSignal(Attributes.STATE):Connect(refresh)

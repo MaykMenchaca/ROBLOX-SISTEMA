@@ -59,7 +59,8 @@ end
 -- Botón CORRER: a la izquierda del de habilidad, en su misma línea de abajo.
 function TouchLayout.sprintRect(screenGui: ScreenGui): (Vector2, Vector2)
 	local skillPos, skillSize = TouchLayout.skillRect(screenGui)
-	local side = if isSmall(screenGui) then SPRINT_SMALL else SPRINT_LARGE
+	-- Nunca más alto que el botón de habilidad (que se comprime en pantallas bajas).
+	local side = math.min(if isSmall(screenGui) then SPRINT_SMALL else SPRINT_LARGE, skillSize.Y)
 	local right = skillPos.X - GAP
 	local bottom = skillPos.Y + skillSize.Y
 	return Vector2.new(right - side, bottom - side), Vector2.new(side, side)
