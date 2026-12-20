@@ -44,12 +44,16 @@ function RoundStatsService.startRound(participants: { Player })
 	RewardService.startRound(participants)
 end
 
-function RoundStatsService.recordRescue(rescuer: Player)
+-- Devuelve cuántos rescates lleva en la ronda (0 si no cuenta).
+function RoundStatsService.recordRescue(rescuer: Player): number
 	local counter = counters[rescuer]
 	if active and counter then
 		counter.rescues += 1
 		RewardService.onRescue(rescuer)
+		Net.fireClient(RemoteNames.ROUND_MOMENT, rescuer, "Rescue", counter.rescues)
+		return counter.rescues
 	end
+	return 0
 end
 
 -- `zombie` es nil cuando nadie lo convirtió (Estampida: no llegó a la zona):
@@ -63,6 +67,7 @@ function RoundStatsService.recordConversion(zombie: Player?, victim: Player)
 		counter.conversions += 1
 		if zombie then
 			RewardService.onConversion(zombie)
+			Net.fireClient(RemoteNames.ROUND_MOMENT, zombie, "Converted", counter.conversions)
 		end
 	end
 	if counters[victim] and not table.find(convertedOrder, victim) then
@@ -154,6 +159,7 @@ function RoundStatsService.Start()
 	-- Sumidero: el cliente no tiene nada que decir por este remote. Al escucharlo,
 	-- lo que mande un exploit se descarta y no se acumula en la cola.
 	Net.on(RemoteNames.ROUND_AWARDS, Config.NET_MAX_PER_SECOND, function() end)
+	Net.on(RemoteNames.ROUND_MOMENT, Config.NET_MAX_PER_SECOND, function() end)
 end
 
 function RoundStatsService.OnPlayerRemoving(player: Player)

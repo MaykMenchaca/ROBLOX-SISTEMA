@@ -3,13 +3,20 @@
 --   base  = desplazamiento fijo (por ejemplo, cámara sobre el hombro al apuntar)
 --   shake = temblor corto que siempre termina en cero
 -- No hace nada por cuadro: escribe solo cuando cambia alguna de las dos capas.
+-- También es dueño de Camera.FieldOfView: un impulso extra al correr que vuelve a base.
 -- Módulo de apoyo: el arranque no lo carga como controlador.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local SHOULDER_TWEEN_INFO = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local FOV_TWEEN_INFO =
+	TweenInfo.new(Config.SPRINT_FOV_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 -- Temblor: pasos cada vez más pequeños y un último paso suave a cero.
 local SHAKE_STEPS = 4
@@ -27,6 +34,8 @@ shakeValue.Name = "CameraRigShake"
 local baseTween: Tween? = nil
 local shakeTween: Tween? = nil
 local shakeThread: thread? = nil
+local fovTween: Tween? = nil
+local baseFov: number? = nil -- FOV sin el impulso de correr; se lee la primera vez
 local connected = false
 
 -- Única escritura de CameraOffset: suma de las capas sobre el Humanoid actual.
@@ -61,6 +70,18 @@ function CameraRig.reset()
 	baseValue.Value = Vector3.zero
 	shakeValue.Value = Vector3.zero
 	apply() -- por si ya valían cero y Changed no se disparó
+
+	-- El FOV vuelve a su valor base (sin el impulso de correr).
+	local fov = fovTween
+	fovTween = nil
+	if fov then
+		fov:Cancel()
+	end
+	local base = baseFov
+	local camera = Workspace.CurrentCamera
+	if base ~= nil and camera then
+		camera.FieldOfView = base
+	end
 end
 
 -- Conecta (una sola vez) los Changed y el reinicio al reaparecer.
@@ -83,6 +104,29 @@ function CameraRig.isReducedMotion(): boolean
 		return (GuiService :: any).ReducedMotionEnabled
 	end)
 	return ok and value == true
+end
+
+-- Impulso de campo de visión al correr: `delta` grados extra sobre el FOV base.
+-- Con "reducir movimiento" el impulso cuenta como cero (la cámara no cambia).
+function CameraRig.setFovBoost(delta: number)
+	ensureConnected()
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local fov = baseFov
+	if fov == nil then
+		fov = camera.FieldOfView
+		baseFov = fov
+	end
+	local boost = if CameraRig.isReducedMotion() then 0 else delta
+	local previous = fovTween
+	if previous then
+		previous:Cancel()
+	end
+	local tween = TweenService:Create(camera, FOV_TWEEN_INFO, { FieldOfView = fov + boost })
+	fovTween = tween
+	tween:Play()
 end
 
 -- Mueve la cámara a `offset` en 0.2 s (Vector3.zero = normal).

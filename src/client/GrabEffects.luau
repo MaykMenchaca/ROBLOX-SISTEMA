@@ -309,35 +309,6 @@ function GrabEffects.playUiSound(name: Sounds.SoundName)
 	sound:Play()
 end
 
--- Texto que sube desde un punto del mundo y se desvanece en FX_TEXT_TIME segundos.
-function GrabEffects.floatTextAt(position: Vector3, text: string, color: Color3)
-	local attachment = Instance.new("Attachment")
-	attachment.Name = "GrabFxTextAnchor"
-	attachment.Parent = workspace.Terrain
-	attachment.WorldPosition = position
-
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "GrabFxText"
-	gui.Adornee = attachment
-	gui.Size = FLOAT_GUI_SIZE
-	gui.StudsOffset = Vector3.zero
-	gui.MaxDistance = Config.GRAB_BAR_MAX_DISTANCE
-	gui.LightInfluence = 0
-	local label = newLabel("Text", text, color, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0))
-	label.Parent = gui
-	gui.Parent = attachment
-
-	local rise = FLOAT_END_OFFSET - FLOAT_START_OFFSET
-	TweenService:Create(gui, FLOAT_TWEEN_INFO, { StudsOffset = rise }):Play()
-	TweenService
-		:Create(label, FLOAT_TWEEN_INFO, { TextTransparency = 1, TextStrokeTransparency = 1 })
-		:Play()
-
-	task.delay(Config.FX_TEXT_TIME, function()
-		attachment:Destroy()
-	end)
-end
-
 -- Pequeño temblor de la cámara del jugador local. CameraRig es quien escribe
 -- Humanoid.CameraOffset; aquí solo se pide con los valores de Config.
 function GrabEffects.shakeCamera()

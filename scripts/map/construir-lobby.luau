@@ -1,6 +1,7 @@
 --!strict
 --[[
-	Construye el lobby "Plaza de bienvenida" (lobby-1): la plaza donde esperan los jugadores.
+	Construye el lobby "Plaza urbana nocturna" (lobby-5): la isla donde esperan los jugadores,
+	con estilo urbano de neón (materiales oscuros y acentos que brillan).
 	Descripción y medidas: docs/mapas/lobby.md.
 
 	Cómo usarlo: en Studio, en modo EDICIÓN (sin darle a Play), guarda antes una versión
@@ -15,9 +16,11 @@
 	  4. Revisiones (cantidad de piezas y punto de aparición libre).
 	  5. Construcción en Studio.
 
-	Las posiciones se cuentan desde el centro del lobby, que en el mundo es (300, 0, 260).
-	Norte = Z negativa (hacia el patio). La cara de arriba del suelo está en Y = 1.
-	Los jugadores aparecen mirando al sur, hacia el letrero.
+	Las posiciones se cuentan desde el centro del lobby, que en el mundo es (300, ·, 260).
+	Norte = Z negativa (hacia el patio). La isla flota: la cara de arriba del pasto queda en
+	Y mundial 60 (BASE_Y = 59). Debajo hay una losa invisible de regreso: quien cae de la isla
+	la toca y vuelve al punto de aparición. Se quitó lo escolar (bardas, valla, mirador con
+	telescopio, regalos y guirnaldas). Los jugadores aparecen mirando al sur, hacia el letrero.
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -26,11 +29,29 @@ local Workspace = game:GetService("Workspace")
 
 assert(not RunService:IsRunning(), "Ejecuta este script en modo edición, no durante una prueba.")
 
-local VERSION = "lobby-1"
+local VERSION = "lobby-5"
 local CENTER_X = 300
 local CENTER_Z = 260
+local BASE_Y = 59 -- la cara de arriba del pasto queda en Y mundial 60
+local ISLAND_DIAMETER = 160
+local ISLAND_RADIUS = ISLAND_DIAMETER / 2
 local MAX_PIECES = 1200
 local TRAMPOLINE_TAG = "Trampoline"
+local RETURN_TAG = "LobbyReturn"
+local PRACTICE_TAG = "BuffPractice" -- Config.BUFF_PRACTICE_TAG
+local TRAINING_PAD_TAG = "TrainingPad" -- Config.TRAINING_PAD_TAG
+local TRAINING_DUMMY_TAG = "TrainingDummy" -- Config.TRAINING_DUMMY_TAG
+local RETURN_ATTRIBUTE = "ReturnCFrame"
+local RETURN_LIFT = 3
+-- Copiados de otros lugares para las revisiones de la sección 4.
+local PATIO_EDGE_Z = 117 -- barda norte del patio (docs/mapas/patio.md)
+local AFK_MAX_STEP = 60 -- Config.luau
+
+-- El punto de aparición está en el centro de la isla, mirando al sur (hacia el letrero).
+-- Se calcula antes de construir las piezas: la losa de regreso lo guarda como atributo.
+local SPAWN_LOCAL = Vector3.new(0, 0, 0)
+local SPAWN_CFRAME = CFrame.new(CENTER_X + SPAWN_LOCAL.X, BASE_Y + 1.2, CENTER_Z + SPAWN_LOCAL.Z)
+	* CFrame.Angles(0, math.pi, 0)
 
 ----------------------------------------------------------------------------------------------
 -- 1. Colores
@@ -44,47 +65,39 @@ local function look(r: number, g: number, b: number, material: Enum.Material?, a
 	}
 end
 
--- Colores vivos pero suaves, para que de día no se vea "quemado".
-local CEMENTO = look(172, 164, 152, Enum.Material.Concrete)
-local LADRILLO = look(172, 108, 86, Enum.Material.Brick)
-local CREMA = look(224, 205, 160)
-local ROJO = look(190, 78, 74)
-local NARANJA = look(212, 132, 66)
-local AMARILLO = look(224, 186, 76)
-local VERDE = look(88, 154, 100)
-local TURQUESA = look(72, 154, 158)
-local AZUL = look(72, 120, 176)
-local MORADO = look(128, 100, 164)
-local ROSA = look(204, 118, 150)
-local BLANCO = look(222, 219, 210)
-local PAPEL = look(232, 228, 214)
+-- Estilo urbano con neón: pocos colores, materiales oscuros y acentos que brillan.
+local CARBON = look(34, 36, 42, Enum.Material.Metal)
+local GRAFITO = look(58, 61, 70)
+local CONCRETO = look(112, 116, 124, Enum.Material.Concrete)
+local CONCRETO_OSCURO = look(76, 79, 88, Enum.Material.Concrete)
+local MADERA_OSCURA = look(92, 66, 46, Enum.Material.WoodPlanks)
+local FONDO = look(18, 19, 24) -- casi negro, para los letreros
 local NEGRO = look(45, 45, 52)
-local GRIS = look(112, 116, 126)
-local GRIS_CLARO = look(160, 162, 168)
 local METAL = look(168, 172, 180, Enum.Material.Metal)
-local DORADO = look(196, 158, 72, Enum.Material.Metal)
-local MADERA = look(152, 104, 64, Enum.Material.WoodPlanks)
-local MADERA_CLARA = look(186, 140, 90, Enum.Material.Wood)
-local TRONCO = look(112, 78, 52, Enum.Material.Wood)
-local TIERRA = look(130, 98, 70, Enum.Material.Ground)
-local SETO = look(62, 122, 66, Enum.Material.Grass)
-local HOJA = look(80, 140, 70, Enum.Material.Grass)
-local HOJA_CLARA = look(128, 170, 78, Enum.Material.Grass)
-local PINO = look(48, 108, 78, Enum.Material.Grass)
-local PIEDRA = look(138, 136, 134, Enum.Material.Slate)
-local LUZ = look(246, 222, 160)
+local DORADO = look(196, 158, 72, Enum.Material.Metal) -- solo la moneda de la tienda
+local ORO = look(236, 190, 84)
+-- Neón: solo estos tres en todo el lobby (y el blanco de "EL"). Verde = principal, morado = secundario.
+local NEON_VERDE = look(96, 220, 70, Enum.Material.Neon)
+local NEON_MORADO = look(138, 70, 235, Enum.Material.Neon)
+local LUZ_CALIDA = look(255, 214, 150, Enum.Material.Neon) -- focos pequeños
+-- Naturaleza, en tonos apagados
+local PASTO = look(74, 112, 70, Enum.Material.Grass)
+local TIERRA = look(84, 68, 56, Enum.Material.Ground)
+local TRONCO = look(78, 58, 44, Enum.Material.Wood)
+local HOJA = look(52, 96, 62, Enum.Material.Grass)
+local HOJA_CLARA = look(76, 122, 74, Enum.Material.Grass)
+local PINO = look(38, 80, 70, Enum.Material.Grass)
+local PINO_OSCURO = look(30, 64, 56, Enum.Material.Grass)
+local COPA_MORADA = look(96, 66, 140, Enum.Material.Grass)
+local COPA_MORADA_CLARA = look(122, 92, 168, Enum.Material.Grass)
+local COPA_MORADA_OSCURA = look(74, 48, 112, Enum.Material.Grass)
+local PIEDRA = look(98, 98, 106, Enum.Material.Slate)
+local ROCA_OSCURA = look(62, 62, 72, Enum.Material.Slate)
 local SOMBRA = look(40, 36, 44, Enum.Material.SmoothPlastic, 0.82)
 local INVISIBLE = look(255, 255, 255, Enum.Material.SmoothPlastic, 1)
-
-----------------------------------------------------------------------------------------------
--- 2. Funciones para fabricar piezas
-----------------------------------------------------------------------------------------------
-
-local COLORES = { ROJO, NARANJA, AMARILLO, VERDE, TURQUESA, AZUL, MORADO, ROSA }
-
-local function color(index: number)
-	return COLORES[(index - 1) % #COLORES + 1]
-end
+-- Letras de los letreros
+local TINTA_VERDE = Color3.fromRGB(150, 255, 120)
+local TINTA_BLANCA = Color3.fromRGB(238, 240, 246)
 
 ----------------------------------------------------------------------------------------------
 -- 2. Funciones para fabricar piezas
@@ -98,7 +111,7 @@ local function add(name: string, size: Vector3, position: Vector3, appearance, k
 	local piece = {
 		name = name,
 		size = size,
-		position = position + Vector3.new(CENTER_X, 0, CENTER_Z),
+		position = position + Vector3.new(CENTER_X, BASE_Y, CENTER_Z),
 		look = appearance,
 		kind = kind or "Solid",
 		shape = "Block",
@@ -108,6 +121,10 @@ local function add(name: string, size: Vector3, position: Vector3, appearance, k
 		ink = nil, -- color de las letras
 		power = nil, -- fuerza del trampolín
 		light = nil, -- alcance de la luz
+		skillId = nil, -- habilidad que presta el pedestal (TrainingService)
+		dummy = false, -- aquí pone el servidor un muñeco de práctica
+		floating = nil, -- texto flotante: { título, detalle, color }
+		buffId = nil, -- power-up de práctica (BuffService pone la esfera aquí)
 	}
 	table.insert(pieces, piece)
 	return piece
@@ -245,95 +262,14 @@ local function beam(name: string, a: Vector3, b: Vector3, thick: number, appeara
 	return piece
 end
 
--- Letrero con texto. "face" es el lado que se lee: "Back" mira al sur y "Front" al norte.
-local function stairs(
-	axis: string,
-	bottom: number,
-	top: number,
-	c1: number,
-	c2: number,
-	steps: number,
-	appearance,
-	alt
-)
-	local depth = (top - bottom) / steps
-	local function at(along: number, y: number, across: number): Vector3
-		if axis == "X" then
-			return v(along, y, across)
-		end
-		return v(across, y, along)
-	end
-	for i = 1, steps do
-		local from = bottom + depth * (i - 1)
-		local to = bottom + depth * i
-		local paint = if i % 2 == 0 then alt else appearance
-		if axis == "X" then
-			box("Escalon", from, to, 1, 1 + i, c1, c2, paint)
-		else
-			box("Escalon", c1, c2, 1, 1 + i, from, to, paint)
-		end
-	end
-	-- Pasamanos a los dos lados
-	for _, across in ipairs({ c1 - 0.2, c2 + 0.2 }) do
-		beam("Pasamanos", at(bottom, 4.5, across), at(top, 4.5 + steps, across), 0.45, DORADO)
-		for i = 0, 2 do
-			local along = bottom + (top - bottom) * i / 2
-			local y = 1 + steps * i / 2
-			beam("PasamanosPoste", at(along, y, across), at(along, y + 3.5, across), 0.35, GRIS)
-		end
-	end
-end
-
-local function rail(
-	axis: string,
-	at: number,
-	a: number,
-	b: number,
-	floorY: number,
-	gaps,
-	appearance
-)
-	local function run(from: number, to: number)
-		if to - from < 0.5 then
-			return
-		end
-		-- Un poste en cada punta y uno más cada 32 studs (los tramos cortos, uno solo).
-		local count = math.floor((to - from) / 48 + 0.5)
-		if count == 0 and to - from > 8 then
-			count = 1
-		end
-		if axis == "X" then
-			box("Barandal", from, to, floorY + 2.4, floorY + 3.1, at - 0.3, at + 0.3, appearance)
-		else
-			box("Barandal", at - 0.3, at + 0.3, floorY + 2.4, floorY + 3.1, from, to, appearance)
-		end
-		for i = 0, count do
-			local p = from + 0.3 + (to - from - 0.6) * i / math.max(1, count)
-			local x = if axis == "X" then p else at
-			local z = if axis == "X" then at else p
-			pole("BarandalPoste", 0.5, x, floorY, floorY + 2.4, z, METAL, "Deco")
-		end
-	end
-
-	local cursor = a
-	for _, gap in ipairs(gaps or {}) do
-		run(cursor, gap[1])
-		cursor = gap[2]
-	end
-	run(cursor, b)
-end
-
-local function flower(x: number, z: number, paint)
-	ball("Flor", 0.9, x, 1.45, z, paint)
-end
-
 local function stone(x: number, z: number, size: number)
 	ball("Piedra", size, x, 1, z, PIEDRA)
 end
 
 local function treeBase(x: number, z: number)
 	shadow(x, z, 10)
-	disc("Alcorque", 5, x, 1, 1.16, z, TIERRA)
+	disc("AlcorqueAro", 5.5, x, 1, 1.15, z, NEON_MORADO)
+	disc("Alcorque", 5, x, 1, 1.18, z, TIERRA)
 	for _, o in ipairs({ { 1, 0.2 }, { -0.5, 0.9 } }) do
 		beam(
 			"Raiz",
@@ -343,8 +279,6 @@ local function treeBase(x: number, z: number)
 			TRONCO
 		)
 	end
-	flower(x + 1.8, z + 1.3, ROSA)
-	flower(x - 1.6, z + 1.7, PAPEL)
 	stone(x - 1.9, z - 1.2, 1)
 end
 
@@ -378,18 +312,15 @@ local function pineTree(x: number, z: number)
 	for i, width in ipairs({ 9, 7.4, 5.8, 4.2, 2.6 }) do
 		local y = 2.6 + i * 2.2
 		disc("Pino", width, x, y, y + 1.2, z, PINO)
-		disc("Pino", width * 0.68, x, y + 1.2, y + 2.2, z, SETO)
+		disc("Pino", width * 0.68, x, y + 1.2, y + 2.2, z, PINO_OSCURO)
 	end
-	ball("Estrella", 1.4, x, 16.2, z, AMARILLO)
 	ball("Pinia", 0.8, x + 4, 4.6, z + 1, TRONCO)
 	ball("Pinia", 0.8, x - 2.6, 6.8, z - 2.4, TRONCO)
 end
 
-local function flowerTree(x: number, z: number)
+local function purpleTree(x: number, z: number)
 	treeBase(x, z)
-	local pale, deep =
-		look(226, 160, 188, Enum.Material.Grass), look(190, 96, 134, Enum.Material.Grass)
-	local mid = look(212, 128, 164, Enum.Material.Grass)
+	local pale, mid, deep = COPA_MORADA_CLARA, COPA_MORADA, COPA_MORADA_OSCURA
 	pole("Tronco", 1.5, x, 1, 7, z, TRONCO)
 	beam("Rama", v(x, 6, z), v(x + 2.4, 10, z - 1), 0.7, TRONCO)
 	beam("Rama", v(x, 6, z), v(x - 2.4, 10, z + 1), 0.7, TRONCO)
@@ -432,48 +363,33 @@ local function bench(x: number, z: number, axis: string, appearance, back: numbe
 		part("BancaPata", u - 0.2, u + 0.2, 1, 2.6, -0.9, -0.6, NEGRO, "Deco")
 		part("BancaPata", u - 0.2, u + 0.2, 1, 5.6, 1.45, 1.75, NEGRO, "Deco")
 		part("BancaTravesano", u - 0.2, u + 0.2, 1.6, 1.9, -0.9, 1.6, NEGRO, "Deco")
-		part("Descansabrazo", u - 0.25, u + 0.25, 3.9, 4.15, -1, 1.5, MADERA_CLARA, "Deco")
+		part("Descansabrazo", u - 0.25, u + 0.25, 3.9, 4.15, -1, 1.5, GRAFITO, "Deco")
 		part("BancaPata", u - 0.15, u + 0.15, 3, 3.9, -0.95, -0.7, NEGRO, "Deco")
 	end
 end
 
-local function lamp(x: number, z: number)
-	disc("FarolBase", 2, x, 1, 1.6, z, NEGRO)
-	disc("FarolBase", 1.3, x, 1.6, 2.4, z, NEGRO)
-	pole("Farol", 0.6, x, 2.4, 11.6, z, NEGRO)
-	disc("FarolAro", 1, x, 7, 7.3, z, DORADO)
-	disc("FarolAro", 1.2, x, 11.6, 12, z, DORADO)
-	ball("FarolLuz", 1.7, x, 12.9, z, LUZ).light = 14
-	for _, o in ipairs({ { 0.85, 0 }, { -0.85, 0 } }) do
-		disc("FarolReja", 0.16, x + o[1], 12, 13.8, z + o[2], NEGRO)
-	end
-	disc("FarolTapa", 2.6, x, 13.8, 14.2, z, NEGRO)
-	disc("FarolTapa", 1.4, x, 14.2, 14.7, z, NEGRO)
-	ball("FarolPunta", 0.6, x, 15, z, DORADO)
+local function farola(x: number, z: number)
+	disc("FarolBase", 1.8, x, 1, 1.5, z, CARBON)
+	pole("Farol", 0.6, x, 1.5, 9, z, CARBON)
+	disc("FarolLuz", 0.6, x, 9, 12, z, LUZ_CALIDA).light = 16
+	disc("FarolTapa", 0.9, x, 12, 12.3, z, CARBON)
 end
 
 local function trampoline(x: number, z: number, power: number)
 	shadow(x, z, 11.5)
-	pole("TrampolinBase", 9, x, 1, 2.1, z, AZUL)
+	pole("TrampolinBase", 9, x, 1, 2.1, z, CARBON)
+	disc("TrampolinAro", 7.3, x, 2.1, 2.42, z, NEON_VERDE)
 	local mat = pole("TrampolinLona", 6.6, x, 2.1, 2.5, z, NEGRO)
 	mat.power = power
-	disc("TrampolinCentro", 2.6, x, 2.5, 2.53, z, AMARILLO)
-	disc("TrampolinCentro", 1.4, x, 2.5, 2.56, z, ROJO)
+	disc("TrampolinCentro", 2.4, x, 2.5, 2.54, z, NEON_MORADO)
+	disc("TrampolinCentro", 1.8, x, 2.5, 2.58, z, NEGRO)
 	for i = 0, 7 do
 		local a = i * math.pi / 4
-		local cx, cz = math.cos(a), math.sin(a)
-		beam(
-			"Resorte",
-			v(x + cx * 3.2, 2.3, z + cz * 3.2),
-			v(x + cx * 4.1, 2.25, z + cz * 4.1),
-			0.22,
-			METAL
-		)
 		local pad = add(
 			"TrampolinCojin",
-			v(1.7, 0.35, 0.8),
-			v(x + cx * 4.3, 2.25, z + cz * 4.3),
-			if i % 2 == 0 then ROJO else AMARILLO,
+			v(1.7, 0.35, 0.7),
+			v(x + math.cos(a) * 4.3, 2.25, z + math.sin(a) * 4.3),
+			GRAFITO,
 			"Deco"
 		)
 		pad.rotation = v(0, 90 - math.deg(a), 0)
@@ -485,84 +401,95 @@ local function trampoline(x: number, z: number, power: number)
 			v(x + math.cos(a) * 4.3, 2, z + math.sin(a) * 4.3),
 			v(x + math.cos(a) * 5.3, 1, z + math.sin(a) * 5.3),
 			0.4,
-			GRIS
+			NEGRO
 		)
+	end
+end
+
+-- Guirnalda de focos: un cable que cuelga en curva entre dos postes, con 7 foquitos.
+local function guirnalda(a: Vector3, b: Vector3)
+	local function at(t: number): Vector3
+		return a:Lerp(b, t) - v(0, 10 * t * (1 - t), 0)
+	end
+	for i = 0, 7 do
+		beam("GuirnaldaCable", at(i / 8), at((i + 1) / 8), 0.12, NEGRO)
+		if i > 0 then
+			local p = at(i / 8)
+			ball("GuirnaldaFoco", 0.6, p.X, p.Y - 0.35, p.Z, LUZ_CALIDA)
+		end
 	end
 end
 
 ----------------------------------------------------------------------------------------------
 -- 3. Zonas del lobby
 ----------------------------------------------------------------------------------------------
--- Interior de 120 x 90 (X de -60 a 60, Z de -45 a 45). El centro queda libre para esperar.
+-- Isla circular de 160 de diámetro (radio 80). El centro queda libre para esperar.
 
--- 3.1 Suelo, bardas y valla del mirador ---------------------------------------------------------
+-- 3.1 Isla flotante --------------------------------------------------------------------------------
 
-local TILE_A = look(206, 196, 178, Enum.Material.Concrete)
-local TILE_B = look(188, 206, 214, Enum.Material.Concrete)
-box("Suelo", -62, 62, 0, 1, -47, 47, TILE_A)
--- Losetas a cuadros (solo se pintan las oscuras)
-for ix = 0, 11 do
-	for iz = 0, 8 do
-		if (ix + iz) % 2 == 0 then
-			box(
-				"Loseta",
-				-60 + ix * 10,
-				-50 + ix * 10,
-				1,
-				1.05,
-				-45 + iz * 10,
-				-35 + iz * 10,
-				TILE_B,
-				"Deco"
-			)
-		end
+-- El pasto: la cara de arriba queda en Y mundial 60 (Y local 1, BASE_Y = 59).
+pole("IslaPasto", ISLAND_DIAMETER, 0, -1, 1, 0, PASTO)
+-- La orilla de tierra, justo debajo del pasto.
+pole("IslaOrilla", ISLAND_DIAMETER + 1, 0, -3, -1, 0, TIERRA, "Deco")
+-- La roca se estrecha hacia abajo en tramos de 8 studs.
+for i, diameter in ipairs({ 150, 124, 94, 60, 28 }) do
+	local top = -3 - 8 * (i - 1)
+	pole(
+		"IslaRoca",
+		diameter,
+		0,
+		top - 8,
+		top,
+		0,
+		if i % 2 == 0 then ROCA_OSCURA else PIEDRA,
+		"Deco"
+	)
+end
+-- Borde bajo con tira de luz: nadie se cae por accidente, pero se puede saltar.
+for i = 0, 47 do
+	local a = i * 2 * math.pi / 48
+	local x, z = math.cos(a) * 78, math.sin(a) * 78
+	local borde = add("Borde", v(1.6, 2.5, 10.6), v(x, 2.25, z), CARBON)
+	borde.rotation = v(0, -math.deg(a), 0) -- el largo queda tangente a la orilla
+	local tira = add(
+		"BordeNeon",
+		v(0.5, 0.2, 10.3),
+		v(x, 3.6, z),
+		if i % 4 == 0 then NEON_MORADO else NEON_VERDE,
+		"Deco"
+	)
+	tira.rotation = borde.rotation
+end
+
+-- 3.2 Plaza del centro (alrededor del punto de aparición) y caminos --------------------------------
+
+-- Cada aro de luz es un disco de neón tapado por otro un poco más chico.
+disc("Plaza", 46, 0, 1, 1.1, 0, CONCRETO_OSCURO)
+disc("PlazaAro", 32, 0, 1.1, 1.13, 0, NEON_VERDE)
+disc("Plaza", 31, 0, 1.1, 1.16, 0, CONCRETO)
+disc("PlazaAro", 14, 0, 1.16, 1.19, 0, NEON_MORADO)
+disc("Plaza", 13.4, 0, 1.16, 1.22, 0, CARBON)
+-- Caminos hacia la tienda (este), el tablero (oeste) y el letrero (sur), con línea de luz a los lados.
+for _, c in ipairs({ { 21, 46 }, { -57, -21 } }) do
+	deco("Camino", c[1], c[2], 1, 1.06, -4, 4, CONCRETO_OSCURO)
+	for _, z in ipairs({ -4, 4 }) do
+		deco("CaminoLuz", c[1] + 1.5, c[2] - 1.5, 1, 1.09, z - 0.15, z + 0.15, NEON_VERDE)
 	end
 end
-
--- Barda sur (con el letrero encima), este y oeste: 14 de alto y barrera invisible arriba
-box("Barda", -62, 62, 1, 15, 45, 47, LADRILLO)
-box("BardaRemate", -62.3, 62.3, 15, 15.8, 44.7, 47.3, CREMA, "Deco")
-box("Barrera", -62, 62, 15, 60, 45, 47, INVISIBLE)
-for _, side in ipairs({ -1, 1 }) do
-	box("Barda", side * 60, side * 62, 1, 15, -47, 47, LADRILLO)
-	box("BardaRemate", side * 59.7, side * 62.3, 15, 15.8, -47.3, 47.3, CREMA, "Deco")
-	box("Barrera", side * 60, side * 62, 15, 60, -47, 47, INVISIBLE)
-end
--- Valla norte: se ve el patio a través de los barrotes, pero no se puede pasar
-box("VallaBarrera", -62, 62, 1, 60, -47, -45, INVISIBLE)
-box("VallaRiel", -62, 62, 5.6, 6.2, -46.3, -45.7, BLANCO, "Deco")
-box("VallaRiel", -62, 62, 1.6, 2.1, -46.3, -45.7, BLANCO, "Deco")
-for i = 0, 20 do
-	pole("VallaPoste", 0.7, -60 + i * 6, 1, 6.6, -46, color(i + 1), "Deco")
+deco("Camino", -4, 4, 1, 1.06, 21, 42, CONCRETO_OSCURO)
+for _, x in ipairs({ -4, 4 }) do
+	deco("CaminoLuz", x - 0.15, x + 0.15, 1, 1.09, 22.8, 42, NEON_VERDE)
 end
 
--- Murales de confeti sobre las bardas de los lados
-for i = 1, 5 do
-	for _, side in ipairs({ -1, 1 }) do
-		local z = -36 + i * 12
-		if math.abs(z) > 18 then -- el centro de la pared es del tablero y de la tienda
-			tube(
-				"Confeti",
-				"X",
-				7,
-				0.2,
-				v(side * 59.9, 7 + (i % 2) * 3, z),
-				color(i + 2 * (side + 1)),
-				"Deco"
-			)
-		end
-	end
-end
-
--- 3.2 Blanco de bienvenida en el centro (alrededor del punto de aparición) ---------------------------
-
-disc("Blanco", 28, 0, 1.05, 1.1, 0, AMARILLO)
-disc("Blanco", 21, 0, 1.1, 1.14, 0, ROJO)
-disc("Blanco", 14, 0, 1.14, 1.18, 0, BLANCO)
-disc("Blanco", 7.5, 0, 1.18, 1.22, 0, AZUL)
-
--- 3.3 Letrero gigante "EL ZOMBIE" en la barda sur --------------------------------------------------------
+-- 3.3 Letrero gigante "EL ZOMBIE" en el sur --------------------------------------------------------
 -- Cada letra es una cuadrícula de 5 x 7 cubos; las filas seguidas se juntan en una sola caja.
+
+-- Ya no hay barda sur: dos pilares sostienen el letrero y un zócalo une sus bases.
+for _, side in ipairs({ -1, 1 }) do
+	box("LetreroPilar", side * 52 - 2, side * 52 + 2, 1, 15, 42.8, 45.8, CARBON)
+	deco("LetreroPilarLuz", side * 52 - 0.2, side * 52 + 0.2, 1.4, 12.6, 42.6, 42.8, NEON_MORADO)
+end
+box("LetreroBase", -57, 57, 13, 15, 43.6, 45, CARBON, "Deco")
 
 local FONT = {
 	E = { "11111", "10000", "10000", "11110", "10000", "10000", "11111" },
@@ -573,26 +500,31 @@ local FONT = {
 	B = { "11110", "10001", "10001", "11110", "10001", "10001", "11110" },
 	I = { "11111", "00100", "00100", "00100", "00100", "00100", "11111" },
 }
-local LETTER_COLORS = { ROJO, NARANJA, AMARILLO, VERDE, TURQUESA, AZUL, MORADO, ROSA }
+local BLANCO_NEON = look(235, 238, 242, Enum.Material.Neon) -- solo para "EL"
+local CONTORNO_BLANCO = look(70, 74, 86)
+local CONTORNO_VERDE = look(24, 74, 28)
 local CUBE = 2 -- tamaño de cada cubito de la letra
 local LETTER_GAP = 2.4
 local WORD_GAP = 7
 
--- Tablero de fondo (sobre la barda) con marco y luces
-box("LetreroFondo", -57, 57, 15, 36, 43.6, 45, look(40, 44, 84), "Deco")
-box("LetreroMarco", -58, 58, 35.4, 36.6, 43.2, 45.2, DORADO, "Deco")
-box("LetreroMarco", -58, 58, 14.4, 15.6, 43.2, 45.2, DORADO, "Deco")
+-- Tablero de fondo (sobre los pilares) con marco y una tira de luz por dentro
+box("LetreroFondo", -57, 57, 15, 36, 43.6, 45, FONDO, "Deco")
+box("LetreroMarco", -58, 58, 35.4, 36.6, 43.2, 45.2, CARBON, "Deco")
+box("LetreroMarco", -58, 58, 14.4, 15.6, 43.2, 45.2, CARBON, "Deco")
+deco("LetreroLuz", -56.8, 56.8, 35.1, 35.4, 43.3, 43.6, NEON_MORADO)
+deco("LetreroLuz", -56.8, 56.8, 15.6, 15.9, 43.3, 43.6, NEON_MORADO)
 for _, side in ipairs({ -1, 1 }) do
-	box(
-		"LetreroMarco",
-		side * 57.4 - 0.6,
-		side * 57.4 + 0.6,
-		14.4,
-		36.6,
-		43.2,
-		45.2,
-		DORADO,
-		"Deco"
+	local x = side * 57.4
+	box("LetreroMarco", x - 0.6, x + 0.6, 14.4, 36.6, 43.1, 45.3, CARBON, "Deco")
+	deco(
+		"LetreroLuz",
+		side * 56.65 - 0.15,
+		side * 56.65 + 0.15,
+		15.9,
+		35.1,
+		43.3,
+		43.6,
+		NEON_MORADO
 	)
 end
 
@@ -607,12 +539,12 @@ for wi, word in ipairs(words) do
 	end
 end
 local cursor = totalWidth / 2
-local letterIndex = 0
-for _, word in ipairs(words) do
+for wi, word in ipairs(words) do
+	-- "EL" en blanco y "ZOMBIE" en verde neón
+	local paint = if wi == 1 then BLANCO_NEON else NEON_VERDE
+	local edge = if wi == 1 then CONTORNO_BLANCO else CONTORNO_VERDE
 	for ci = 1, #word do
 		local letter = string.sub(word, ci, ci)
-		letterIndex = letterIndex + 1
-		local paint = LETTER_COLORS[(letterIndex - 1) % #LETTER_COLORS + 1]
 		for row, bits in ipairs(FONT[letter]) do
 			local top = 34 - (row - 1) * CUBE
 			local col = 1
@@ -625,16 +557,16 @@ for _, word in ipairs(words) do
 					-- La columna 1 es la del lado este (X mayor)
 					local xEast = cursor - (col - 1) * CUBE
 					local xWest = cursor - last * CUBE
-					box("Letra", xWest, xEast, top - CUBE, top, 41.4, 43.6, paint, "Deco")
+					box("Letra", xWest, xEast, top - CUBE, top, 42.4, 43.6, paint, "Deco")
 					box(
 						"LetraContorno",
-						xWest - 0.3,
-						xEast + 0.3,
-						top - CUBE - 0.3,
-						top + 0.3,
-						43.6,
-						44.2,
-						NEGRO,
+						xWest - 0.4,
+						xEast + 0.4,
+						top - CUBE - 0.4,
+						top + 0.4,
+						43,
+						44,
+						edge,
 						"Deco"
 					)
 					col = last + 1
@@ -647,67 +579,73 @@ for _, word in ipairs(words) do
 	end
 	cursor = cursor + LETTER_GAP - WORD_GAP
 end
--- Focos de colores sobre el marco
+-- Focos sobre el marco (solo tres dan luz, para cuidar los celulares)
 for i = 0, 8 do
-	ball("LetreroFoco", 1.6, -48 + i * 12, 37.4, 44, if i % 2 == 0 then AMARILLO else BLANCO).light =
-		18
+	local foco = ball("LetreroFoco", 1, -48 + i * 12, 37, 43.6, LUZ_CALIDA)
+	if i % 3 == 1 then
+		foco.light = 20
+	end
 end
 
--- 3.4 Arco de bienvenida con arcoíris (mira al letrero) ---------------------------------------------------
+-- 3.4 Portal de luz (camino al letrero) ------------------------------------------------------------
 
 local ARCH_Z = 20
-local bands = { ROJO, AMARILLO, VERDE, AZUL }
-for band, paint in ipairs(bands) do
-	local radius = 19 - (band - 1) * 1.9
-	for i = 0, 11 do
-		local a1 = math.pi * i / 12
-		local a2 = math.pi * (i + 1) / 12
+for _, band in ipairs({
+	{ 18, 2.4, CARBON }, -- radio, grosor, color
+	{ 16.5, 0.5, NEON_VERDE },
+	{ 19.5, 0.5, NEON_MORADO },
+}) do
+	local radius, thick, paint = band[1], band[2], band[3]
+	for i = 0, 15 do
+		local a1 = math.pi * i / 16
+		local a2 = math.pi * (i + 1) / 16
 		beam(
-			"Arcoiris",
+			"Portal",
 			v(math.cos(a1) * radius, 1 + math.sin(a1) * radius, ARCH_Z),
 			v(math.cos(a2) * radius, 1 + math.sin(a2) * radius, ARCH_Z),
-			1.9,
+			thick,
 			paint
 		)
 	end
 end
--- Nubes en los pies del arco
 for _, side in ipairs({ -1, 1 }) do
-	local x = side * 15
-	ball("ArcoNube", 7, x, 2.5, ARCH_Z, PAPEL)
-	ball("ArcoNube", 5.6, x + side * 4, 2, ARCH_Z + 1, PAPEL)
-	ball("ArcoNube", 5, x - side * 4, 2, ARCH_Z - 1, PAPEL)
-	ball("ArcoNube", 4.4, x, 5, ARCH_Z, PAPEL)
-end
--- Globos atados a los pies del arco
-for i, spot in ipairs({ { -22, 14 }, { -24, 16 }, { -20, 25 }, { 22, 14 }, { 24, 16 }, { 20, 25 } }) do
-	local x, z = spot[1], spot[2]
-	local height = 9 + (i % 3) * 2
-	beam("GloboHilo", v(x, 1, z), v(x, height, z), 0.12, GRIS_CLARO)
-	ball("Globo", 3.4, x, height + 1.7, z, color(i + 1))
+	local x = side * 18
+	box("PortalBase", x - 2.5, x + 2.5, 1, 4, ARCH_Z - 2.5, ARCH_Z + 2.5, CARBON)
+	deco("PortalBaseLuz", x - 2.6, x + 2.6, 3.3, 3.5, ARCH_Z - 2.6, ARCH_Z + 2.6, NEON_MORADO)
 end
 
--- 3.5 Tablero "Siguiente ronda" en la barda oeste (texto fijo por ahora) --------------------------------------
+-- 3.5 Tablero "Siguiente ronda" en el oeste (texto fijo por ahora) --------------------------------------
 
-box("TableroMarco", -60, -59, 5, 22.5, -17, 17, NEGRO, "Deco")
-local head = box("TableroTitulo", -59, -58.8, 17, 21.5, -16, 16, AZUL, "Deco")
-head.text, head.face, head.ink = "SIGUIENTE RONDA", "Right", Color3.fromRGB(255, 232, 120)
-local body = box("TableroTexto", -59, -58.8, 6, 16.4, -16, 16, look(28, 40, 76), "Deco")
-body.text, body.face, body.ink =
-	"¡Prepárate!\nLa ronda empieza pronto", "Right", Color3.fromRGB(240, 244, 255)
+box("TableroMarco", -60, -59, 5, 22.5, -17, 17, CARBON, "Deco")
+local head = box("TableroTitulo", -59, -58.8, 17, 21.5, -16, 16, FONDO, "Deco")
+head.text, head.face, head.ink = "SIGUIENTE RONDA", "Right", TINTA_VERDE
+local body = box("TableroTexto", -59, -58.8, 6, 16.4, -16, 16, look(24, 26, 33), "Deco")
+body.text, body.face, body.ink = "¡Prepárate!\nLa ronda empieza pronto", "Right", TINTA_BLANCA
+for _, y in ipairs({ 5.3, 21.9 }) do
+	deco("TableroLuz", -59, -58.7, y, y + 0.3, -16.6, 16.6, NEON_MORADO)
+end
 for _, z in ipairs({ -15, 15 }) do
-	for _, y in ipairs({ 5.6, 22 }) do
-		ball("TableroLuz", 1, -58.4, y, z, AMARILLO).light = 10
-	end
+	ball("TableroFoco", 0.8, -58.4, 23, z, LUZ_CALIDA).light = 14
 end
-bench(-46, -8, "Z", AZUL, 1)
-bench(-46, 8, "Z", AZUL, 1)
+bench(-46, -8, "Z", MADERA_OSCURA, 1)
+bench(-46, 8, "Z", MADERA_OSCURA, 1)
+-- Ya no hay barda oeste: dos postes sostienen el tablero.
+for _, z in ipairs({ -17.5, 17.5 }) do
+	pole("TableroPoste", 1, -59.5, 1, 23, z, CARBON)
+end
 
--- 3.6 Tienda decorativa en la barda este ----------------------------------------------------------------------
+-- 3.6 Tienda decorativa en el este: kiosco urbano --------------------------------------------------
 
-box("TiendaFondo", 59, 60, 1, 14, -14, 14, MADERA_CLARA, "Deco")
+-- Productos en grises; uno de cada cuatro brilla.
+local PRODUCTOS =
+	{ CONCRETO, GRAFITO, CONCRETO, NEON_VERDE, GRAFITO, CONCRETO, GRAFITO, NEON_MORADO }
+local function producto(index: number)
+	return PRODUCTOS[(index - 1) % #PRODUCTOS + 1]
+end
+
+box("TiendaFondo", 59, 60, 1, 14, -14, 14, GRAFITO, "Deco")
 for level, y in ipairs({ 4, 7.5, 11 }) do
-	box("TiendaEstante", 56.5, 59, y, y + 0.5, -13, 13, MADERA)
+	box("TiendaEstante", 56.5, 59, y, y + 0.5, -13, 13, CARBON)
 	for n = 0, 7 do
 		local z = -11 + n * 3.1
 		box(
@@ -718,145 +656,310 @@ for level, y in ipairs({ 4, 7.5, 11 }) do
 			y + 2 + (n % 3) * 0.5,
 			z,
 			z + 1.8,
-			color(n + level),
+			producto(n + level * 3),
 			"Deco"
 		)
 	end
 end
-box("TiendaMostrador", 47, 51, 1, 4.2, -13, 13, MADERA)
-deco("TiendaMostradorTapa", 46.6, 51.4, 4.2, 4.6, -13.4, 13.4, MADERA_CLARA)
-deco("TiendaMostradorFrente", 46.4, 46.6, 1.4, 4, -12, 12, AZUL)
+box("TiendaMostrador", 47, 51, 1, 4.2, -13, 13, CARBON)
+deco("TiendaMostradorTapa", 46.6, 51.4, 4.2, 4.6, -13.4, 13.4, MADERA_OSCURA)
+deco("TiendaMostradorFrente", 46.4, 47, 1.4, 4, -12, 12, GRAFITO)
+deco("TiendaMostradorLuz", 46.2, 46.4, 3.4, 3.6, -12, 12, NEON_VERDE)
 for n = 0, 3 do
 	local z = -9 + n * 6
-	box("TiendaMuestra", 48, 50, 4.6, 6.4, z, z + 2, color(n + 3), "Deco")
-	ball("TiendaMuestraBola", 1.4, 49, 7, z + 1, color(n + 5))
+	box("TiendaMuestra", 48, 50, 4.6, 6, z, z + 2, GRAFITO, "Deco")
+	ball("TiendaMuestraBola", 1.3, 49, 6.6, z + 1, if n % 2 == 0 then NEON_VERDE else NEON_MORADO)
 end
--- Toldo de rayas, inclinado, con dos postes
+-- Toldo de rayas con dos postes y una tira de luz al frente
 for n = 0, 13 do
-	local toldo = add(
+	add(
 		"Toldo",
 		v(14, 0.4, 2),
-		v(44.5, 14.6, -12 + n * 2),
-		if n % 2 == 0 then ROJO else BLANCO,
+		v(44.5, 14.6, -13 + n * 2),
+		if n % 2 == 0 then CARBON else GRAFITO,
 		"Deco"
 	)
-	toldo.rotation = v(0, 0, 14)
+end
+deco("ToldoLuz", 37.2, 37.5, 14.45, 14.75, -14, 14, NEON_MORADO)
+for _, z in ipairs({ -7, 7 }) do
+	deco("TiendaLuz", 49.8, 50.2, 14.1, 14.4, z - 4, z + 4, LUZ_CALIDA).light = 20
 end
 for _, z in ipairs({ -13.5, 13.5 }) do
-	pole("TiendaPoste", 0.8, 38, 1, 14, z, METAL)
+	pole("TiendaPoste", 0.8, 38, 1, 14, z, CARBON)
 end
-box("TiendaViga", 37.6, 38.4, 13.4, 14.2, -14, 14, METAL, "Deco")
-local tienda = box("TiendaLetrero", 37.4, 37.8, 15, 20, -9, 9, AMARILLO, "Deco")
-tienda.text, tienda.face = "TIENDA", "Left"
-tube("TiendaMoneda", "X", 6, 0.8, v(38, 24.4, 0), DORADO, "Deco")
-tube("TiendaMonedaCentro", "X", 4, 0.9, v(37.9, 24.4, 0), AMARILLO, "Deco")
--- Mochilas y cajitas de regalo de adorno junto a los postes
-for n, z in ipairs({ -11, 11 }) do
-	box("Regalo", 41, 44, 1, 3.4, z - 1.5, z + 1.5, color(n * 2), "Deco")
-	box("RegaloCinta", 41, 44, 1, 3.5, z - 0.3, z + 0.3, AMARILLO, "Deco")
-	box("RegaloCinta", 42.2, 42.8, 1, 3.5, z - 1.5, z + 1.5, AMARILLO, "Deco")
-end
+box("TiendaViga", 37.6, 38.4, 13.4, 14.2, -14, 14, CARBON, "Deco")
+local tienda = box("TiendaLetrero", 37.4, 37.8, 15, 20, -9, 9, FONDO, "Deco")
+tienda.text, tienda.face, tienda.ink = "TIENDA", "Left", TINTA_VERDE
+deco("TiendaLetreroMarco", 37.6, 38, 14.8, 20.2, -9.2, 9.2, NEON_MORADO)
+tube("TiendaMoneda", "X", 5, 0.8, v(38, 23.2, 0), DORADO, "Deco")
+tube("TiendaMonedaCentro", "X", 3.4, 0.9, v(37.9, 23.2, 0), ORO, "Deco")
 
--- 3.7 Mirador al patio (norte) ----------------------------------------------------------------------------------
+-- 3.7 Zona para pasar el rato (norte, frente a las cascadas) ----------------------------------------
 
-box("MiradorBase", -14, 14, 1, 7, -44, -33, look(176, 160, 208))
-box("MiradorCinta", -14.3, 14.3, 5.8, 6.8, -44.3, -32.7, ROJO, "Deco")
-deco("MiradorLetrero", -13.5, 13.5, 1.4, 4.4, -32.7, -32.6, AZUL)
-rail("X", -33.4, -14, 14, 7, { { -6, 6 } }, BLANCO)
-rail("Z", -13.7, -44, -33, 7, {}, BLANCO)
-rail("Z", 13.7, -44, -33, 7, {}, BLANCO)
-stairs("Z", -21, -33, -6, 6, 6, CEMENTO, GRIS_CLARO)
-local mirador = box("MiradorTexto", -9, 9, 8.6, 11.6, -33.4, -33.2, AMARILLO, "Deco")
-mirador.text, mirador.face = "VISTA AL PATIO", "Back"
--- Telescopio de adorno apuntando al patio
-pole("TelescopioPie", 1.2, 0, 7, 9, -40, GRIS)
-tube("Telescopio", "Z", 1.8, 6, v(0, 10, -40), METAL, "Deco")
-tube("TelescopioLente", "Z", 2.4, 0.8, v(0, 10, -43.2), AZUL, "Deco")
-tube("TelescopioAnillo", "Z", 2.1, 0.5, v(0, 10, -37.4), DORADO, "Deco")
 for _, side in ipairs({ -1, 1 }) do
-	bench(side * 28, -41, "X", MADERA, -1)
+	bench(side * 30, -41, "X", MADERA_OSCURA, -1)
+	-- Piso de tarima, sillón en L (tarimas con cojines) y mesa baja
+	deco("SalaPiso", side * 6.5, side * 21.5, 1, 1.07, -48.4, -35, CONCRETO_OSCURO)
+	box("SalaSillon", side * 8, side * 20, 1, 2.1, -47, -44, MADERA_OSCURA)
+	box("SalaSillon", side * 17, side * 20, 1, 2.1, -44, -37, MADERA_OSCURA)
+	for n = 0, 2 do
+		box("SalaCojin", side * (8.2 + n * 3), side * (10.9 + n * 3), 2.1, 2.7, -46.8, -44, GRAFITO)
+	end
+	for n = 0, 1 do
+		box(
+			"SalaCojin",
+			side * 17,
+			side * 19.8,
+			2.1,
+			2.7,
+			-43.8 + n * 3.4,
+			-40.6 + n * 3.4,
+			GRAFITO
+		)
+	end
+	box("SalaRespaldo", side * 8, side * 20.6, 1, 4.6, -47.6, -47, MADERA_OSCURA)
+	box("SalaRespaldo", side * 20, side * 20.6, 1, 4.6, -47, -37, MADERA_OSCURA)
+	box("SalaMesa", side * 10, side * 14.4, 1, 2.2, -41.4, -38, CARBON)
+	deco("SalaMesaLuz", side * 9.9, side * 14.5, 1.7, 1.85, -41.5, -37.9, NEON_VERDE)
+end
+-- Guirnaldas de focos en zigzag sobre la zona
+local POSTES = { { -24, -35 }, { -12, -50 }, { 0, -35 }, { 12, -50 }, { 24, -35 } }
+for i, spot in ipairs(POSTES) do
+	pole("GuirnaldaPoste", 0.5, spot[1], 1, 13, spot[2], CARBON)
+	local nextSpot = POSTES[i + 1]
+	if nextSpot then
+		guirnalda(v(spot[1], 12.8, spot[2]), v(nextSpot[1], 12.8, nextSpot[2]))
+	end
 end
 
--- 3.8 Para entretenerse: trampolines, mini obby de 5 saltos y pelotas ---------------------------------
+-- 3.8 Para entretenerse: trampolines y parkour de 5 saltos ---------------------------------
 
 trampoline(28, 29, 85)
 trampoline(48, 29, 85)
 
--- Mini obby: cinco bloques cada vez más altos (suben 3 cada uno), con un salto de 4 a 5 de hueco
+-- Parkour: cinco bloques cada vez más altos (suben 3 cada uno), con un salto de 4 a 5 de hueco
 local OBBY = { { -54, 16 }, { -54, 25.5 }, { -45, 25.5 }, { -45, 35 }, { -54, 35 } }
 for i, spot in ipairs(OBBY) do
-	local top = 1 + i * 3
-	box(
-		"ObbyBloque",
-		spot[1] - 2.5,
-		spot[1] + 2.5,
-		1,
-		top,
-		spot[2] - 2.5,
-		spot[2] + 2.5,
-		color(i + 1)
-	)
-	local number = deco(
-		"ObbyNumero",
-		spot[1] - 1.5,
-		spot[1] + 1.5,
-		top,
-		top + 0.1,
-		spot[2] - 1.5,
-		spot[2] + 1.5,
-		BLANCO
-	)
-	number.text, number.face = tostring(i), "Top"
+	local x, z, top = spot[1], spot[2], 1 + i * 3
+	local glow = if i % 2 == 1 then NEON_VERDE else NEON_MORADO
+	box("ObbyBloque", x - 2.5, x + 2.5, 1, top, z - 2.5, z + 2.5, GRAFITO)
+	local tapa = deco("ObbyTapa", x - 2.3, x + 2.3, top, top + 0.1, z - 2.3, z + 2.3, CONCRETO)
+	tapa.text, tapa.face, tapa.ink = tostring(i), "Top", Color3.fromRGB(26, 70, 30)
+	for _, side in ipairs({ -1, 1 }) do
+		local ex, ez = x + side * 2.55, z + side * 2.55
+		deco("ObbyLuz", ex - 0.1, ex + 0.1, top - 0.3, top - 0.1, z - 2.65, z + 2.65, glow)
+		deco("ObbyLuz", x - 2.45, x + 2.45, top - 0.3, top - 0.1, ez - 0.1, ez + 0.1, glow)
+	end
 end
 pole("ObbyMeta", 0.4, -54, 16, 22.5, 35, METAL, "Deco")
-deco("ObbyBandera", -54, -49, 20, 22.5, 34.9, 35.1, ROJO)
-local obbySign = box("ObbyLetrero", -58, -50, 4, 7.4, 9.7, 10.1, AMARILLO, "Deco")
-obbySign.text, obbySign.face = "MINI OBBY", "Back"
-pole("ObbyLetreroPoste", 0.5, -56, 1, 4, 9.9, MADERA, "Deco")
-pole("ObbyLetreroPoste", 0.5, -52, 1, 4, 9.9, MADERA, "Deco")
+deco("ObbyBandera", -54, -49, 20, 22.5, 34.9, 35.1, NEON_MORADO)
+-- El letrero se lee desde el centro de la isla (mira al norte)
+local obbySign = box("ObbyLetrero", -58, -50, 4, 7, 9.7, 10.1, FONDO, "Deco")
+obbySign.text, obbySign.face, obbySign.ink = "PARKOUR", "Front", TINTA_VERDE
+deco("ObbyLetreroMarco", -58.2, -49.8, 3.8, 7.2, 9.9, 10.3, NEON_MORADO)
+pole("ObbyLetreroPoste", 0.5, -56, 1, 4, 10, CARBON, "Deco")
+pole("ObbyLetreroPoste", 0.5, -52, 1, 4, 10, CARBON, "Deco")
 
--- Pelotas grandes de adorno (sin colisión: nunca estorban), pegadas a la barda sur
-for i, spot in ipairs({ { -28, 41 }, { -22, 39.4 }, { 28, 41.4 }, { 8, 41.6 } }) do
-	ball("PelotaGrande", 5, spot[1], 3.5, spot[2], color(i * 2))
+-- 3.8b Prueba los poderes: 4 pedestales. La esfera la pone BuffService en la marca invisible.
+
+deco("PracticaPiso", -46, -19.5, 1, 1.07, 11, 18.6, CONCRETO_OSCURO)
+for i, p in ipairs({
+	{ "Energy", "Llena tu energía" },
+	{ "Shield", "No te agarran 3 s" },
+	{ "Recharge", "Habilidad lista" },
+	{ "Scent", "Marca al más cercano" },
+}) do
+	local x = -16.2 - i * 6.6
+	disc("PracticaAro", 4.5, x, 1, 1.5, 14, if i % 2 == 0 then NEON_MORADO else NEON_VERDE)
+	pole("PracticaPedestal", 4, x, 1, 1.8, 14, CARBON)
+	local marca = box("PracticaMarca", x - 0.5, x + 0.5, 4, 5, 13.5, 14.5, INVISIBLE, "Deco")
+	marca.buffId = p[1]
+	local cartel = deco("PracticaCartel", x - 3.1, x + 3.1, 9.3, 12.3, 18, 18.3, FONDO)
+	cartel.text, cartel.face, cartel.ink = p[2], "Front", TINTA_BLANCA
+end
+local titulo = deco("PracticaTitulo", -45.7, -19.7, 12.6, 15.3, 18, 18.3, FONDO)
+titulo.text, titulo.face, titulo.ink = "PRUEBA LOS PODERES", "Front", TINTA_VERDE
+deco("PracticaLuz", -45.7, -19.7, 15.3, 15.55, 17.9, 18.3, NEON_VERDE)
+deco("PracticaLuz", -45.7, -19.7, 9, 9.25, 17.9, 18.3, NEON_MORADO)
+for _, x in ipairs({ -45.9, -19.5 }) do
+	pole("PracticaPoste", 0.5, x, 1, 15.7, 18.2, CARBON)
 end
 
--- 3.9 Árboles, bancas y faroles pegados a bardas y esquinas ----------------------------------------------------
+-- 3.8c Prueba las habilidades: 4 pedestales que las prestan y 3 muñecos (los pone el servidor).
+
+deco("EntrenaPiso", -46, -19.5, 1, 1.07, -14, -8, CONCRETO_OSCURO)
+deco("EntrenaPiso", -46, -19.5, 1, 1.07, -29, -21, CONCRETO_OSCURO)
+deco("EntrenaLuz", -46, -19.5, 1.07, 1.12, -20.9, -20.7, NEON_MORADO)
+local TINTA_HUMANO = Color3.fromRGB(110, 190, 255)
+for i, p in ipairs({
+	{ "Water", "PISTOLA DE AGUA", "Humano", TINTA_HUMANO },
+	{ "Pusher", "BATE INFLABLE", "Humano", TINTA_HUMANO },
+	{ "Leap", "SALTO", "Zombie", TINTA_VERDE },
+	{ "Roar", "RUGIDO", "Zombie", TINTA_VERDE },
+}) do
+	local x = -16.2 - i * 6.6
+	disc("EntrenaAro", 4.9, x, 1, 1.25, -11, if p[3] == "Zombie" then NEON_VERDE else NEON_MORADO)
+	pole("EntrenaPedestal", 4.2, x, 1, 1.5, -11, CARBON)
+	local marca = box("EntrenaMarca", x - 0.5, x + 0.5, 4, 5, -11.5, -10.5, INVISIBLE, "Deco")
+	marca.skillId = p[1]
+	marca.floating = { p[2], p[3], p[4] }
+end
+for i = 0, 2 do
+	local x = -25 - i * 7.8
+	disc("MunecoBase", 3.4, x, 1.07, 1.3, -25, NEON_MORADO)
+	disc("MunecoBase", 3, x, 1.07, 1.4, -25, CARBON)
+	local marca = box("MunecoMarca", x - 0.5, x + 0.5, 1.4, 1.5, -25.5, -24.5, INVISIBLE, "Deco")
+	marca.rotation = v(0, 180, 0) -- mira al sur, hacia los pedestales
+	marca.dummy = true
+end
+local entrena = deco("EntrenaTitulo", -45.7, -19.7, 8.4, 11.1, -31.3, -31, FONDO)
+entrena.text, entrena.face, entrena.ink = "PRUEBA LAS HABILIDADES", "Back", TINTA_VERDE
+deco("EntrenaTituloLuz", -45.7, -19.7, 11.1, 11.35, -31.3, -30.9, NEON_VERDE)
+deco("EntrenaTituloLuz", -45.7, -19.7, 8.15, 8.4, -31.3, -30.9, NEON_MORADO)
+for _, x in ipairs({ -45.9, -19.5 }) do
+	pole("EntrenaPoste", 0.5, x, 1, 11.5, -31.2, CARBON)
+end
+
+-- 3.9 Árboles y faroles cerca del borde ----------------------------------------------------
 
 roundTree(-54, -37, 9, HOJA)
 roundTree(54, -37, 9, HOJA)
 pineTree(-56, -22)
 pineTree(56, -22)
-flowerTree(-38, 40)
-flowerTree(38, 40)
-flowerTree(56, 38)
+purpleTree(-38, 38)
+purpleTree(38, 38)
+purpleTree(57, 38)
 for _, spot in ipairs({
 	{ -38, -41 },
 	{ 38, -41 },
-	{ -58, 41 },
+	{ -60, 41 },
 	{ 58, 22 },
-	{ -14, 41 },
-	{ 14, 41 },
+	{ -14, 39 },
+	{ 14, 39 },
 }) do
-	lamp(spot[1], spot[2])
+	farola(spot[1], spot[2])
 end
 
--- Guirnaldas de banderines entre las dos bardas (solo adorno)
-for gi, gz in ipairs({ -26, 12 }) do
-	for n = 0, 15 do
-		local x = -58 + n * 7.6
-		local sag = 4 * (1 - ((x / 58) ^ 2))
-		local y = 24.5 - sag
-		box("Banderin", x - 1.1, x + 1.1, y - 2.6, y, gz - 0.1, gz + 0.1, color(n + gi), "Deco")
-		if n < 15 then
-			local x2 = x + 7.6
-			local y2 = 24.5 - 4 * (1 - ((x2 / 58) ^ 2))
-			beam("GuirnaldaHilo", v(x, y, gz), v(x2, y2, gz), 0.15, NEGRO)
+-- 3.10 Losa de regreso -------------------------------------------------------------------------------------
+-- Invisible y sin colisión, entre las nubes (Y mundial 14 a 22, Z mundial 150 a 370): quien cae
+-- de la isla la toca y vuelve al punto de aparición (lo maneja el LobbyReturnController).
+box("Regreso", -120, 120, -45, -37, -110, 110, INVISIBLE, "Return")
+
+-- 3.11 Debajo y alrededor de la isla ----------------------------------------------------------
+-- Todo es Deco (sin colisión ni sombra): no activa el regreso ni estorba.
+
+-- Rocas colgantes: una bola pegada al tramo de IslaRoca que le toca (la roca se estrecha de
+-- radio 75 en Y -3 a radio 14 en Y -43) y una estalactita de discos cada vez más angostos.
+for i, g in ipairs({
+	{ 15, 68, 13, 3, 1 }, -- ángulo, radio, diámetro de la roca, discos, cristales
+	{ 50, 60, 12, 3, 0 },
+	{ 85, 52, 10, 3, 1 },
+	{ 120, 45, 9, 3, 0 },
+	{ 150, 38, 8, 3, 0 },
+	{ 185, 55, 11, 3, 1 },
+	{ 215, 30, 7, 2, 0 },
+	{ 250, 25, 7, 2, 1 },
+	{ 300, 70, 14, 3, 1 },
+	{ 335, 20, 6, 2, 0 },
+	{ 30, 18, 6, 2, 0 },
+}) do
+	local a = math.rad(g[1])
+	local r, d, n = g[2], g[3], g[4]
+	local x, z = math.cos(a) * r, math.sin(a) * r
+	local top = -3 - (75 - r) * 40 / 61 -- borde de la roca a este radio
+	ball("RocaColgante", d, x, top - d / 2, z, if i % 2 == 0 then ROCA_OSCURA else PIEDRA)
+	local y = top - d
+	local dia = 4.5
+	for j = 1, n do
+		pole(
+			"Estalactita",
+			dia,
+			x,
+			y - 2.5,
+			y,
+			z,
+			if j % 2 == 1 then PIEDRA else ROCA_OSCURA,
+			"Deco"
+		)
+		dia = dia - 1.3
+		y = y - 2.5
+	end
+	if g[5] == 1 then
+		-- Tres cristales que asoman de la roca hacia afuera
+		for _, k in ipairs({ { 0, 3.4, 1.3 }, { 0.5, 2.2, 1 }, { -0.5, 1.6, 0.9 } }) do
+			local out = d / 2 + k[2]
+			local ca, sa = math.cos(a + k[1]), math.sin(a + k[1])
+			local cy = top - d / 2
+			beam(
+				"Cristal",
+				v(x, cy, z),
+				v(x + ca * out, cy + k[2], z + sa * out),
+				k[3],
+				NEON_MORADO
+			)
 		end
 	end
 end
 
--- Punto de aparición (el SpawnLocation se crea o se mueve aquí en la sección 5)
-local SPAWN_LOCAL = v(0, 0, 0)
+-- Cascadas en el norte (lejos del letrero, tienda, tablero, obby y trampolines).
+local NUBE = look(222, 224, 238)
+local AGUA = look(110, 190, 245, Enum.Material.Glass, 0.3)
+for _, a in ipairs({ 245, 270, 295 }) do
+	local rad = math.rad(a)
+	local x, z = math.cos(rad), math.sin(rad)
+	disc("CascadaEstanque", 9, x * 68, 1, 1.12, z * 68, AGUA)
+	local arroyo = add("CascadaArroyo", v(12, 0.1, 3), v(x * 74, 1.05, z * 74), AGUA, "Deco")
+	arroyo.rotation = v(0, -a, 0) -- el largo queda en la dirección del radio
+	local cortina = add("CascadaCortina", v(7, 40, 1), v(x * 80.8, -19, z * 80.8), AGUA, "Deco")
+	cortina.rotation = v(0, -(a + 90), 0) -- el ancho queda tangente al borde
+	local tx, tz = -math.sin(rad), math.cos(rad)
+	for j, o in ipairs({ 0, -3.5, 3.2 }) do
+		ball(
+			"CascadaEspuma",
+			if j % 2 == 0 then 6 else 8,
+			x * 80.8 + tx * o,
+			-39,
+			z * 80.8 + tz * o,
+			NUBE
+		)
+	end
+end
+
+-- Nubes blancas que tapan la losa de regreso y el suelo viejo. Se quedan en Z ≥ -105 para
+-- no salirse de la losa y no atraviesan el pasto (quedan por debajo de la roca de la isla).
+local function nube(x: number, y: number, z: number, ancho: number)
+	ball("Nube", ancho, x, y, z, NUBE)
+	ball("Nube", ancho - 4, x + ancho * 0.45, y + 2, z + ancho * 0.15, NUBE)
+	ball("Nube", ancho - 6, x - ancho * 0.45, y + 1, z - ancho * 0.2, NUBE)
+	ball("Nube", ancho - 8, x + ancho * 0.15, y - 1, z + ancho * 0.4, NUBE)
+	ball("Nube", ancho - 7, x - ancho * 0.2, y + 3, z + ancho * 0.05, NUBE)
+end
+for _, c in ipairs({
+	{ 0, -34, -60, 20 }, -- x, y, z, ancho de la nube
+	{ 55, -38, -40, 18 },
+	{ -55, -42, -40, 19 },
+	{ 85, -36, 20, 21 },
+	{ -85, -40, 20, 18 },
+	{ 80, -33, 60, 20 },
+	{ -80, -35, 60, 22 },
+	{ 30, -39, 80, 18 },
+	{ -30, -43, 80, 20 },
+	{ 0, -32, -95, 21 },
+}) do
+	nube(c[1], c[2], c[3], c[4])
+end
+
+-- Islotes flotantes de adorno: no se llega a ellos, pero se ven desde la isla.
+local function islote(x: number, y: number, z: number, d: number)
+	disc("IslotePasto", d, x, y, y + 0.6, z, PASTO)
+	pole("IsloteRoca", d - 3, x, y - 2.5, y, z, PIEDRA, "Deco")
+	ball("IsloteRocaColgante", 3.5, x, y - 4.3, z, ROCA_OSCURA)
+	beam("IsloteCristal", v(x, y, z), v(x + 0.8, y + 4.6, z + 0.4), 1.2, NEON_MORADO)
+	beam("IsloteCristal", v(x - 1, y, z), v(x - 2, y + 2.8, z - 0.5), 0.8, NEON_MORADO)
+end
+islote(70, 4, 80, 13)
+islote(-85, 8, -70, 12)
+islote(40, 10, -95, 11)
 
 ----------------------------------------------------------------------------------------------
 -- 4. Revisiones antes de tocar el juego
@@ -882,16 +985,52 @@ assert(#pieces <= MAX_PIECES, "Demasiadas piezas: " .. #pieces)
 for _, piece in ipairs(pieces) do
 	if piece.kind == "Solid" then
 		local low, high = bounds(piece)
-		local p = SPAWN_LOCAL + Vector3.new(CENTER_X, 0, CENTER_Z)
+		local p = SPAWN_LOCAL + Vector3.new(CENTER_X, BASE_Y, CENTER_Z)
 		local overlaps = low.X < p.X + 3
 			and high.X > p.X - 3
 			and low.Z < p.Z + 3
 			and high.Z > p.Z - 3
-		if overlaps and high.Y > 1.2 and low.Y < 8 and piece.look.transparency < 1 then
+		if
+			overlaps
+			and high.Y > BASE_Y + 1.2
+			and low.Y < BASE_Y + 8
+			and piece.look.transparency < 1
+		then
 			error("El punto de aparición choca con " .. piece.name)
 		end
 	end
 end
+
+-- Toda pieza que choca debe quedar dentro de la isla (su centro, a lo más ISLAND_RADIUS del centro).
+for _, piece in ipairs(pieces) do
+	if piece.kind == "Solid" then
+		local horizontal = piece.position - Vector3.new(CENTER_X, piece.position.Y, CENTER_Z)
+		assert(
+			horizontal.Magnitude <= ISLAND_RADIUS,
+			"Pieza sólida fuera de la isla: " .. piece.name
+		)
+	end
+end
+
+-- La losa de regreso: al menos una, con su parte de arriba bien por debajo de la isla.
+local returnCount = 0
+local returnNorthEdge = math.huge
+for _, piece in ipairs(pieces) do
+	if piece.kind == "Return" then
+		returnCount = returnCount + 1
+		local low, high = bounds(piece)
+		if low.Z < returnNorthEdge then
+			returnNorthEdge = low.Z
+		end
+		assert(high.Y < BASE_Y - 20, "La losa de regreso está demasiado alta: " .. piece.name)
+	end
+end
+assert(returnCount >= 1, "Falta la losa de regreso.")
+assert(
+	CENTER_Z - ISLAND_RADIUS - PATIO_EDGE_Z > AFK_MAX_STEP,
+	"La isla queda demasiado cerca del patio."
+)
+assert(returnNorthEdge > PATIO_EDGE_Z + 20, "La losa de regreso invade el patio.")
 
 ----------------------------------------------------------------------------------------------
 -- 5. Construcción en Studio
@@ -932,7 +1071,16 @@ local function build(piece): BasePart
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 
-	if piece.kind ~= "Solid" then
+	if piece.kind == "Return" then
+		-- Losa de regreso: no choca ni la detectan los rayos, pero sí detecta el toque.
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = true
+		part.Transparency = 1
+		part.CastShadow = false
+		CollectionService:AddTag(part, RETURN_TAG)
+		part:SetAttribute(RETURN_ATTRIBUTE, SPAWN_CFRAME + Vector3.new(0, RETURN_LIFT, 0))
+	elseif piece.kind ~= "Solid" then
 		part.CanCollide = false
 		part.CanQuery = false
 		part.CanTouch = false
@@ -947,16 +1095,49 @@ local function build(piece): BasePart
 		part:SetAttribute("BouncePower", piece.power)
 		CollectionService:AddTag(part, TRAMPOLINE_TAG)
 	end
+	if piece.buffId then
+		part:SetAttribute("BuffId", piece.buffId)
+		CollectionService:AddTag(part, PRACTICE_TAG)
+	end
+	if piece.skillId then
+		part:SetAttribute("SkillId", piece.skillId)
+		CollectionService:AddTag(part, TRAINING_PAD_TAG)
+	end
+	if piece.dummy then
+		CollectionService:AddTag(part, TRAINING_DUMMY_TAG)
+	end
+	if piece.floating then
+		local tag = Instance.new("BillboardGui")
+		tag.Size = UDim2.fromScale(4.6, 1.45)
+		tag.StudsOffset = Vector3.new(0, 3, 0)
+		tag.DistanceLowerLimit = 24 -- de cerca no crece más
+		tag.MaxDistance = 70
+		tag.LightInfluence = 0
+		for row = 1, 2 do
+			local label = Instance.new("TextLabel")
+			label.Size = UDim2.fromScale(1, if row == 1 then 0.6 else 0.4)
+			label.Position = UDim2.fromScale(0, if row == 1 then 0 else 0.6)
+			label.BackgroundTransparency = 1
+			label.TextScaled = true
+			label.Font = Enum.Font.GothamBlack
+			label.TextColor3 = if row == 1 then piece.floating[3] else TINTA_BLANCA
+			label.TextStrokeTransparency = 0.4
+			label.Text = piece.floating[row]
+			label.Parent = tag
+		end
+		tag.Parent = part
+	end
 	if piece.light then
 		local light = Instance.new("PointLight")
 		light.Range = piece.light
-		light.Brightness = 0.5
+		light.Brightness = 1
 		light.Color = Color3.fromRGB(255, 235, 190)
 		light.Shadows = false
 		light.Parent = part
 	end
 	if piece.text then
 		local gui = Instance.new("SurfaceGui")
+		-- "face" es el lado del letrero que se lee: "Back" mira al sur y "Front" al norte.
 		gui.Face = (Enum.NormalId :: any)[piece.face]
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 		gui.PixelsPerStud = 30
@@ -965,7 +1146,7 @@ local function build(piece): BasePart
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
 		label.TextScaled = true
-		label.Font = Enum.Font.FredokaOne
+		label.Font = Enum.Font.GothamBlack
 		label.TextColor3 = piece.ink or Color3.fromRGB(45, 40, 55)
 		label.Text = piece.text
 		label.Parent = gui
@@ -1032,8 +1213,13 @@ pad.Transparency = 1
 pad.TopSurface = Enum.SurfaceType.Smooth
 pad.BottomSurface = Enum.SurfaceType.Smooth
 -- Girado 180 grados: los personajes aparecen mirando al sur, hacia el letrero
-pad.CFrame = CFrame.new(CENTER_X + SPAWN_LOCAL.X, 1.2, CENTER_Z + SPAWN_LOCAL.Z)
-	* CFrame.Angles(0, math.pi, 0)
+pad.CFrame = SPAWN_CFRAME
+-- Roblox le pone una estrella por defecto: se quita para que no tape la plaza
+for _, child in ipairs(pad:GetChildren()) do
+	if child:IsA("Decal") then
+		child:Destroy()
+	end
+end
 
 local summary = "Lobby construido (" .. VERSION .. "): " .. #pieces .. " piezas en Workspace.Lobby."
 print(summary)

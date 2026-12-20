@@ -10,12 +10,14 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
+local BuffRules = require(Shared:WaitForChild("BuffRules"))
 local Config = require(Shared:WaitForChild("Config"))
 local GrabRules = require(Shared:WaitForChild("GrabRules"))
 local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
+local AnimationPlayer = require(script.Parent.Parent.AnimationPlayer)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
 type TroveObject = typeof(Trove.new())
@@ -24,7 +26,7 @@ type TroveObject = typeof(Trove.new())
 local ACTION_NAME = "Grab"
 local BUTTON_TITLE = "AGARRAR"
 local KEY_HINT = "E"
-local BUTTON_SCREEN_FRACTION = 0.24 -- lado del botón = fracción del alto de la pantalla
+local BUTTON_SCREEN_FRACTION = 0.18 -- lado del botón = fracción del alto de la pantalla
 local GLOW_STROKE = 5 -- grosor del borde cuando hay objetivo (píxeles)
 local GLOW_BOUNCE = 1.12 -- rebote al encenderse
 local LOOK_INTERVAL = 0.1 -- cada cuánto se revisa el brillo (segundos)
@@ -87,6 +89,10 @@ local function hasTarget(): boolean
 			other ~= localPlayer
 			and other:GetAttribute(Attributes.ROL) == "Humano"
 			and other:GetAttribute(Attributes.STATE) == "Libre"
+			and not BuffRules.isShielded(
+				other:GetAttribute(Attributes.SHIELD_UNTIL),
+				workspace:GetServerTimeNow()
+			)
 		then
 			local root = getRoot(other.Character)
 			if root then
@@ -203,6 +209,13 @@ function GrabButtonController.Start()
 			grabRemote = remote
 		else
 			warn("[GrabButtonController] RequestGrab no es un RemoteEvent:", remote.ClassName)
+		end
+	end)
+
+	-- Al empezar a agarrar se reproduce la animación del zombie (id vacío = no pasa nada).
+	Players.LocalPlayer:GetAttributeChangedSignal(Attributes.STATE):Connect(function()
+		if Players.LocalPlayer:GetAttribute(Attributes.STATE) == "Agarrando" then
+			AnimationPlayer.play("ZombieGrab")
 		end
 	end)
 

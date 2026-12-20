@@ -15,6 +15,10 @@ return table.freeze({
 	HUMAN_SKILL = "HumanSkill",
 	ZOMBIE_SKILL = "ZombieSkill",
 	SKILL_READY_AT = "SkillReadyAt",
+	-- Habilidad prestada para practicar en el lobby. Solo la escribe SkillService.
+	TRIAL_SKILL = "TrialSkill",
+	-- Habilidad que presta un pedestal de práctica (atributo de la parte, lo pone el mapa).
+	SKILL_ID = "SkillId",
 	MODE = "Mode",
 	CROSS_NUMBER = "CrossNumber",
 	CROSS_TARGET = "CrossTarget",
@@ -30,4 +34,9 @@ return table.freeze({
 	-- Solo los escribe SprintService.
 	STAMINA = "Stamina",
 	SPRINTING = "Sprinting",
+	-- Power-ups: escudo hasta (hora de GetServerTimeNow), objetivo del olfato
+	-- (UserId) e id del buff en la parte. Solo los escribe BuffService.
+	SHIELD_UNTIL = "ShieldUntil",
+	SCENT_TARGET = "ScentTarget",
+	BUFF_ID = "BuffId",
 })

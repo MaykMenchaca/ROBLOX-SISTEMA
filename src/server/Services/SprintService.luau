@@ -34,6 +34,7 @@ local TUNING: SprintRules.SprintTuning = {
 	drainTime = Config.SPRINT_DRAIN_TIME,
 	regenDelay = Config.SPRINT_REGEN_DELAY,
 	regenTime = Config.SPRINT_REGEN_TIME,
+	minStart = Config.SPRINT_MIN_START,
 }
 
 local dataByPlayer: { [Player]: PlayerData } = {}
@@ -106,6 +107,15 @@ function SprintService.refill(player: Player)
 		return
 	end
 	applyState(player, data, SprintRules.full())
+end
+
+-- Llena la energía sin cortar el sprint (power-up Rayo).
+function SprintService.topUp(player: Player)
+	local data = dataByPlayer[player]
+	if not data then
+		return
+	end
+	applyState(player, data, SprintRules.topUp(data.state))
 end
 
 -- Pedido del cliente: correr (true) o dejar de correr (false).

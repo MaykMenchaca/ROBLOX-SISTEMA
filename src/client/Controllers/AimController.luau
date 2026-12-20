@@ -4,7 +4,7 @@
 -- Aquí también se calcula hacia dónde apunta la cruz: esa dirección se manda al servidor
 -- al disparar (el servidor la valida; el cliente solo manda su intención).
 -- Único dueño de UserGameSettings.RotationType y de Mouse.MouseBehavior en el cliente.
--- Solo mientras se apunta hay un paso por cuadro: reaplica CameraRelative (y en PC el ratón al centro).
+-- Solo mientras se apunta hay un paso por cuadro: reaplica CameraRelative (y en PC, en la ronda, el ratón al centro).
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18,6 +18,7 @@ local Attributes = require(Shared:WaitForChild("Attributes"))
 local Config = require(Shared:WaitForChild("Config"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
+local AnimationPlayer = require(script.Parent.Parent.AnimationPlayer)
 local CameraRig = require(script.Parent.Parent.CameraRig)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
@@ -62,13 +63,20 @@ local function shouldAim(): boolean
 		ReplicatedStorage:GetAttribute(Attributes.PHASE) :: string?,
 		player:GetAttribute(Attributes.ROL) :: string?,
 		player:GetAttribute(Attributes.HUMAN_SKILL) :: string?,
-		player:GetAttribute(Attributes.STATE) :: string?
+		player:GetAttribute(Attributes.STATE) :: string?,
+		player:GetAttribute(Attributes.TRIAL_SKILL) :: string?
 	)
 end
 
 local function enterAim()
 	local trove = Trove.new()
 	aimingTrove = trove
+
+	-- La pose de apuntar se mantiene mientras se apunta; al salir se detiene (en el Trove).
+	AnimationPlayer.play("WaterAim", true)
+	trove:Add(function()
+		AnimationPlayer.stop("WaterAim")
+	end)
 
 	CameraRig.setShoulder(Config.AIM_SHOULDER_OFFSET)
 	trove:Add(function()
@@ -103,13 +111,14 @@ local function enterAim()
 
 	-- Paso por cuadro (después de la cámara) mientras se apunta: el PlayerModule vuelve a
 	-- poner MovementRelative al entrar o salir de primera persona, así que se reaplica
-	-- CameraRelative. Solo con ratón también se bloquea el cursor al centro.
+	-- CameraRelative. Con ratón también se bloquea el cursor al centro, pero solo en la ronda:
+	-- al practicar en el lobby (sin bando) queda libre para poder abrir la tienda.
 	local hasMouse = UserInputService.MouseEnabled
 	RunService:BindToRenderStep(AIM_STEP, Enum.RenderPriority.Camera.Value + 1, function()
 		if settings.RotationType ~= Enum.RotationType.CameraRelative then
 			settings.RotationType = Enum.RotationType.CameraRelative
 		end
-		if hasMouse then
+		if hasMouse and player:GetAttribute(Attributes.ROL) ~= nil then
 			UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
 		end
 	end)
@@ -319,7 +328,9 @@ end
 function AimController.Start()
 	local player = Players.LocalPlayer
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(refresh)
-	for _, name in { Attributes.ROL, Attributes.HUMAN_SKILL, Attributes.STATE } do
+	for _, name in
+		{ Attributes.ROL, Attributes.HUMAN_SKILL, Attributes.STATE, Attributes.TRIAL_SKILL }
+	do
 		player:GetAttributeChangedSignal(name):Connect(refresh)
 	end
 	player.CharacterAdded:Connect(onCharacter)

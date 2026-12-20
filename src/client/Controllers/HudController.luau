@@ -11,16 +11,18 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
 local Config = require(Shared:WaitForChild("Config"))
 local HudText = require(Shared:WaitForChild("HudText"))
+local MomentRules = require(Shared:WaitForChild("MomentRules"))
 
+local GrabEffects = require(script.Parent.Parent.GrabEffects)
 local UiIcons = require(script.Parent.Parent.UiIcons)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
 local Colors = UiTheme.Colors
 
 local CARD_ORDER = 1 -- a la izquierda de las monedas
-local CARD_SIZE = UDim2.fromScale(0.36, 1) -- fracción de la fila de arriba
-local CARD_MIN_SIZE = Vector2.new(220, 0)
-local CARD_MAX_SIZE = Vector2.new(400, math.huge)
+local CARD_SIZE = UDim2.fromScale(0.26, 1) -- fracción de la fila de arriba
+local CARD_MIN_SIZE = Vector2.new(164, 0)
+local CARD_MAX_SIZE = Vector2.new(220, math.huge)
 local COUNT_WIDTH = 0.24 -- ancho de cada conteo dentro de la tarjeta
 local ANNOUNCE_SECONDS = 2 -- cuánto se ve un aviso (segundos)
 local ANNOUNCE_FADE = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -33,6 +35,7 @@ local HudController = {}
 
 type CardRefs = {
 	root: Frame,
+	face: Frame,
 	center: Frame,
 	title: TextLabel,
 	main: TextLabel,
@@ -43,6 +46,7 @@ type CardRefs = {
 }
 
 local card: CardRefs? = nil
+local lastCountdown: number? = nil -- último número de la cuenta final mostrado
 local resultsHidden = false -- true mientras se ve el panel de premios
 local announceLabel: TextLabel? = nil
 local announceScale: UIScale? = nil
@@ -73,6 +77,32 @@ local function countZombies(): number
 		end
 	end
 	return count
+end
+
+-- Cuenta final: número grande en rojo cada segundo; la tarjeta late mientras dura.
+local function updateCountdown(
+	refs: CardRefs,
+	phase: string,
+	mode: string,
+	crossTarget: string,
+	timeLeft: number
+)
+	local n =
+		MomentRules.countdownNumber(phase, mode, crossTarget, timeLeft, Config.FINAL_COUNTDOWN_FROM)
+	if n and n ~= lastCountdown then
+		HudController.announce(tostring(n), Colors.Red, math.min(0.8, Config.MOMENT_TEXT_TIME))
+		GrabEffects.playUiSound("Tick")
+	end
+	if lastCountdown == nil and n then
+		-- Empieza la cuenta: la tarjeta late en rojo.
+		UiTheme.play(refs.face, UiTheme.Tweens.Pulse, {
+			BackgroundColor3 = UiTheme.darken(Colors.Red, 0.3),
+		})
+	elseif n == nil and lastCountdown then
+		-- Termina: la tarjeta vuelve a su color y se cancela el latido.
+		UiTheme.play(refs.face, UiTheme.Tweens.Fast, { BackgroundColor3 = Colors.Panel })
+	end
+	lastCountdown = n
 end
 
 local function render()
@@ -112,6 +142,7 @@ local function render()
 		refs.humansText.Text = tostring(state.humansLeft)
 		refs.zombiesText.Text = tostring(countZombies())
 	end
+	updateCountdown(refs, state.phase, state.mode, state.crossTarget, state.timeLeft)
 end
 
 -- Esconde o muestra la tarjeta del HUD (lo usa la pantalla de premios).
@@ -170,7 +201,7 @@ local function createCount(
 	icon.Size = UDim2.fromScale(0.5, 0.9)
 	icon.Parent = holder
 
-	local text = UiTheme.label("Count", "0", color, 30)
+	local text = UiTheme.label("Count", "0", color, 20)
 	text.AnchorPoint = Vector2.new(1, 0.5)
 	text.Position = UDim2.fromScale(0.95, 0.5)
 	text.Size = UDim2.fromScale(0.45, 0.9)
@@ -195,14 +226,14 @@ local function createCard(): CardRefs
 	center.BackgroundTransparency = 1
 	center.Parent = panel.face
 
-	local title = UiTheme.label("Title", "", Colors.Yellow, 20)
+	local title = UiTheme.label("Title", "", Colors.Yellow, 14)
 	title.AnchorPoint = Vector2.new(0.5, 0)
 	title.Position = UDim2.fromScale(0.5, 0.08)
 	title.Size = UDim2.fromScale(1, 0.34)
 	UiTheme.textOutline(title, Colors.Outline, 2)
 	title.Parent = center
 
-	local main = UiTheme.label("Main", "", Colors.White, 40)
+	local main = UiTheme.label("Main", "", Colors.White, 26)
 	main.AnchorPoint = Vector2.new(0.5, 1)
 	main.Position = UDim2.fromScale(0.5, 0.95)
 	main.Size = UDim2.fromScale(1, 0.56)
@@ -213,6 +244,7 @@ local function createCard(): CardRefs
 	local zombies, zombiesText = createCount(panel.face, "Zombies", true, 1)
 	return {
 		root = root,
+		face = panel.face,
 		center = center,
 		title = title,
 		main = main,
@@ -226,10 +258,10 @@ end
 local function createAnnouncer(playerGui: Instance)
 	-- Por encima del HUD y de la tienda; por debajo de los premios.
 	local gui = UiTheme.screenGui("Announce", 6)
-	local label = UiTheme.label("Banner", "", Colors.Yellow, 72)
+	local label = UiTheme.label("Banner", "", Colors.Yellow, 50)
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Position = UDim2.fromScale(0.5, 0.33)
-	label.Size = UDim2.fromScale(0.86, 0.14)
+	label.Size = UDim2.fromScale(0.8, 0.11)
 	label.Visible = false
 	UiTheme.textOutline(label, Colors.Outline, 4)
 	local scale = Instance.new("UIScale")

@@ -3,6 +3,7 @@
 -- El ShopController decide qué mostrar y conecta los toques. El arranque no carga este módulo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -39,6 +40,7 @@ export type Refs = {
 	close: TextButton,
 	tabs: { [Tab]: UiTheme.Button },
 	scroll: ScrollingFrame,
+	comingSoon: Frame,
 	cards: { [string]: Card },
 	blocker: TextButton,
 	confirm: Frame,
@@ -254,10 +256,11 @@ local function createOpenButton(gui: ScreenGui): (TextButton, Frame, Frame, Twee
 	root.BackgroundTransparency = 1
 	root.Text = ""
 	root.AnchorPoint = Vector2.new(0, 0.5)
-	root.Position = UDim2.fromScale(0.02, 0.35)
+	-- En pantallas táctiles va más arriba: debajo queda libre el candado de correr.
+	root.Position = UDim2.fromScale(0.02, if UserInputService.TouchEnabled then 0.2 else 0.35)
 	root.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	root.Size = UDim2.fromScale(0.21, 0.24)
-	UiTheme.sizeLimit(root, Vector2.new(78, 88), Vector2.new(130, 148))
+	root.Size = UDim2.fromScale(0.14, 0.16)
+	UiTheme.sizeLimit(root, Vector2.new(54, 61), Vector2.new(80, 91))
 
 	local scale = Instance.new("UIScale")
 	scale.Name = "PressScale"
@@ -440,7 +443,7 @@ local function createConfirm(
 	root.Position = UDim2.fromScale(0.5, 0.5)
 	root.Size = UDim2.fromScale(0.62, 0.66)
 	root.ZIndex = CONFIRM_Z
-	UiTheme.sizeLimit(root, Vector2.new(300, 200), Vector2.new(470, 300))
+	UiTheme.sizeLimit(root, Vector2.new(260, 170), Vector2.new(380, 240))
 	local scale = Instance.new("UIScale")
 	scale.Parent = root
 	root.Parent = gui
@@ -489,6 +492,35 @@ local function createConfirm(
 	return root, scale, slot, text, priceText, buy.root, cancel.root
 end
 
+-- Letrero "Próximamente" que tapa la cuadrícula cuando una pestaña no tiene tarjetas.
+local function createComingSoon(face: Frame, scroll: ScrollingFrame): Frame
+	local comingSoon = Instance.new("Frame")
+	comingSoon.Name = "ComingSoon"
+	comingSoon.Position = scroll.Position
+	comingSoon.Size = scroll.Size
+	comingSoon.BackgroundTransparency = 1
+	comingSoon.ZIndex = 2
+	comingSoon.Visible = false
+	comingSoon.Parent = face
+
+	-- Título en la mitad de arriba y texto debajo.
+	local title = UiTheme.label("Title", "PRÓXIMAMENTE", Colors.Yellow, 48)
+	title.AnchorPoint = Vector2.new(0.5, 0.5)
+	title.Position = UDim2.fromScale(0.5, 0.4)
+	title.Size = UDim2.fromScale(0.9, 0.3)
+	UiTheme.textOutline(title, Colors.Outline, 3)
+	title.Parent = comingSoon
+
+	local text =
+		UiTheme.label("Text", "Skins nuevas en camino", Colors.White, 28, UiTheme.Fonts.Body)
+	text.AnchorPoint = Vector2.new(0.5, 0.5)
+	text.Position = UDim2.fromScale(0.5, 0.72)
+	text.Size = UDim2.fromScale(0.9, 0.2)
+	text.Parent = comingSoon
+
+	return comingSoon
+end
+
 function ShopPanel.create(
 	parent: Instance,
 	order: { string },
@@ -506,9 +538,9 @@ function ShopPanel.create(
 	panel.Active = true -- absorbe toques y arrastres: no mueven la cámara detrás
 	panel.AnchorPoint = Vector2.new(0.5, 0.5)
 	panel.Position = UDim2.fromScale(0.5, 0.5)
-	panel.Size = UDim2.fromScale(0.95, 0.95)
+	panel.Size = UDim2.fromScale(0.86, 0.92)
 	panel.ZIndex = PANEL_Z
-	UiTheme.sizeLimit(panel, nil, Vector2.new(920, 600))
+	UiTheme.sizeLimit(panel, nil, Vector2.new(740, 490))
 	local panelScale = Instance.new("UIScale")
 	panelScale.Parent = panel
 	panel.Parent = gui
@@ -558,6 +590,8 @@ function ShopPanel.create(
 		end
 	end
 
+	local comingSoon = createComingSoon(face, scroll)
+
 	local status = UiTheme.label("Status", "", Colors.White, 26, UiTheme.Fonts.Heavy)
 	status.Position = UDim2.fromScale(0.03, 0.91)
 	status.Size = UDim2.fromScale(0.94, 0.075)
@@ -595,6 +629,7 @@ function ShopPanel.create(
 		close = close,
 		tabs = tabs,
 		scroll = scroll,
+		comingSoon = comingSoon,
 		cards = cards,
 		blocker = blocker,
 		confirm = confirm,
@@ -616,9 +651,14 @@ function ShopPanel.setTab(refs: Refs, tab: Tab)
 			UiTheme.setButtonColor(button, Colors.PanelLight, Colors.White)
 		end
 	end
+	local visibles = 0
 	for _, card in refs.cards do
 		card.root.Visible = card.kind == tab
+		if card.kind == tab then
+			visibles += 1
+		end
 	end
+	refs.comingSoon.Visible = visibles == 0
 	refs.scroll.CanvasPosition = Vector2.zero
 end
 

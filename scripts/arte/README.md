@@ -1,0 +1,21 @@
+# Arte hecho con código
+
+Con esto se vuelven a crear los efectos del golpe del bate. Nada se descarga: todo es propio.
+
+| Archivo | Qué hace |
+|---|---|
+| `vfx_dibujar.py` | Blender dibuja 16 cuadros de un efecto: `flash` (destello), `ring` (onda) o `puff` (humo) |
+| `vfx_hojas.py` | Junta los cuadros en una hoja de 4x4 (1024 px) lista para subir a Roblox |
+| `sonidos/` | Los sonidos del bate que ya están subidos a Roblox (golpe pesado y aire) |
+| `sonido_bate.json` | Receta de los sonidos del bate para la skill `sound-effects` |
+
+```bash
+blender -b --factory-startup -P scripts/arte/vfx_dibujar.py -- cuadros flash   # y también ring y puff
+mkdir hojas && python scripts/arte/vfx_hojas.py cuadros hojas                  # necesita Pillow
+```
+
+Las hojas ya subidas están en `src/client/HitFx.luau`. Van en gris: el color lo pone el juego.
+
+Los sonidos se crean con la skill [sfx-skill](https://github.com/owoevan-dev/sfx-skill) (MIT, v0.5.1, commit
+`a602f227119e70c8cd118ab727a9a0238b8547fe`), instalada en la computadora y no en este repositorio:
+`python <skill>/scripts/sfx.py render scripts/arte/sonido_bate.json --output <carpeta nueva>`.

@@ -14,6 +14,7 @@ local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local GrabRules = require(ReplicatedStorage.Shared.GrabRules)
+local MomentRules = require(ReplicatedStorage.Shared.MomentRules)
 local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 
 local CharacterQuery = require(script.Parent.Parent.CharacterQuery)
@@ -93,11 +94,22 @@ function RescueService.tryRescue(rescuer: Player): Player?
 		return nil
 	end
 
+	-- Cuánto llevaba la barra, medido antes de que el agarre termine.
+	local progress =
+		GrabRules.progress(info.endsAt, workspace:GetServerTimeNow(), Config.GRAB_CONVERSION_TIME)
+
 	-- 6. GrabService vuelve a revisar la sesión y termina el agarre.
 	if not GrabService.tryRescue(victim) then
 		return nil
 	end
-	RoundStatsService.recordRescue(rescuer) -- cuenta para los premios de la ronda
+	local streak = RoundStatsService.recordRescue(rescuer) -- cuenta para los premios de la ronda
+	if MomentRules.isNearMiss(progress, Config.NEAR_MISS_PROGRESS) then
+		-- Desde el 2.º rescate ya sale su racha en el mismo lugar: no se tapa.
+		if streak < 2 then
+			Net.fireClient(RemoteNames.ROUND_MOMENT, rescuer, "NearMiss", 0)
+		end
+		Net.fireClient(RemoteNames.ROUND_MOMENT, victim, "NearMiss", 0)
+	end
 
 	-- 7. Impulso de velocidad a los dos (D-16) y mensaje solo en Studio.
 	MovementService.add(

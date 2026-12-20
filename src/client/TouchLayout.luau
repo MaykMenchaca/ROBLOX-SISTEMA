@@ -1,5 +1,5 @@
 --!strict
--- Posiciones de los botones táctiles de la derecha (salto, habilidad, correr).
+-- Posiciones de los botones táctiles de la derecha (salto y habilidad).
 -- Módulo de apoyo: el arranque no lo carga como controlador.
 -- Todos los rectángulos son (esquina de arriba a la izquierda, tamaño) en píxeles
 -- relativos a la ScreenGui que se pasa.
@@ -10,11 +10,8 @@ local Players = game:GetService("Players")
 local SMALL_SCREEN = 500 -- lado corto hasta el que la pantalla cuenta como "chica"
 local JUMP_SMALL = 70
 local JUMP_LARGE = 120
-local BUTTON_SMALL = 84 -- lado del botón de habilidad en pantalla chica
-local BUTTON_LARGE = 124
-local SPRINT_SMALL = 72 -- lado del botón CORRER en pantalla chica
-local SPRINT_LARGE = 100
-local SPRINT_MIN = 64 -- el botón CORRER nunca es más chico que esto (píxeles)
+local BUTTON_SMALL = 72 -- lado del botón de habilidad en pantalla chica
+local BUTTON_LARGE = 92
 local GAP = 10 -- espacio entre botones vecinos
 local EDGE = 4 -- margen mínimo con el borde de abajo (píxeles)
 -- ¡RESCATAR! (RescueController) termina en este alto de la pantalla (fracción, su Position.Y).
@@ -55,21 +52,6 @@ function TouchLayout.skillRect(screenGui: ScreenGui): (Vector2, Vector2)
 	local top = math.max(bottom - side, screen.Y * RESCUE_BOTTOM + GAP)
 	side = math.max(math.min(side, screen.Y - EDGE - top), JUMP_SMALL * 0.8)
 	return Vector2.new(jumpPos.X - GAP - side, top), Vector2.new(side, side)
-end
-
--- Botón CORRER: a la izquierda del de habilidad, en su misma línea de abajo.
-function TouchLayout.sprintRect(screenGui: ScreenGui): (Vector2, Vector2)
-	local skillPos, skillSize = TouchLayout.skillRect(screenGui)
-	-- Normalmente no más alto que el botón de habilidad (que se comprime en pantallas bajas),
-	-- pero nunca menor a SPRINT_MIN: crece hacia arriba y sigue a la izquierda de la habilidad,
-	-- así no choca con ella ni con el salto.
-	local side = math.max(
-		math.min(if isSmall(screenGui) then SPRINT_SMALL else SPRINT_LARGE, skillSize.Y),
-		SPRINT_MIN
-	)
-	local right = skillPos.X - GAP
-	local bottom = skillPos.Y + skillSize.Y
-	return Vector2.new(right - side, bottom - side), Vector2.new(side, side)
 end
 
 return TouchLayout

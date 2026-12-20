@@ -56,8 +56,18 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 | `GRAB_MISS_COOLDOWN` | 0.5 | s | Espera del zombie tras un AGARRAR que falla (D-19) |
 | `SPRINT_MULTIPLIER` | 1.5 | × | Velocidad al correr (D-20) *(propuesta)* |
 | `SPRINT_DRAIN_TIME` | 4 | s | De energía llena a vacía corriendo *(propuesta)* |
-| `SPRINT_REGEN_DELAY` | 1 | s | Espera antes de recargar *(propuesta)* |
-| `SPRINT_REGEN_TIME` | 5 | s | De energía vacía a llena *(propuesta)* |
+| `SPRINT_REGEN_DELAY` | 1.5 | s | Espera antes de recargar *(propuesta)* |
+| `SPRINT_REGEN_TIME` | 9 | s | De energía vacía a llena *(propuesta)* |
+| `SPRINT_AUTO_RESUME` | 0.5 | fracción | Energía con la que la palanca vuelve a correr sola *(propuesta)* |
+| `STICK_RUN_DISTANCE` | 95 | píxeles | Cuánto se sube la palanca para correr *(propuesta)* |
+| `STICK_LOCK_DISTANCE` | 180 | píxeles | Altura del candado para seguir corriendo *(propuesta)* |
+| `TRAINING_COOLDOWN` | 2 | s | Recarga al practicar habilidades en el lobby *(propuesta)* |
+| `BUFF_SPAWN_INTERVAL` | 15 | s | Cada cuánto aparece un power-up *(propuesta)* |
+| `BUFF_FIRST_DELAY` | 10 | s | Primer power-up tras soltar a los zombies *(propuesta)* |
+| `BUFF_MAX_ACTIVE` | 3 | power-ups | Máximo a la vez *(propuesta)* |
+| `BUFF_PICKUP_DISTANCE` | 6 | studs | Distancia para tomarlo *(propuesta)* |
+| `SHIELD_TIME` | 3 | s | Burbuja: no te pueden agarrar *(propuesta)* |
+| `SCENT_TIME` | 3 | s | Olfato: se ve al humano más cercano *(propuesta)* |
 | `GRAB_FACE_DISTANCE` | 3 | studs | Separación cara a cara al agarrar |
 | `NET_MAX_PER_SECOND` | 15 | mensajes/s | Tope por jugador y remote (anti-inundación) |
 | `MAP_FALLBACK_RADIUS` | 60 | studs | Radio de respaldo si no hay mapa |
@@ -158,6 +168,9 @@ Meta: unas 45 monedas por ronda promedio (unas 1000 por hora). Se mide en 4.9.
 Primera skin en unas 2 rondas, primera habilidad en unas 6 (15 min), todo (3900) en unas 85 rondas (3.5 h). Comprar pide confirmación, con "Comprar" y "Cancelar" del mismo tamaño.
 
 ### 8 skins (solo colores, materiales y piezas simples soldadas; sin assets externos)
+
+*(2026-12-19)* Estas 8 skins se quitaron del juego; se rehacen con Blender. `SKIN_PRICES` se conserva como escalera de precios.
+
 | Bando | Skin | Cómo se hace | Precio |
 |---|---|---|---|
 | Humano | Uniforme | Torso blanco, piernas azul marino | 100 |
@@ -187,7 +200,7 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 | `WATER_AIM_VERTICAL_SLACK` *(propuesta)* | 4 studs | 2–6 |
 | `WATER_AIM_MIN_FACING` | 0 (el servidor ignora la mira si apunta a más de 90° de hacia donde mira el personaje) | -0.2–0.5 |
 | `WATER_COOLDOWN` | 4 s (antes 8) | 3–8 |
-| `PUSHER_RANGE` / `PUSHER_PUSH` | 8 / 18 studs | 6–10 / 12–24 |
+| `PUSHER_RANGE` / `PUSHER_PUSH` | 11 / 18 studs | 9–13 / 12–24 |
 | `PUSHER_CONE` | 120° | 90–150 |
 | `PUSHER_COOLDOWN` | 12 s | 10–16 |
 | `PUSH_SLOW_MULTIPLIER` / `PUSH_SLOW_TIME` (las dos de arriba) | 0.5× / 1 s | 0.4–0.7 / 0.5–1.5 |

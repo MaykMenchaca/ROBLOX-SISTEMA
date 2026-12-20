@@ -1,0 +1,548 @@
+{
+ "schema": "sound-effects/1",
+ "title": "El Zombie - golpe del bate",
+ "variants": 3,
+ "style": {
+  "space": {
+   "size": 0.6,
+   "decay": 0.28,
+   "mix": 0.07
+  }
+ },
+ "notes": "Juego de persecucion nocturno, juvenil, oscuro con neon. Bate inflable de juguete: fuerte y divertido, nunca violento.",
+ "sounds": [
+  {
+   "id": "bonk_hueco",
+   "category": "impact",
+   "peak_at": 0.01,
+   "variants": 3,
+   "notes": "A: el BONK clasico. Hueco y redondo, como un bate de plastico vacio.",
+   "layers": [
+    {
+     "source": {
+      "type": "noise",
+      "color": "white"
+     },
+     "start": 0,
+     "length": 0.014,
+     "env": {
+      "attack": 0.0005,
+      "decay": 0.013
+     },
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 2600,
+      "q": 0.8
+     },
+     "gain_db": 4
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0,
+     "length": 0.26,
+     "pitch": [
+      [
+       0,
+       690
+      ],
+      [
+       0.03,
+       480
+      ],
+      [
+       0.26,
+       410
+      ]
+     ],
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.07,
+       0.4,
+       "db"
+      ],
+      [
+       0.26,
+       0
+      ]
+     ],
+     "drive": 0.25,
+     "gain_db": 0
+    },
+    {
+     "source": {
+      "type": "modal",
+      "t_d": 14,
+      "modes": 5,
+      "hardness": 0.55,
+      "shape": "membrane"
+     },
+     "start": 0,
+     "length": 0.22,
+     "pitch": 470,
+     "env": {
+      "attack": 0.0005,
+      "decay": 0.219
+     },
+     "gain_db": -3
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0,
+     "length": 0.28,
+     "pitch": [
+      [
+       0,
+       190
+      ],
+      [
+       0.06,
+       88
+      ],
+      [
+       0.28,
+       58
+      ]
+     ],
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.1,
+       0.45,
+       "db"
+      ],
+      [
+       0.28,
+       0
+      ]
+     ],
+     "drive": 0.35,
+     "gain_db": -1
+    }
+   ],
+   "chain": {
+    "compressor": {
+     "threshold_db": -18,
+     "ratio": 3,
+     "attack_ms": 8,
+     "release_ms": 90
+    },
+    "saturation": {
+     "drive": 0.25,
+     "mix": 0.5
+    }
+   },
+   "vary": {
+    "pitch_cents": 70,
+    "time_pct": 5,
+    "gain_db": 1
+   }
+  },
+  {
+   "id": "bonk_pesado",
+   "category": "impact",
+   "peak_at": 0.012,
+   "variants": 3,
+   "notes": "B: pesado. Mas grave y con mas cuerpo, golpe de videojuego de pelea.",
+   "layers": [
+    {
+     "source": {
+      "type": "noise",
+      "color": "white"
+     },
+     "start": 0,
+     "length": 0.02,
+     "env": {
+      "attack": 0.0005,
+      "decay": 0.019
+     },
+     "filter": {
+      "type": "bandpass",
+      "cutoff": 1900,
+      "q": 0.7
+     },
+     "gain_db": 10
+    },
+    {
+     "source": {
+      "type": "noise",
+      "color": "pink"
+     },
+     "start": 0,
+     "length": 0.13,
+     "env": {
+      "attack": 0.002,
+      "decay": 0.128
+     },
+     "filter": {
+      "type": "lowpass",
+      "cutoff": [
+       [
+        0,
+        3200
+       ],
+       [
+        0.13,
+        400
+       ]
+      ],
+      "q": 0.8
+     },
+     "gain_db": 10
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "triangle"
+     },
+     "start": 0,
+     "length": 0.2,
+     "pitch": [
+      [
+       0,
+       620
+      ],
+      [
+       0.04,
+       330
+      ],
+      [
+       0.2,
+       265
+      ]
+     ],
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.2,
+       0
+      ]
+     ],
+     "drive": 0.35,
+     "gain_db": 2
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0,
+     "length": 0.42,
+     "pitch": [
+      [
+       0,
+       165
+      ],
+      [
+       0.08,
+       70
+      ],
+      [
+       0.42,
+       44
+      ]
+     ],
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.16,
+       0.5,
+       "db"
+      ],
+      [
+       0.42,
+       0
+      ]
+     ],
+     "drive": 0.5,
+     "gain_db": 1
+    }
+   ],
+   "chain": {
+    "compressor": {
+     "threshold_db": -18,
+     "ratio": 3,
+     "attack_ms": 10,
+     "release_ms": 110
+    },
+    "saturation": {
+     "drive": 0.35,
+     "mix": 0.6
+    }
+   },
+   "vary": {
+    "pitch_cents": 60,
+    "time_pct": 5,
+    "gain_db": 1
+   }
+  },
+  {
+   "id": "bonk_neon",
+   "category": "impact",
+   "peak_at": 0.012,
+   "variants": 3,
+   "notes": "C: neon. El BONK con un chispazo electronico encima, a juego con el bate brillante.",
+   "layers": [
+    {
+     "source": {
+      "type": "noise",
+      "color": "white"
+     },
+     "start": 0,
+     "length": 0.012,
+     "env": {
+      "attack": 0.0005,
+      "decay": 0.011
+     },
+     "filter": {
+      "type": "highpass",
+      "cutoff": 2400,
+      "q": 0.7
+     },
+     "gain_db": 0
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0,
+     "length": 0.24,
+     "pitch": [
+      [
+       0,
+       700
+      ],
+      [
+       0.035,
+       460
+      ],
+      [
+       0.24,
+       390
+      ]
+     ],
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.002,
+       1,
+       "db"
+      ],
+      [
+       0.08,
+       0.4,
+       "db"
+      ],
+      [
+       0.24,
+       0
+      ]
+     ],
+     "drive": 0.35,
+     "gain_db": 0
+    },
+    {
+     "source": {
+      "type": "fm",
+      "ratio": 2.76,
+      "index": [
+       [
+        0,
+        5.5,
+        "db"
+       ],
+       [
+        0.22,
+        0.2
+       ]
+      ]
+     },
+     "start": 0.004,
+     "length": 0.3,
+     "pitch": [
+      [
+       0,
+       980
+      ],
+      [
+       0.3,
+       310
+      ]
+     ],
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.3,
+       0
+      ]
+     ],
+     "filter": {
+      "type": "lowpass",
+      "cutoff": [
+       [
+        0,
+        7000
+       ],
+       [
+        0.3,
+        900
+       ]
+      ],
+      "q": 0.9
+     },
+     "gain_db": -6
+    },
+    {
+     "source": {
+      "type": "osc",
+      "wave": "sine"
+     },
+     "start": 0,
+     "length": 0.36,
+     "pitch": [
+      [
+       0,
+       180
+      ],
+      [
+       0.07,
+       78
+      ],
+      [
+       0.36,
+       48
+      ]
+     ],
+     "env": [
+      [
+       0,
+       0
+      ],
+      [
+       0.003,
+       1,
+       "db"
+      ],
+      [
+       0.13,
+       0.5,
+       "db"
+      ],
+      [
+       0.36,
+       0
+      ]
+     ],
+     "drive": 0.45,
+     "gain_db": 0
+    }
+   ],
+   "chain": {
+    "compressor": {
+     "threshold_db": -18,
+     "ratio": 3,
+     "attack_ms": 8,
+     "release_ms": 100
+    },
+    "saturation": {
+     "drive": 0.3,
+     "mix": 0.5
+    }
+   },
+   "vary": {
+    "pitch_cents": 60,
+    "time_pct": 5,
+    "gain_db": 1
+   }
+  },
+  {
+   "id": "bate_swing",
+   "category": "impact",
+   "recipe": "impact.swing",
+   "variants": 2,
+   "trim_db": -7,
+   "params": {
+    "peak_hz": 720,
+    "length": 0.26,
+    "tone": 1.8
+   },
+   "notes": "El aire del bate al girar (suena aunque no le des a nadie)."
+  }
+ ],
+ "flows": [
+  {
+   "name": "golpe con A",
+   "sounds": [
+    "bate_swing",
+    "bonk_hueco"
+   ],
+   "gap": -0.14
+  },
+  {
+   "name": "golpe con B",
+   "sounds": [
+    "bate_swing",
+    "bonk_pesado"
+   ],
+   "gap": -0.14
+  },
+  {
+   "name": "golpe con C",
+   "sounds": [
+    "bate_swing",
+    "bonk_neon"
+   ],
+   "gap": -0.14
+  }
+ ]
+}

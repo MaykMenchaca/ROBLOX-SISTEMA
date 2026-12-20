@@ -1,6 +1,6 @@
-# Patio de la escuela v3 (`patio-3`) · Infección y Estampida
+# Patio de la escuela v4 (`patio-4`) · Infección y Estampida
 
-Mapa para 12 jugadores, estilo caricatura de día. Lo construye `scripts/map/construir-patio.luau`: ahí están todas las piezas y medidas *(propuesta hasta el playtest)*. Pasó de 184 × 160 a **260 × 230** porque quienes lo probaron lo sentían pequeño y amontonado.
+Mapa para 12 jugadores, estilo caricatura, de noche. Lo construye `scripts/map/construir-patio.luau`: ahí están todas las piezas y medidas *(propuesta hasta el playtest)*. Pasó de 184 × 160 a **260 × 230** porque quienes lo probaron lo sentían pequeño y amontonado.
 
 ## 1. Cómo construirlo
 1. En Studio (modo edición), guarda una versión del lugar.
@@ -15,9 +15,12 @@ Mapa para 12 jugadores, estilo caricatura de día. Lo construye `scripts/map/con
 | `Mapa.Spawns` (16 piezas invisibles) | 8 en las zonas y 8 repartidos por las plazas |
 | `Mapa.Zonas.ZonaA` / `ZonaB` | Estampida: A en X mínima, B en X máxima |
 | Etiqueta `Trampoline` + atributo `BouncePower` (studs/s) | `TrampolineController` |
+| `Mapa.BuffSpawns` (8 partes invisibles) | Puntos de power-up con etiqueta `BuffSpawn` |
 | `SpawnLocation` del lobby fuera de `Mapa` | se respeta; solo se crea si falta |
 
 Toda pieza que choca cuenta como pared para agarre y rescate.
+
+Puntos de power-up: 8 partes invisibles `BuffSpawn` (carpeta `Mapa.BuffSpawns`) repartidas por las 3 rutas. El punto de la plaza norte quedó en (18, -52) para no chocar con el trampolín del balcón.
 
 ## 3. Tamaño y zonas del mapa
 Centro (300, ·, 0). Interior X 170–430 y Z -115 a 115 (**260 × 230**), cara del suelo en Y = 1. Norte = Z negativa.

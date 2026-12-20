@@ -35,16 +35,30 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Tu progreso (monedas y estadísticas) se guarda entre partidas.
 - Tienda: botón TIENDA en el lobby para comprar con monedas 8 skins (4 de humano y 4 de zombie) y el empujador inflable y el rugido. Comprar pide confirmación y lo equipado se guarda.
 - Skins hechas con colores y piezas simples; los zombies conservan las manos verdes y el resplandor.
-- Correr: todos pueden correr más rápido manteniendo Shift (PC) o el botón CORRER (celular), con una barra de energía que se gasta en 4 s y se recarga sola.
+- Correr: todos pueden correr más rápido manteniendo Shift (PC) o subiendo la palanca (celular), con una barra de energía que se gasta en 4 s y se recarga sola en unos 10 s.
 
 - Mira con cruz para la pistola de agua: cámara al hombro, el agua va a donde apuntas y una X te avisa si le diste. La pistola y el bate se ven en la mano.
+- Más emoción: avisos de racha (¡x2 RESCATES!, ¡x3 CONVERSIONES!), ¡CONVERTIDO! con confeti para el zombie, ¡POR POCO! al rescatar en el último momento, cuenta regresiva de los últimos 10 segundos y efecto de velocidad al correr.
+- Estructura para animaciones de Roblox (pistola, bate y zombie); se activan cuando se publiquen.
+- Power-ups en el patio (solo en Infección): esferas que aparecen cada 15 s, máximo 3 a la vez, y se toman al acercarse. Rayo (todos) llena la energía; Burbuja (humanos) protege 3 s del agarre; Recarga (humanos) deja lista la habilidad; Olfato (zombies) marca 3 s al humano más cercano a través de las paredes.
+- "Prueba los poderes" en el lobby: cuatro pedestales para probar los power-ups mientras esperas.
+- "Prueba las habilidades" en el lobby: al pisar un pedestal usas gratis la pistola de agua, el bate, el salto o el rugido contra tres muñecos, para decidir cuál comprar. Al alejarte se quita.
+- Golpe del bate con efectos nuevos: estela de neón, destello, onda, chispas, humo, luz y un ¡BONK! grande que salta en la pantalla. Lo ven todos los que estén cerca (antes solo quien golpeaba) y la cámara tiembla un poco a quien da el golpe.
+- El bate ya suena: aire al moverlo y un golpe pesado al pegar. Además alcanza un poco más lejos (11 studs, antes 8), para poder pegarle al zombie antes de que te agarre.
+- Efectos nuevos para las demás habilidades (todavía sin sonido): el agua es un chorro de neón que sale de la pistola y hace ¡SPLASH! si le pegas al zombie; el salto deja estelas verdes y levanta polvo al arrancar y al caer; el rugido llena el piso de rojo justo hasta donde va a llegar y después suelta ondas con un ¡GRRR!.
+- Seguir corriendo solo (celular): al subir la palanca hasta el candado y soltar, el personaje corre hacia donde mira la cámara; se quita al tocar la palanca.
 
 ### Cambiado
+- En celular se corre subiendo la palanca de moverse; ya no hay botón CORRER.
+- En celular hay que subir más la palanca para correr (95 px; antes 42), así ya no se corre sin querer al caminar; el candado también queda más arriba.
+- El bate ahora es redondo, con aros de luz, y barre de lado a lado.
+- Pantalla más cómoda: marcador, monedas, botones y tienda más chicos, con el mismo estilo; el marcador y las monedas van en la barra de arriba para no tapar la vista.
 - El empujador inflable ahora es el bate inflable (mismo efecto): arco de golpe y ¡BONK! sobre el zombie. La pistola de agua apunta en un cono más angosto y recarga en 4 s (antes 8).
 - El zombie ya no agarra solo al acercarse: ahora pulsa el botón AGARRAR (E en PC), que brilla cuando tiene un humano al alcance. Si falla, espera medio segundo.
 - Pantalla v2 con estilo de caricatura: tienda con pestañas y tarjetas grandes, monedas y fase arriba al centro, botón TIENDA que brilla si alcanza para algo, botón de habilidad redondo con anillo de recarga y avisos grandes en el centro.
 - El patio ahora es el doble de grande (260 x 230) y menos amontonado: pocas áreas grandes (salones, comedor, cancha, castillo y fuente) con plazas abiertas y caminos anchos, y el piso lleva color, juegos pintados, pistas y murales.
-- Lobby nuevo: plaza con letrero gigante "EL ZOMBIE", arco de arcoíris, tablero de "Siguiente ronda", puesto de tienda, mirador al patio, trampolines y mini obby.
+- Lobby nuevo: isla flotante en el cielo con estilo de plaza urbana y luces de neón: letrero "EL ZOMBIE", portal de luz, tablero, tienda, trampolines, parkour y lugar para pasar el rato, con cascadas, rocas y nubes debajo. Si te caes, vuelves al punto de aparición.
+- El juego ahora es de noche, en el lobby y en el patio.
 - El botón "cambiar" de habilidad desaparece: la habilidad se elige en la tienda (no se cambia durante la ronda).
 - En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.
 - Plan por fases v2 ajustado con la investigación: metas en números, herramientas y reglas de la Fase 1, tiempos de ronda, diseño técnico del agarre, monetización inicial y reglas de Roblox.
@@ -58,3 +72,16 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Los botones ¡FORCEJEAR! y ¡RESCATAR! rebotan al tocarlos y su texto ya cabe en teléfonos pequeños.
 - Los resultados de la ronda duran 8 s (antes 5) para poder leer los premios.
 - Después de traer estos cambios hay que correr `wally install` (llega ProfileStore).
+
+### Eliminado
+- Las 8 skins provisionales (se rehacen más adelante); la pestaña Skins de la tienda dice "Próximamente".
+
+### Arreglado
+
+- La pistola de agua y el bate se ven completos en la mano: antes solo se movía el mango y las demás piezas quedaban lejos.
+- En PC, practicar con la pistola de agua ya no atrapa el ratón: puedes abrir la tienda.
+- Si te quedas sin energía, insistir con el botón de correr ya no la gasta de a pedacitos: espera un momento y arranca.
+- En celular, deslizar el dedo dentro de la tienda ya no te pone a correr por detrás.
+- Apuntar a la cabeza de un muñeco de práctica también cuenta.
+- «¡POR POCO!» ya no tapa el aviso de tu racha de rescates.
+

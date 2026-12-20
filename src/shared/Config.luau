@@ -5,6 +5,7 @@
 
 local SkillRules = require(script.Parent.SkillRules)
 local ShopRules = require(script.Parent.ShopRules)
+local BuffRules = require(script.Parent.BuffRules)
 
 -- Recargas de las habilidades (segundos). Van aquí arriba para no repetir el número.
 local WATER_COOLDOWN = 4
@@ -25,7 +26,20 @@ local SKILLS: { [string]: SkillRules.SkillInfo } = {
 }
 table.freeze(SKILLS)
 
--- Precios de las skins, de la más barata a la más cara (monedas).
+-- Catálogo de power-ups. El tipo anotado deja pasarlo a BuffRules con --!strict.
+local function buff(info: BuffRules.BuffDef): BuffRules.BuffDef
+	return table.freeze(info)
+end
+
+local BUFFS: { [string]: BuffRules.BuffDef } = {
+	Energy = buff({ takers = "All" }),
+	Shield = buff({ takers = "Humano" }),
+	Recharge = buff({ takers = "Humano" }),
+	Scent = buff({ takers = "Zombie" }),
+}
+table.freeze(BUFFS)
+
+-- escalera de precios de skins (monedas); sin uso hasta las skins de Blender (GDD 10)
 local SKIN_PRICES = table.freeze({ 100, 250, 500, 800 })
 local PRICE_PUSHER = 300
 local PRICE_ROAR = 300
@@ -66,62 +80,6 @@ local SHOP_ITEMS: { [string]: ShopRules.ItemInfo } = {
 		price = PRICE_ROAR,
 		label = "Rugido",
 		color = ZOMBIE_SKILL_COLOR,
-	}),
-	Uniform = item({
-		kind = "Skin",
-		side = "Humano",
-		price = SKIN_PRICES[1],
-		label = "Uniforme",
-		color = Color3.fromRGB(60, 120, 220),
-	}),
-	Explorer = item({
-		kind = "Skin",
-		side = "Humano",
-		price = SKIN_PRICES[2],
-		label = "Explorador",
-		color = Color3.fromRGB(150, 110, 60),
-	}),
-	Astronaut = item({
-		kind = "Skin",
-		side = "Humano",
-		price = SKIN_PRICES[3],
-		label = "Astronauta",
-		color = Color3.fromRGB(235, 235, 240),
-	}),
-	Superhero = item({
-		kind = "Skin",
-		side = "Humano",
-		price = SKIN_PRICES[4],
-		label = "Superhéroe",
-		color = Color3.fromRGB(220, 40, 50),
-	}),
-	Skull = item({
-		kind = "Skin",
-		side = "Zombie",
-		price = SKIN_PRICES[1],
-		label = "Calaverita",
-		color = Color3.fromRGB(230, 225, 205),
-	}),
-	Clown = item({
-		kind = "Skin",
-		side = "Zombie",
-		price = SKIN_PRICES[2],
-		label = "Payaso",
-		color = Color3.fromRGB(240, 120, 40),
-	}),
-	Wrestler = item({
-		kind = "Skin",
-		side = "Zombie",
-		price = SKIN_PRICES[3],
-		label = "Luchador",
-		color = Color3.fromRGB(160, 40, 160),
-	}),
-	Robot = item({
-		kind = "Skin",
-		side = "Zombie",
-		price = SKIN_PRICES[4],
-		label = "Robot",
-		color = Color3.fromRGB(140, 150, 160),
 	}),
 }
 table.freeze(SHOP_ITEMS)
@@ -168,11 +126,23 @@ return table.freeze({
 	-- Sprint con energía (más emoción; D-20, propuesta hasta el playtest)
 	SPRINT_MULTIPLIER = 1.5, -- multiplicador de velocidad al correr (×)
 	SPRINT_DRAIN_TIME = 4, -- de energía llena a vacía corriendo (segundos)
-	SPRINT_REGEN_DELAY = 1, -- espera antes de recargar al soltar o vaciarse (segundos)
-	SPRINT_REGEN_TIME = 5, -- de energía vacía a llena (segundos)
+	SPRINT_REGEN_DELAY = 1.5, -- espera antes de recargar al soltar o vaciarse (segundos)
+	SPRINT_REGEN_TIME = 9, -- de energía vacía a llena (segundos)
+	SPRINT_MIN_START = 0.15, -- energía mínima para empezar a correr (fracción)
 	SPRINT_TICK = 0.1, -- cada cuánto se recalcula la energía (segundos)
 	STAMINA_STEP = 0.05, -- redondeo del atributo de energía (fracción)
+	SPRINT_AUTO_RESUME = 0.5, -- energía con la que la palanca vuelve a correr sola tras vaciarse (fracción)
+	STICK_RUN_DISTANCE = 95, -- cuánto se sube la palanca para correr (píxeles; caminar normal usa unos 60)
+	STICK_LOCK_DISTANCE = 180, -- a qué altura queda el candado para seguir corriendo (píxeles)
 	SPRINT_MAX_PER_SECOND = 10, -- tope de mensajes de sprint por jugador (mensajes/segundo)
+
+	-- Momentos (más emoción; propuesta hasta el playtest)
+	NEAR_MISS_PROGRESS = 0.8, -- fracción de la barra a partir de la cual un rescate cuenta "por poco" (fracción)
+	FINAL_COUNTDOWN_FROM = 10, -- desde qué segundo se cuenta al final de la ronda (segundos)
+	MOMENT_TEXT_TIME = 1.2, -- duración del texto grande de un momento (segundos)
+	MOMENT_MAX_COUNT = 999, -- tope del conteo aceptado en un momento (cantidad)
+	SPRINT_FOV_BOOST = 8, -- campo de visión extra al correr (grados)
+	SPRINT_FOV_TIME = 0.2, -- duración del cambio de campo de visión (segundos)
 
 	-- Rescate (3.4)
 	RESCUE_DISTANCE = 6, -- distancia a la que el cliente muestra el botón de rescatar (studs, GDD 7)
@@ -187,6 +157,9 @@ return table.freeze({
 	FX_SOUND_MAX_DISTANCE = 80, -- a partir de esta distancia no se oye (studs)
 	CAMERA_SHAKE_TIME = 0.25, -- duración del temblor de cámara (segundos)
 	CAMERA_SHAKE_STRENGTH = 0.3, -- desplazamiento máximo de la cámara (studs)
+	HIT_FX_MAX_DISTANCE = 110, -- más lejos que esto no se dibujan los golpes (studs)
+	HIT_SHAKE_TIME = 0.22, -- temblor de cámara de quien da el golpe (segundos)
+	HIT_SHAKE_STRENGTH = 0.45, -- fuerza de ese temblor (studs)
 
 	-- Premios (3.6)
 	AWARDS_MIN_SCORE = 1, -- mínimo para ganar Héroe o Mejor zombie (rescates o conversiones)
@@ -197,6 +170,7 @@ return table.freeze({
 	WATER_PUSH = 8, -- distancia que empuja el agua (studs)
 	WATER_AIM_CONE = 12, -- apertura de la mira del agua (grados)
 	WATER_AIM_RADIUS = 1.5, -- radio que siempre acierta junto a la mira (studs)
+	WATER_PRACTICE_RADIUS = 2.5, -- lo mismo al practicar: la cruz atraviesa a los muñecos (studs)
 	WATER_AIM_VERTICAL_SLACK = 4, -- margen vertical de la mira (studs)
 	WATER_AIM_MIN_Y = -0.8, -- componente Y mínima de la dirección de la mira
 	WATER_AIM_MIN_FACING = 0, -- coseno mínimo entre la mira y hacia donde mira el personaje (0 = hasta 90°; evita disparar a la espalda)
@@ -204,7 +178,7 @@ return table.freeze({
 	AIM_SHOULDER_OFFSET = Vector3.new(1.75, 0.5, 0), -- cámara sobre el hombro (studs)
 	AIM_RAY_LENGTH = 300, -- largo del rayo de la cruz (studs)
 	WATER_COOLDOWN = WATER_COOLDOWN, -- recarga del agua (segundos)
-	PUSHER_RANGE = 8, -- alcance del empujador (studs)
+	PUSHER_RANGE = 11, -- alcance del bate (studs; el zombie agarra a 6, así da tiempo de reaccionar)
 	PUSHER_PUSH = 18, -- distancia que empuja el empujador (studs)
 	PUSHER_CONE = 120, -- apertura del cono del empujador (grados)
 	PUSHER_COOLDOWN = PUSHER_COOLDOWN, -- recarga del empujador (segundos)
@@ -229,6 +203,32 @@ return table.freeze({
 		Humano = table.freeze({ "Water", "Pusher" }),
 		Zombie = table.freeze({ "Leap", "Roar" }),
 	}),
+
+	-- Zona del lobby para probar las habilidades antes de comprarlas
+	TRAINING_PAD_TAG = "TrainingPad", -- etiqueta de los pedestales (atributo SkillId)
+	TRAINING_DUMMY_TAG = "TrainingDummy", -- etiqueta de los puntos con muñeco
+	TRAINING_PAD_DISTANCE = 3.6, -- distancia al pedestal para que preste la habilidad (studs)
+	TRAINING_RADIUS = 27, -- al alejarse esto del centro de la zona se quita (studs)
+	TRAINING_TICK = 0.15, -- cada cuánto se revisa quién está en la zona (segundos)
+	TRAINING_COOLDOWN = 2, -- recarga de las habilidades al practicar (segundos)
+	TRAINING_HIT_ANGLE = 60, -- cuánto se dobla el muñeco con un golpe (grados)
+	TRAINING_ROAR_ANGLE = 25, -- cuánto se dobla el muñeco con el rugido (grados)
+
+	-- Power-ups (más emoción; propuesta hasta el playtest)
+	BUFFS = BUFFS, -- catálogo de power-ups (quién puede tomarlos)
+	BUFF_ORDER = table.freeze({ "Energy", "Shield", "Recharge", "Scent" }), -- mismo peso
+	BUFF_MAX_ACTIVE = 3, -- power-ups a la vez como máximo (buffs)
+	BUFF_SPAWN_INTERVAL = 15, -- espera entre intentos de crear un power-up (segundos)
+	BUFF_FIRST_DELAY = 10, -- primer power-up tras soltar a los zombies (segundos)
+	BUFF_PICKUP_DISTANCE = 6, -- distancia para tomar un power-up (studs)
+	BUFF_PICKUP_TICK = 0.15, -- cada cuánto se revisa quién toma un power-up (segundos)
+	SHIELD_TIME = 3, -- duración del escudo (segundos)
+	SCENT_TIME = 3, -- duración del olfato (segundos)
+	BUFF_SPAWN_TAG = "BuffSpawn", -- etiqueta de los puntos de aparición en el mapa
+	BUFF_FOLDER = "Buffs", -- carpeta del Workspace con los power-ups activos
+	BUFF_PRACTICE_TAG = "BuffPractice", -- etiqueta de los pedestales del lobby para probarlos
+	BUFF_PRACTICE_DISTANCE = 4, -- distancia para tomar uno de práctica (studs)
+	BUFF_PRACTICE_DELAY = 4, -- espera hasta que vuelve el de práctica (segundos)
 
 	-- Modo Estampida (5.2; GDD 11, propuesta hasta el playtest)
 	STAMPEDE_MIN_PLAYERS = 3, -- jugadores mínimos para jugar Estampida (jugadores)
@@ -264,7 +264,7 @@ return table.freeze({
 	REWARD_SAMPLE_INTERVAL = 1, -- cada cuánto se mira cuánto se movió cada quien (segundos, propuesta)
 
 	-- Tienda (4.6; GDD 10, propuesta hasta el playtest 4.9)
-	SKIN_PRICES = SKIN_PRICES, -- precios de las 4 skins de cada bando (monedas)
+	SKIN_PRICES = SKIN_PRICES, -- escalera de precios de skins (monedas); sin uso hasta las skins de Blender (GDD 10)
 	PRICE_PUSHER = PRICE_PUSHER, -- precio del empujador inflable (monedas)
 	PRICE_ROAR = PRICE_ROAR, -- precio del rugido (monedas)
 	SHOP_ID_MAX_LENGTH = 32, -- largo máximo del nombre de artículo que manda el cliente (caracteres)
@@ -275,15 +275,7 @@ return table.freeze({
 	SHOP_ORDER = table.freeze({
 		"Water",
 		"Pusher",
-		"Uniform",
-		"Explorer",
-		"Astronaut",
-		"Superhero",
 		"Leap",
 		"Roar",
-		"Skull",
-		"Clown",
-		"Wrestler",
-		"Robot",
 	}),
 })

@@ -15,11 +15,12 @@ export type SprintState = {
 }
 
 -- drainTime: segundos de llena a vacía. regenDelay: espera antes de recargar.
--- regenTime: segundos de vacía a llena.
+-- regenTime: segundos de vacía a llena. minStart: energía mínima para empezar a correr.
 export type SprintTuning = {
 	drainTime: number,
 	regenDelay: number,
 	regenTime: number,
+	minStart: number,
 }
 
 local function copy(state: SprintState): SprintState
@@ -36,11 +37,22 @@ function SprintRules.full(): SprintState
 	return { stamina = 1, sprinting = false, waitLeft = 0, locked = false }
 end
 
+-- Llena la energía sin cambiar si estaba corriendo (power-up Rayo).
+function SprintRules.topUp(state: SprintState): SprintState
+	return {
+		stamina = 1,
+		sprinting = state.sprinting,
+		waitLeft = 0,
+		locked = false,
+	}
+end
+
 -- El jugador aprieta (on = true) o suelta (on = false) el botón de correr.
 function SprintRules.press(state: SprintState, on: boolean, tuning: SprintTuning): SprintState
 	local new = copy(state)
 	if on then
-		if state.sprinting or state.locked or state.stamina <= 0 then
+		local tooTired = state.stamina <= 0 or state.stamina < tuning.minStart
+		if state.sprinting or state.locked or tooTired then
 			return new
 		end
 		new.sprinting = true

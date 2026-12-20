@@ -61,7 +61,7 @@ UiTheme.Tweens = table.freeze({
 	Pulse = TweenInfo.new(0.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 })
 
-UiTheme.STROKE = 3 -- grosor del borde oscuro (píxeles)
+UiTheme.STROKE = 2 -- grosor del borde oscuro (píxeles)
 UiTheme.SHADOW_OFFSET = 4 -- cuánto baja la sombra (píxeles)
 UiTheme.SHADOW_TRANSPARENCY = 0.55
 UiTheme.PANEL_TRANSPARENCY = 0.12
@@ -396,8 +396,9 @@ function UiTheme.screenGui(name: string, displayOrder: number): ScreenGui
 	return gui
 end
 
--- Fila de arriba al centro (debajo de la barra de Roblox) que comparten la tarjeta
--- de la fase y la píldora de monedas. Se ordenan con LayoutOrder y nunca se enciman.
+-- Fila de arriba al centro que comparten la tarjeta de la fase y la píldora de monedas.
+-- Va DENTRO de la barra de Roblox, en el espacio libre junto a sus botones, para no tapar
+-- la vista del juego. Se ordenan con LayoutOrder y nunca se enciman.
 function UiTheme.topRow(): Frame
 	local existing = topRowFrame
 	if existing then
@@ -405,20 +406,21 @@ function UiTheme.topRow(): Frame
 	end
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local gui = UiTheme.screenGui("TopHud", 2)
+	gui.ScreenInsets = Enum.ScreenInsets.TopbarSafeInsets
 
 	local row = Instance.new("Frame")
 	row.Name = "Row"
-	row.AnchorPoint = Vector2.new(0.5, 0)
-	row.Position = UDim2.new(0.5, 0, 0, 6)
-	row.Size = UDim2.new(1, -16, 0.13, 0)
+	row.AnchorPoint = Vector2.new(0.5, 0.5)
+	row.Position = UDim2.fromScale(0.5, 0.5)
+	row.Size = UDim2.new(1, -8, 1, -12)
 	row.BackgroundTransparency = 1
-	UiTheme.sizeLimit(row, Vector2.new(0, 48), Vector2.new(math.huge, 72))
+	UiTheme.sizeLimit(row, Vector2.new(0, 36), Vector2.new(math.huge, 44))
 	row.Parent = gui
 
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.VerticalAlignment = Enum.VerticalAlignment.Top
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0, 10)
 	layout.Parent = row

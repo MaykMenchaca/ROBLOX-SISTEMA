@@ -23,7 +23,7 @@ type TroveObject = typeof(Trove.new())
 local ACTION_NAME = "Struggle"
 local BUTTON_TITLE = "¡FORCEJEAR!"
 local HINT_TEXT = "¡Te atraparon! Forcejea"
-local BUTTON_SCREEN_FRACTION = 0.28 -- lado del botón táctil = fracción del alto de la pantalla
+local BUTTON_SCREEN_FRACTION = 0.22 -- lado del botón táctil = fracción del alto de la pantalla
 
 -- Barra arriba al centro, en píxeles fijos JUSTO debajo de la fila de arriba (fase y
 -- monedas: 6 px de margen + 72 px de alto máximo), para que nunca la tapen en teléfonos bajos.
@@ -133,7 +133,7 @@ function GrabController.Init()
 	-- Texto legible en teléfonos y no gigante en PC.
 	local sizeConstraint = Instance.new("UITextSizeConstraint")
 	sizeConstraint.MinTextSize = 14
-	sizeConstraint.MaxTextSize = 36
+	sizeConstraint.MaxTextSize = 26
 	sizeConstraint.Parent = hint
 
 	-- Botón FORCEJEAR grande y cuadrado abajo a la derecha (móvil primero).

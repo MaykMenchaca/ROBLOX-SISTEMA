@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Construye el mapa "Patio de la escuela" v3 (patio-3), el doble de grande que el v2.
+	Construye el mapa "Patio de la escuela" v4 (patio-4), el doble de grande que el v2.
 	Zonas, áreas y reglas de distribución: docs/mapas/patio.md.
 
 	Cómo usarlo: en Studio, en modo EDICIÓN (sin darle a Play), guarda antes una versión
@@ -26,10 +26,11 @@ local Workspace = game:GetService("Workspace")
 
 assert(not RunService:IsRunning(), "Ejecuta este script en modo edición, no durante una prueba.")
 
-local VERSION = "patio-3"
+local VERSION = "patio-4"
 local CENTER_X = 300
 local MAX_PIECES = 4000
 local TRAMPOLINE_TAG = "Trampoline"
+local BUFF_TAG = "BuffSpawn"
 
 ----------------------------------------------------------------------------------------------
 -- 1. Colores
@@ -1754,6 +1755,22 @@ for i, spot in ipairs(spawnSpots) do
 	box("S" .. i, spot[1] - 2, spot[1] + 2, 1, 2, spot[2] - 2, spot[2] + 2, INVISIBLE, "Spawn")
 end
 
+-- 3.9b Puntos de power-up (8): 3 en el callejón norte, 2 en la plaza norte y 3 en el callejón sur
+
+local buffSpots = {
+	{ -70, -106 },
+	{ 0, -106 },
+	{ 70, -106 },
+	{ -24, -52 },
+	{ 18, -52 },
+	{ -70, 106 },
+	{ 0, 106 },
+	{ 70, 106 },
+}
+for i, spot in ipairs(buffSpots) do
+	box("B" .. i, spot[1] - 1, spot[1] + 1, 2, 4, spot[2] - 1, spot[2] + 1, INVISIBLE, "Buff")
+end
+
 -- 3.10 Fuera de las bardas (todo de adorno, no se puede llegar) -------------------------------------------
 
 for _, area in ipairs({
@@ -1892,7 +1909,7 @@ end
 assert(#pieces <= MAX_PIECES, "Demasiadas piezas: " .. #pieces)
 
 for _, spawnPiece in ipairs(pieces) do
-	if spawnPiece.kind == "Spawn" then
+	if spawnPiece.kind == "Spawn" or spawnPiece.kind == "Buff" then
 		local p = spawnPiece.position
 		for _, piece in ipairs(pieces) do
 			if piece.kind == "Solid" then
@@ -1964,6 +1981,9 @@ local function build(piece): BasePart
 		part:SetAttribute("BouncePower", piece.power)
 		CollectionService:AddTag(part, TRAMPOLINE_TAG)
 	end
+	if piece.kind == "Buff" then
+		CollectionService:AddTag(part, BUFF_TAG)
+	end
 	if piece.light then
 		local light = Instance.new("PointLight")
 		light.Range = piece.light
@@ -2001,7 +2021,8 @@ end
 -- 1) Construir todo fuera del juego. Si algo falla aquí, el mapa actual queda intacto.
 local spawns = newFolder("Spawns")
 local zones = newFolder("Zonas")
-local loose: { Instance } = { spawns, zones }
+local buffSpawns = newFolder("BuffSpawns")
+local loose: { Instance } = { spawns, zones, buffSpawns }
 
 for _, piece in ipairs(pieces) do
 	local part = build(piece)
@@ -2009,6 +2030,8 @@ for _, piece in ipairs(pieces) do
 		part.Parent = spawns
 	elseif piece.kind == "Zone" then
 		part.Parent = zones
+	elseif piece.kind == "Buff" then
+		part.Parent = buffSpawns
 	else
 		table.insert(loose, part)
 	end
@@ -2073,13 +2096,14 @@ if not hasLobbySpawn then
 	lobby.Parent = Workspace
 end
 
--- 6) Luz de día alegre. Se reutilizan los efectos si ya existen (no se duplican).
-Lighting.ClockTime = 14.5
+-- 6) Luz de noche morada, con claridad suficiente para jugar en celular. Vale para todo el
+-- juego (patio y lobby). Se reutilizan los efectos si ya existen (no se duplican).
+Lighting.ClockTime = 20.5
 Lighting.GeographicLatitude = 25
 Lighting.Brightness = 1.6
-Lighting.ExposureCompensation = -0.2
-Lighting.Ambient = Color3.fromRGB(104, 102, 110)
-Lighting.OutdoorAmbient = Color3.fromRGB(126, 126, 136)
+Lighting.ExposureCompensation = 0.1
+Lighting.Ambient = Color3.fromRGB(122, 114, 164)
+Lighting.OutdoorAmbient = Color3.fromRGB(142, 132, 190)
 Lighting.GlobalShadows = true
 Lighting.ShadowSoftness = 0.4
 
@@ -2091,8 +2115,8 @@ end
 local air = atmosphere :: Atmosphere
 air.Density = 0.22
 air.Offset = 0.1
-air.Color = Color3.fromRGB(196, 210, 228)
-air.Decay = Color3.fromRGB(140, 165, 200)
+air.Color = Color3.fromRGB(70, 64, 110)
+air.Decay = Color3.fromRGB(40, 34, 70)
 air.Glare = 0
 air.Haze = 0.4
 

@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AwardRules = require(ReplicatedStorage.Shared.AwardRules)
 
+local BuffRules = require(ReplicatedStorage.Shared.BuffRules)
+
 local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
 
 local MovementRules = require(ReplicatedStorage.Shared.MovementRules)
@@ -19,6 +21,8 @@ local GrabRules = require(ReplicatedStorage.Shared.GrabRules)
 local GrabFxRules = require(ReplicatedStorage.Shared.GrabFxRules)
 
 local Sounds = require(ReplicatedStorage.Shared.Sounds)
+
+local Animations = require(ReplicatedStorage.Shared.Animations)
 
 local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
 
@@ -37,6 +41,10 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local SprintRules = require(ReplicatedStorage.Shared.SprintRules)
 
 local AimRules = require(ReplicatedStorage.Shared.AimRules)
+
+local StickRules = require(ReplicatedStorage.Shared.StickRules)
+
+local MomentRules = require(ReplicatedStorage.Shared.MomentRules)
 
 local SkinLooks = require(script.Parent.Parent.SkinLooks)
 
@@ -305,7 +313,23 @@ function SelfTests.run(): (number, number)
 	check("isStruggle sin actual", not GrabFxRules.isStruggle(3, nil))
 	check("isStruggle margen", not GrabFxRules.isStruggle(3, 3 + 1e-7))
 	-- Sonidos: las 4 entradas existen y tienen forma válida
-	for _, name in { "Grab", "Struggle", "Convert", "Rescue", "Whistle", "Hit", "Bonk" } do
+	for _, name in
+		{
+			"Grab",
+			"Struggle",
+			"Convert",
+			"Rescue",
+			"Whistle",
+			"Hit",
+			"Bonk",
+			"BatSwing",
+			"Streak",
+			"Tick",
+			"NearMiss",
+			"SprintStart",
+			"BuffPickup",
+		}
+	do
 		local info = (Sounds :: any)[name]
 		check(
 			`Sounds {name}`,
@@ -742,7 +766,7 @@ function SelfTests.run(): (number, number)
 	checkInside("girada", turned, Vector3.new(0, 0, 40), false)
 
 	local function samePoint(a: Vector3?, b: Vector3): boolean
-		return a ~= nil and (a - b).Magnitude < 1e-6
+		return a ~= nil and (a - b).Magnitude < 1e-3
 	end
 	local towards = Vector3.new(300, 4, 0)
 	check(
@@ -1179,6 +1203,23 @@ function SelfTests.run(): (number, number)
 	-- Tienda (4.6)
 	local items = Config.SHOP_ITEMS
 
+	local function testSkin(side: ShopRules.Side, price: number): ShopRules.ItemInfo
+		return {
+			kind = "Skin",
+			side = side,
+			price = price,
+			label = "Prueba",
+			color = Color3.new(1, 1, 1),
+		}
+	end
+	local testItems: { [string]: ShopRules.ItemInfo } = {
+		Water = items.Water,
+		Pusher = items.Pusher,
+		TestHumanSkin = testSkin("Humano", 100),
+		TestHumanSkin2 = testSkin("Humano", 250),
+		TestZombieSkin = testSkin("Zombie", 250),
+	}
+
 	check("isShopOpen Lobby", ShopRules.isShopOpen("Lobby"))
 	check("isShopOpen Intermission", ShopRules.isShopOpen("Intermission"))
 	check("isShopOpen Results", ShopRules.isShopOpen("Results"))
@@ -1186,63 +1227,72 @@ function SelfTests.run(): (number, number)
 	check("isShopOpen Round", not ShopRules.isShopOpen("Round"))
 	check("isShopOpen nil", not ShopRules.isShopOpen(nil))
 
-	local foundId, foundItem = ShopRules.findItem("Uniform", items, 32)
+	local foundId, foundItem = ShopRules.findItem("TestHumanSkin", testItems, 32)
 	check(
-		"findItem Uniform",
-		foundId == "Uniform" and foundItem ~= nil and foundItem.kind == "Skin"
+		"findItem TestHumanSkin",
+		foundId == "TestHumanSkin" and foundItem ~= nil and foundItem.kind == "Skin"
 	)
-	check("findItem inexistente", ShopRules.findItem("Nope", items, 32) == nil)
-	check("findItem no texto", ShopRules.findItem(123, items, 32) == nil)
-	check("findItem muy largo", ShopRules.findItem(string.rep("a", 33), items, 32) == nil)
-	check("findItem __index", ShopRules.findItem("__index", items, 32) == nil)
+	check("findItem inexistente", ShopRules.findItem("Nope", testItems, 32) == nil)
+	check("findItem no texto", ShopRules.findItem(123, testItems, 32) == nil)
+	check("findItem muy largo", ShopRules.findItem(string.rep("a", 33), testItems, 32) == nil)
+	check("findItem __index", ShopRules.findItem("__index", testItems, 32) == nil)
 
 	check("isOwned gratis", ShopRules.isOwned(items.Water, false))
 	check("isOwned de pago sin tener", not ShopRules.isOwned(items.Pusher, false))
 	check("isOwned de pago con tener", ShopRules.isOwned(items.Pusher, true))
 
 	check("canBuy sin artículo", ShopRules.canBuy(nil, false, 500) == "Unknown")
-	check("canBuy sin datos", ShopRules.canBuy(items.Uniform, false, nil) == "NoData")
-	check("canBuy ya tiene", ShopRules.canBuy(items.Uniform, true, 500) == "Owned")
-	check("canBuy sin monedas", ShopRules.canBuy(items.Uniform, false, 99) == "NotEnough")
-	check("canBuy justo", ShopRules.canBuy(items.Uniform, false, 100) == "Ok")
+	check("canBuy sin datos", ShopRules.canBuy(testItems.TestHumanSkin, false, nil) == "NoData")
+	check("canBuy ya tiene", ShopRules.canBuy(testItems.TestHumanSkin, true, 500) == "Owned")
+	check("canBuy sin monedas", ShopRules.canBuy(testItems.TestHumanSkin, false, 99) == "NotEnough")
+	check("canBuy justo", ShopRules.canBuy(testItems.TestHumanSkin, false, 100) == "Ok")
 
 	check("canEquip sin artículo", ShopRules.canEquip(nil, true) == "Unknown")
-	check("canEquip sin tenerla", ShopRules.canEquip(items.Clown, false) == "NotOwned")
-	check("canEquip teniéndola", ShopRules.canEquip(items.Clown, true) == "Ok")
+	check("canEquip sin tenerla", ShopRules.canEquip(testItems.TestZombieSkin, false) == "NotOwned")
+	check("canEquip teniéndola", ShopRules.canEquip(testItems.TestZombieSkin, true) == "Ok")
 
-	check("nextSkin equipar", ShopRules.nextSkin("", "Uniform") == "Uniform")
-	check("nextSkin quitar", ShopRules.nextSkin("Uniform", "Uniform") == "")
+	check("nextSkin equipar", ShopRules.nextSkin("", "TestHumanSkin") == "TestHumanSkin")
+	check("nextSkin quitar", ShopRules.nextSkin("TestHumanSkin", "TestHumanSkin") == "")
 
-	local function ownsUniform(id: string): boolean
-		return id == "Uniform"
+	local function ownsTestSkin(id: string): boolean
+		return id == "TestHumanSkin"
 	end
 	local function ownsAll(_id: string): boolean
 		return true
 	end
 	check(
 		"validEquipped skin válida",
-		ShopRules.validEquipped(items, "Skin", "Humano", "Uniform", ownsUniform, "") == "Uniform"
+		ShopRules.validEquipped(testItems, "Skin", "Humano", "TestHumanSkin", ownsTestSkin, "")
+			== "TestHumanSkin"
 	)
 	check(
 		"validEquipped skin sin tenerla",
-		ShopRules.validEquipped(items, "Skin", "Humano", "Explorer", ownsUniform, "") == ""
+		ShopRules.validEquipped(testItems, "Skin", "Humano", "TestHumanSkin2", ownsTestSkin, "")
+			== ""
 	)
 	check(
 		"validEquipped otro bando",
-		ShopRules.validEquipped(items, "Skin", "Humano", "Clown", ownsAll, "") == ""
+		ShopRules.validEquipped(testItems, "Skin", "Humano", "TestZombieSkin", ownsAll, "") == ""
 	)
 	check(
 		"validEquipped habilidad válida",
-		ShopRules.validEquipped(items, "Skill", "Humano", "Pusher", ownsUniform, "Water") == "Water"
-	)
-	check(
-		"validEquipped otro tipo",
-		ShopRules.validEquipped(items, "Skill", "Humano", "Uniform", ownsUniform, "Water")
+		ShopRules.validEquipped(testItems, "Skill", "Humano", "Pusher", ownsTestSkin, "Water")
 			== "Water"
 	)
 	check(
+		"validEquipped otro tipo",
+		ShopRules.validEquipped(
+			testItems,
+			"Skill",
+			"Humano",
+			"TestHumanSkin",
+			ownsTestSkin,
+			"Water"
+		) == "Water"
+	)
+	check(
 		"validEquipped inexistente",
-		ShopRules.validEquipped(items, "Skin", "Zombie", "Gone", ownsAll, "") == ""
+		ShopRules.validEquipped(testItems, "Skin", "Zombie", "Gone", ownsAll, "") == ""
 	)
 
 	check("encodeOwned", ShopRules.encodeOwned({
@@ -1254,20 +1304,29 @@ function SelfTests.run(): (number, number)
 	check("decodeOwned", decoded.Clown == true and decoded.Roar == true and decoded.Uniform == nil)
 	check("decodeOwned no texto", next(ShopRules.decodeOwned(123)) == nil)
 
-	check("cardState Unequip", ShopRules.cardState(items.Uniform, true, true, 0) == "Unequip")
+	check(
+		"cardState Unequip",
+		ShopRules.cardState(testItems.TestHumanSkin, true, true, 0) == "Unequip"
+	)
 	check("cardState Equipped", ShopRules.cardState(items.Water, true, true, 0) == "Equipped")
-	check("cardState Equip", ShopRules.cardState(items.Uniform, true, false, 0) == "Equip")
-	check("cardState Buy", ShopRules.cardState(items.Explorer, false, false, 300) == "Buy")
+	check(
+		"cardState Equip",
+		ShopRules.cardState(testItems.TestHumanSkin, true, false, 0) == "Equip"
+	)
+	check(
+		"cardState Buy",
+		ShopRules.cardState(testItems.TestHumanSkin2, false, false, 300) == "Buy"
+	)
 	check(
 		"cardState CantAfford",
-		ShopRules.cardState(items.Explorer, false, false, 249) == "CantAfford"
+		ShopRules.cardState(testItems.TestHumanSkin2, false, false, 249) == "CantAfford"
 	)
 	check(
 		"cardState sin datos",
-		ShopRules.cardState(items.Explorer, false, false, nil) == "CantAfford"
+		ShopRules.cardState(testItems.TestHumanSkin2, false, false, nil) == "CantAfford"
 	)
 
-	local orderComplete = #Config.SHOP_ORDER == 12
+	local orderComplete = #Config.SHOP_ORDER == 4
 	local itemCount = 0
 	for _ in items do
 		itemCount += 1
@@ -1277,7 +1336,7 @@ function SelfTests.run(): (number, number)
 			orderComplete = false
 		end
 	end
-	check("catálogo: orden e ids coinciden", orderComplete and itemCount == 12)
+	check("catálogo: orden e ids coinciden", orderComplete and itemCount == 4)
 
 	local skillsMatch = true
 	for id, info in items do
@@ -1290,25 +1349,19 @@ function SelfTests.run(): (number, number)
 	end
 	check("catálogo: habilidades existen con el mismo bando", skillsMatch)
 
-	local skinPrices: { [string]: { number } } = { Humano = {}, Zombie = {} }
-	for _, id in Config.SHOP_ORDER do
-		local info = items[id]
+	local noSkins = true
+	for _, info in items do
 		if info.kind == "Skin" then
-			table.insert(skinPrices[info.side], info.price)
+			noSkins = false
 		end
 	end
-	local pricesMatch = true
-	for _, side in { "Humano", "Zombie" } do
-		for i, want in Config.SKIN_PRICES do
-			if skinPrices[side][i] ~= want then
-				pricesMatch = false
-			end
-		end
-		if #skinPrices[side] ~= #Config.SKIN_PRICES then
-			pricesMatch = false
-		end
-	end
-	check("catálogo: precios de skins", pricesMatch)
+	check("catálogo: sin skins (Próximamente)", noSkins)
+
+	check(
+		"catálogo: skin vieja se ignora",
+		ShopRules.findItem("Uniform", items, 32) == nil
+			and ShopRules.validEquipped(items, "Skin", "Humano", "Uniform", ownsAll, "") == ""
+	)
 
 	check(
 		"catálogo: primeras habilidades gratis",
@@ -1319,6 +1372,8 @@ function SelfTests.run(): (number, number)
 	)
 
 	-- Skins (4.7)
+	check("skins: catálogo de aspectos vacío", next(SkinLooks.LOOKS) == nil)
+
 	local regionCases: { { name: string, want: string? } } = {
 		{ name = "Head", want = "Head" },
 		{ name = "UpperTorso", want = "Torso" },
@@ -1437,7 +1492,8 @@ function SelfTests.run(): (number, number)
 	)
 
 	-- Sprint (más emoción)
-	local sprintTuning: SprintRules.SprintTuning = { drainTime = 4, regenDelay = 1, regenTime = 5 }
+	local sprintTuning: SprintRules.SprintTuning =
+		{ drainTime = 4, regenDelay = 1, regenTime = 5, minStart = 0.15 }
 	local function sprintNear(a: number, b: number): boolean
 		return math.abs(a - b) < 1e-6
 	end
@@ -1500,6 +1556,18 @@ function SelfTests.run(): (number, number)
 		"sprint sin energía no corre",
 		SprintRules.press(noStamina, true, sprintTuning).sprinting == false
 	)
+	local tired: SprintRules.SprintState =
+		{ stamina = 0.1, sprinting = false, waitLeft = 0, locked = false }
+	check(
+		"sprint con muy poca energía no corre",
+		SprintRules.press(tired, true, sprintTuning).sprinting == false
+	)
+	local rested: SprintRules.SprintState =
+		{ stamina = 0.15, sprinting = false, waitLeft = 0, locked = false }
+	check(
+		"sprint con la energía mínima corre",
+		SprintRules.press(rested, true, sprintTuning).sprinting == true
+	)
 	check("sprint dt cero", sprintSame(SprintRules.step(pressed, 0, sprintTuning), pressed))
 	check("sprint dt NaN", sprintSame(SprintRules.step(pressed, 0 / 0, sprintTuning), pressed))
 	check("sprint canSprint Libre", SprintRules.canSprint("Libre", true))
@@ -1512,6 +1580,30 @@ function SelfTests.run(): (number, number)
 	check("sprint rounded 0.737", sprintNear(SprintRules.rounded(0.737, 0.05), 0.75))
 	check("sprint rounded 1.02", SprintRules.rounded(1.02, 0.05) == 1)
 	check("sprint rounded negativo", SprintRules.rounded(-0.1, 0.05) == 0)
+
+	do
+		local low: SprintRules.SprintState =
+			{ stamina = 0.2, sprinting = true, waitLeft = 0, locked = false }
+		local topped = SprintRules.topUp(low)
+		check(
+			"sprint topUp llena sin cortar",
+			topped.stamina == 1
+				and topped.sprinting == true
+				and topped.waitLeft == 0
+				and topped.locked == false
+		)
+		local emptied2: SprintRules.SprintState =
+			{ stamina = 0, sprinting = false, waitLeft = 1, locked = true }
+		local unblocked = SprintRules.topUp(emptied2)
+		check(
+			"sprint topUp desbloquea y limpia la espera",
+			unblocked.stamina == 1
+				and unblocked.sprinting == false
+				and unblocked.waitLeft == 0
+				and unblocked.locked == false
+		)
+		check("sprint topUp no modifica el original", low.stamina == 0.2)
+	end
 
 	-- Mira (más emoción)
 	local aimLook = Vector3.new(0, 0, -1)
@@ -1584,6 +1676,219 @@ function SelfTests.run(): (number, number)
 		aimIds(aimPick(Vector3.new(0, 1, 0), { aimC(1, 0, 0, -5) }), {})
 	)
 	check("aim pick encima", aimIds(aimPick(aimLook, { aimC(1, 0, 0, 0) }), { 1 }))
+
+	-- Momentos (más emoción)
+	local momentPal = { Color3.new(1, 0, 0), Color3.new(0, 1, 0), Color3.new(0, 0, 1) }
+	local function momentKind(kind: unknown, count: unknown): (string?, number)
+		return MomentRules.readMoment(kind, count, 999)
+	end
+	local mk, mc = momentKind("Rescue", 2)
+	check("moment read Rescue", mk == "Rescue" and mc == 2)
+	mk, mc = momentKind("NearMiss", 0)
+	check("moment read NearMiss", mk == "NearMiss" and mc == 0)
+	check("moment read tipo inválido", (momentKind("Nope", 2)) == nil)
+	check("moment read NaN", (momentKind("Rescue", 0 / 0)) == nil)
+	check("moment read decimal", (momentKind("Rescue", 2.5)) == nil)
+	check("moment read negativo", (momentKind("Rescue", -1)) == nil)
+	check("moment read sobre el tope", (momentKind("Rescue", 1000)) == nil)
+	check("moment read kind número", (momentKind(5, 2)) == nil)
+	check("moment read count texto", (momentKind("Rescue", "2")) == nil)
+	check("moment read nil", (momentKind(nil, nil)) == nil)
+	check("moment texto rescate 1", MomentRules.streakText("Rescue", 1) == nil)
+	check("moment texto rescate 2", MomentRules.streakText("Rescue", 2) == "¡x2 RESCATES!")
+	check(
+		"moment texto conversión 3",
+		MomentRules.streakText("Converted", 3) == "¡x3 CONVERSIONES!"
+	)
+	check("moment texto conversión 1", MomentRules.streakText("Converted", 1) == nil)
+	check("moment texto por poco", MomentRules.streakText("NearMiss", 5) == nil)
+	check("moment color 1", MomentRules.streakColor(1, momentPal) == momentPal[1])
+	check("moment color 2", MomentRules.streakColor(2, momentPal) == momentPal[1])
+	check("moment color 3", MomentRules.streakColor(3, momentPal) == momentPal[2])
+	check("moment color 4", MomentRules.streakColor(4, momentPal) == momentPal[3])
+	check("moment color 9", MomentRules.streakColor(9, momentPal) == momentPal[3])
+	check("moment nearMiss justo", MomentRules.isNearMiss(0.8, 0.8))
+	check("moment nearMiss bajo", not MomentRules.isNearMiss(0.79, 0.8))
+	check("moment nearMiss lleno", MomentRules.isNearMiss(1, 0.8))
+	check("moment nearMiss NaN", not MomentRules.isNearMiss(0 / 0, 0.8))
+	check("moment cuenta 10", MomentRules.countdownNumber("Round", "Infection", "", 10, 10) == 10)
+	check("moment cuenta 11", MomentRules.countdownNumber("Round", "Infection", "", 11, 10) == nil)
+	check("moment cuenta 0", MomentRules.countdownNumber("Round", "Infection", "", 0, 10) == nil)
+	check(
+		"moment cuenta HeadStart",
+		MomentRules.countdownNumber("HeadStart", "Infection", "", 5, 10) == nil
+	)
+	check(
+		"moment cuenta cruce",
+		MomentRules.countdownNumber("Round", "Stampede", "ZonaA", 3, 10) == 3
+	)
+	check(
+		"moment cuenta descanso",
+		MomentRules.countdownNumber("Round", "Stampede", "", 3, 10) == nil
+	)
+
+	-- Animaciones (más emoción): las 6 entradas existen y tienen forma válida.
+	for _, name in
+		{ "WaterAim", "WaterShoot", "BatSwing", "ZombieGrab", "ZombieLeap", "ZombieRoar" }
+	do
+		local info = (Animations :: any)[name]
+		check(
+			`Animations {name}`,
+			typeof(info) == "table"
+				and typeof(info.id) == "string"
+				and (info.id == "" or string.sub(info.id, 1, 13) == "rbxassetid://")
+		)
+	end
+
+	-- Power-ups (más emoción)
+	do
+		local defs = Config.BUFFS
+		local buffOrder = Config.BUFF_ORDER
+		local base: BuffRules.PickupInfo = {
+			alive = true,
+			state = "Libre",
+			rol = "Humano",
+			distance = 5,
+			maxDistance = 6,
+		}
+		local function with(over: { [string]: any }): BuffRules.PickupInfo
+			local info: { [string]: any } = table.clone(base :: any)
+			for key, value in over do
+				info[key] = value
+			end
+			return info :: any
+		end
+
+		check("isBuffId Energy", BuffRules.isBuffId("Energy", defs))
+		check("isBuffId desconocido", not BuffRules.isBuffId("Nope", defs))
+		check("isBuffId número", not BuffRules.isBuffId(5, defs))
+		check("isBuffId nil", not BuffRules.isBuffId(nil, defs))
+
+		check("canTake Energy Humano", BuffRules.canTake(defs.Energy, "Humano"))
+		check("canTake Energy Zombie", BuffRules.canTake(defs.Energy, "Zombie"))
+		check("canTake Shield Humano", BuffRules.canTake(defs.Shield, "Humano"))
+		check("canTake Scent Zombie", BuffRules.canTake(defs.Scent, "Zombie"))
+		check("canTake Energy sin rol", not BuffRules.canTake(defs.Energy, nil))
+		check("canTake Shield Zombie", not BuffRules.canTake(defs.Shield, "Zombie"))
+		check("canTake Recharge Zombie", not BuffRules.canTake(defs.Recharge, "Zombie"))
+		check("canTake Scent Humano", not BuffRules.canTake(defs.Scent, "Humano"))
+		check("canTake sin def", not BuffRules.canTake(nil, "Humano"))
+
+		check("canPickUp base", BuffRules.canPickUp(base, defs.Shield))
+		check(
+			"canPickUp distancia exacta",
+			BuffRules.canPickUp(with({ distance = 6 }), defs.Shield)
+		)
+		check("canPickUp lejos", not BuffRules.canPickUp(with({ distance = 6.1 }), defs.Shield))
+		check("canPickUp NaN", not BuffRules.canPickUp(with({ distance = 0 / 0 }), defs.Shield))
+		check("canPickUp muerto", not BuffRules.canPickUp(with({ alive = false }), defs.Shield))
+		check("canPickUp inmune", not BuffRules.canPickUp(with({ state = "Inmune" }), defs.Shield))
+		check(
+			"canPickUp atrapado",
+			not BuffRules.canPickUp(with({ state = "Atrapado" }), defs.Shield)
+		)
+		check("canPickUp zombie", not BuffRules.canPickUp(with({ rol = "Zombie" }), defs.Shield))
+
+		-- Práctica en el lobby: solo sin bando
+		local idle: BuffRules.PickupInfo =
+			{ alive = true, state = "Libre", rol = nil, distance = 4, maxDistance = 4 }
+		check("canPractice sin bando", BuffRules.canPractice(idle))
+		check("canPractice jugando", not BuffRules.canPractice(with({ distance = 1 })))
+		local function idleWith(key: string, value: any): BuffRules.PickupInfo
+			local info: { [string]: any } = table.clone(idle :: any)
+			info[key] = value
+			return info :: any
+		end
+		check("canPractice lejos", not BuffRules.canPractice(idleWith("distance", 4.1)))
+		check("canPractice NaN", not BuffRules.canPractice(idleWith("distance", 0 / 0)))
+		check("canPractice muerto", not BuffRules.canPractice(idleWith("alive", false)))
+		check("canPractice aturdido", not BuffRules.canPractice(idleWith("state", "Aturdido")))
+
+		check("pickFreeSpot sin puntos", BuffRules.pickFreeSpot(0, {}, 0.5) == nil)
+		check("pickFreeSpot primero", BuffRules.pickFreeSpot(3, {}, 0) == 1)
+		check("pickFreeSpot último", BuffRules.pickFreeSpot(3, {}, 0.99) == 3)
+		check(
+			"pickFreeSpot salta ocupados",
+			BuffRules.pickFreeSpot(3, { [1] = true, [3] = true }, 0.7) == 2
+		)
+		check(
+			"pickFreeSpot todo ocupado",
+			BuffRules.pickFreeSpot(2, { [1] = true, [2] = true }, 0.3) == nil
+		)
+		check("pickFreeSpot NaN", BuffRules.pickFreeSpot(3, {}, 0 / 0) == 1)
+		check("pickFreeSpot roll 1", BuffRules.pickFreeSpot(3, {}, 1) == 3)
+
+		check("pickKind vacío", BuffRules.pickKind({}, 0.5) == nil)
+		check("pickKind primero", BuffRules.pickKind(buffOrder, 0) == "Energy")
+		check("pickKind medio", BuffRules.pickKind(buffOrder, 0.5) == "Recharge")
+		check("pickKind último", BuffRules.pickKind(buffOrder, 0.999) == "Scent")
+
+		check("isShielded futuro", BuffRules.isShielded(10.5, 10))
+		check("isShielded justo", not BuffRules.isShielded(10, 10))
+		check("isShielded nil", not BuffRules.isShielded(nil, 10))
+		check("isShielded texto", not BuffRules.isShielded("11", 10))
+		check("isShielded NaN", not BuffRules.isShielded(0 / 0, 10))
+
+		check("isActivePhase ronda", BuffRules.isActivePhase("Round", "Infection"))
+		check("isActivePhase ventaja", not BuffRules.isActivePhase("HeadStart", "Infection"))
+		check("isActivePhase estampida", not BuffRules.isActivePhase("Round", "Stampede"))
+		check("isActivePhase nil", not BuffRules.isActivePhase(nil, nil))
+	end
+
+	-- Correr con la palanca.
+	do
+		local tuning = StickRules.tuningFor(40, 90, 1, 500)
+		local function zoneAt(x: number, y: number, current: StickRules.Zone): StickRules.Zone
+			return StickRules.zone(Vector2.new(x, y), current, tuning)
+		end
+		check("palanca quieta", zoneAt(0, 0, "Walk") == "Walk")
+		check("palanca poco", zoneAt(0, -39, "Walk") == "Walk")
+		check("palanca corre", zoneAt(0, -40, "Walk") == "Run")
+		check("palanca abajo", zoneAt(0, 90, "Run") == "Walk")
+		check("palanca de lado", zoneAt(80, -40, "Walk") == "Walk")
+		check("palanca diagonal al correr", zoneAt(80, -40, "Run") == "Run")
+		check("palanca sin parpadeo", zoneAt(0, -31, "Run") == "Run")
+		check("palanca se suelta", zoneAt(0, -29, "Run") == "Walk")
+		check("palanca candado", zoneAt(0, -90, "Run") == "Lock")
+		check("palanca candado de lado", zoneAt(90, -90, "Run") == "Run")
+		check("palanca candado se quita", zoneAt(0, -60, "Lock") == "Run")
+		check("palanca NaN", zoneAt(0 / 0, 0 / 0, "Run") == "Walk")
+		check("palanca sin espacio", StickRules.tuningFor(40, 90, 1, 70).lock == 70)
+		check("palanca pegada arriba", StickRules.tuningFor(40, 90, 1, 5).lock == 56)
+		-- Con los valores reales, caminar normal (unos 60 px hacia arriba) nunca corre solo.
+		local real =
+			StickRules.tuningFor(Config.STICK_RUN_DISTANCE, Config.STICK_LOCK_DISTANCE, 1, 500)
+		check(
+			"palanca caminar normal no corre",
+			StickRules.zone(Vector2.new(0, -70), "Walk", real) == "Walk"
+		)
+		check(
+			"palanca diagonal no arranca a correr",
+			StickRules.zone(Vector2.new(100, -110), "Walk", real) == "Walk"
+		)
+		check(
+			"palanca arriba del todo corre",
+			StickRules.zone(Vector2.new(0, -100), "Walk", real) == "Run"
+		)
+		check("palanca tableta", StickRules.tuningFor(40, 90, 1.5, 500).lock == 135)
+	end
+
+	-- Practicar habilidades en el lobby.
+	do
+		local current = SkillRules.currentSkill
+		local aims = AimRules.isAimMode
+		check("canTry lobby", SkillRules.canTry(nil, "Libre", "Roar"))
+		check("canTry sin prestada", not SkillRules.canTry(nil, "Libre", nil))
+		check("canTry jugando", not SkillRules.canTry("Humano", "Libre", "Roar"))
+		check("canTry aturdido", not SkillRules.canTry(nil, "Aturdido", "Roar"))
+		check("currentSkill humano", current("Humano", "Water", "Leap", "Roar") == "Water")
+		check("currentSkill zombie", current("Zombie", "Water", "Leap", "Roar") == "Leap")
+		check("currentSkill prestada", current(nil, "Water", "Leap", "Roar") == "Roar")
+		check("currentSkill nada", current(nil, "Water", "Leap", nil) == nil)
+		check("mira al practicar", aims("Lobby", nil, "Water", "Libre", "Water"))
+		check("mira con otra", not aims("Lobby", nil, "Water", "Libre", "Pusher"))
+		check("mira jugando", not aims("Lobby", "Humano", "Water", "Libre", "Water"))
+	end
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)

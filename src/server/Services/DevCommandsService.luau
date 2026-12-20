@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
+local BuffService = require(script.Parent.BuffService)
 local DataService = require(script.Parent.DataService)
 local GrabService = require(script.Parent.GrabService)
 local MovementService = require(script.Parent.MovementService)
@@ -52,6 +53,8 @@ local HELP = table.concat({
 	"data <jugador>  (monedas, estadísticas y almacén)",
 	"datareload <jugador>  (cierra y vuelve a abrir sus datos: como salir y volver)",
 	"group <jugador> on|off|auto  (fuerza el bono de grupo para probar)",
+	"buffnow [tipo]  (crea ya un power-up en la ronda: Energy, Shield, Recharge o Scent)",
+	"buff <tipo> <jugador>  (aplica el efecto; debe ser de su bando)",
 	`El id "{RESERVED_ID}" es de PlayerStateService: no se puede usar en mod, freeze ni unmod.`,
 }, "\n")
 
@@ -146,6 +149,18 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 		end
 		RoundService.setForcedMode(if a == "stampede" then "Stampede" else "Infection")
 		return `modo fijo: {a} desde la próxima ronda (Estampida necesita 3 jugadores y zonas)`
+	end
+
+	if command == "buffnow" then
+		return BuffService.forceSpawn(a) or "sin ronda o sin punto libre"
+	end
+
+	if command == "buff" then
+		local taker = findPlayer(b)
+		if not taker then
+			return HELP
+		end
+		return if BuffService.give(taker, a) then "ok" else "no puede"
 	end
 
 	local player = findPlayer(a)

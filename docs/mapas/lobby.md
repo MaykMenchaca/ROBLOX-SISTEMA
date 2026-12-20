@@ -1,23 +1,40 @@
-# Lobby "Plaza de bienvenida" (`lobby-1`)
+# Lobby "Isla flotante" (`lobby-5`)
 
-Plaza donde esperan los jugadores. Lo construye `scripts/map/construir-lobby.luau` (unas 830 piezas, máximo 1200), en `Workspace.Lobby`, separada del patio.
+Isla en el cielo donde esperan los jugadores, con estilo de plaza urbana de noche: materiales oscuros y luces de neón verde y morado. La construye `scripts/map/construir-lobby.luau` (980 piezas, máximo 1200) en `Workspace.Lobby`.
 
 ## Cómo construirlo
 1. En Studio (modo edición), guarda una versión del lugar.
 2. Ejecuta el script una vez. Repetirlo rehace el lobby sin duplicar.
-3. Se respeta el `SpawnLocation` que ya exista fuera de `Mapa` (solo se mueve al centro); si no hay, crea `LobbySpawn` (Neutral, sin escudo ni daño).
+3. Se respeta el `SpawnLocation` que ya exista fuera de `Mapa` (solo se mueve al centro); si no hay, crea `LobbySpawn`.
+
+La luz de noche la pone `scripts/map/construir-patio.luau`, porque es la misma para todo el juego.
 
 ## Dónde está
-Centro en (300, 0, 260), interior de 120 × 90 (el patio queda al norte, a unos 100 studs). `MapService.sendToLobby` no cambia: reaparecer con `LoadCharacter` coloca al jugador en el SpawnLocation.
+Centro en (300, ·, 260), con el pasto en Y = 60. Mide 160 de diámetro y queda a más de 60 studs del patio.
 
 ## Qué hay
+El jugador aparece en el centro mirando al sur (su izquierda es el este).
+
 | Zona | Qué hay |
 |---|---|
-| Centro | punto de aparición sobre un blanco de colores; los jugadores miran al sur |
-| Sur | letrero gigante "EL ZOMBIE" de cubos de colores sobre la barda, y el arco de arcoíris con globos |
-| Oeste | tablero grande "Siguiente ronda" (texto fijo por ahora) con bancas |
-| Este | puesto de "TIENDA" decorativo con toldo, mostrador, estantes y moneda |
-| Norte | mirador con escalera y telescopio mirando al patio, tras una valla de barrotes |
-| Esquinas | trampolines (etiqueta `Trampoline`), mini obby de 5 saltos, pelotas grandes de adorno, árboles, bancas, faroles y guirnaldas |
+| Centro | punto de aparición en una plaza con aros de luz y caminos a la tienda, el tablero y el letrero |
+| Sur | portal de luz y letrero gigante "EL ZOMBIE" |
+| Suroeste | "PRUEBA LOS PODERES" (4 pedestales) y parkour de 5 saltos |
+| Oeste | tablero "Siguiente ronda" (texto fijo por ahora) con bancas |
+| Noroeste | "PRUEBA LAS HABILIDADES": 4 pedestales y 3 muñecos |
+| Este | kiosco "TIENDA" decorativo |
+| Sureste | 2 trampolines |
+| Norte | sillones, guirnaldas de focos y 3 cascadas |
+| Debajo | rocas, cristales, nubes e islotes de adorno |
 
-Bardas de 14 con barrera invisible arriba: nadie sale. Todo el adorno es plano o sin colisión; el centro y los caminos quedan libres.
+## Si te caes
+Una losa invisible (Y 14 a 22) te regresa al punto de aparición. Lo hace `LobbyReturnController`.
+
+## Etiquetas que espera el código
+| Etiqueta | Atributo | Quién la usa |
+|---|---|---|
+| `Trampoline` | `BouncePower` | `TrampolineController` |
+| `LobbyReturn` | `ReturnCFrame` | `LobbyReturnController` |
+| `BuffPractice` | `BuffId` | `BuffService` pone ahí un power-up de práctica |
+| `TrainingPad` | `SkillId` | `TrainingService` presta esa habilidad a quien lo pisa |
+| `TrainingDummy` | — | `TrainingDummies` arma ahí un muñeco |
