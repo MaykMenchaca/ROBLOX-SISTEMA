@@ -26,4 +26,8 @@ return table.freeze({
 	OWNED = "Owned",
 	HUMAN_SKIN = "HumanSkin",
 	ZOMBIE_SKIN = "ZombieSkin",
+	-- Correr: energía (0 a 1, en pasos de 0.05) y si está corriendo.
+	-- Solo los escribe SprintService.
+	STAMINA = "Stamina",
+	SPRINTING = "Sprinting",
 })

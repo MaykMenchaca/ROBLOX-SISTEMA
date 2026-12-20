@@ -12,6 +12,7 @@ local ROUND_AWARDS = "RoundAwards" -- servidor -> cliente
 local REQUEST_SKILL = "RequestSkill"
 local REQUEST_BUY_ITEM = "RequestBuyItem"
 local REQUEST_EQUIP_ITEM = "RequestEquipItem"
+local REQUEST_SPRINT = "RequestSprint"
 
 return table.freeze({
 	FOLDER = "Remotes",
@@ -22,6 +23,7 @@ return table.freeze({
 	REQUEST_SKILL = REQUEST_SKILL,
 	REQUEST_BUY_ITEM = REQUEST_BUY_ITEM,
 	REQUEST_EQUIP_ITEM = REQUEST_EQUIP_ITEM,
+	REQUEST_SPRINT = REQUEST_SPRINT,
 	ALL = table.freeze({
 		REQUEST_STRUGGLE,
 		REQUEST_RESCUE,
@@ -30,5 +32,6 @@ return table.freeze({
 		REQUEST_SKILL,
 		REQUEST_BUY_ITEM,
 		REQUEST_EQUIP_ITEM,
+		REQUEST_SPRINT,
 	}),
 })
