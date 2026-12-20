@@ -2096,13 +2096,14 @@ if not hasLobbySpawn then
 	lobby.Parent = Workspace
 end
 
--- 6) Luz de día alegre. Se reutilizan los efectos si ya existen (no se duplican).
-Lighting.ClockTime = 14.5
+-- 6) Luz de noche morada, con claridad suficiente para jugar en celular. Vale para todo el
+-- juego (patio y lobby). Se reutilizan los efectos si ya existen (no se duplican).
+Lighting.ClockTime = 20.5
 Lighting.GeographicLatitude = 25
 Lighting.Brightness = 1.6
-Lighting.ExposureCompensation = -0.2
-Lighting.Ambient = Color3.fromRGB(104, 102, 110)
-Lighting.OutdoorAmbient = Color3.fromRGB(126, 126, 136)
+Lighting.ExposureCompensation = 0.1
+Lighting.Ambient = Color3.fromRGB(122, 114, 164)
+Lighting.OutdoorAmbient = Color3.fromRGB(142, 132, 190)
 Lighting.GlobalShadows = true
 Lighting.ShadowSoftness = 0.4
 
@@ -2114,8 +2115,8 @@ end
 local air = atmosphere :: Atmosphere
 air.Density = 0.22
 air.Offset = 0.1
-air.Color = Color3.fromRGB(196, 210, 228)
-air.Decay = Color3.fromRGB(140, 165, 200)
+air.Color = Color3.fromRGB(70, 64, 110)
+air.Decay = Color3.fromRGB(40, 34, 70)
 air.Glare = 0
 air.Haze = 0.4
 

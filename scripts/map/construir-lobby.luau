@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Construye el lobby "Plaza urbana nocturna" (lobby-3): la isla donde esperan los jugadores,
+	Construye el lobby "Plaza urbana nocturna" (lobby-4): la isla donde esperan los jugadores,
 	con estilo urbano de neón (materiales oscuros y acentos que brillan).
 	Descripción y medidas: docs/mapas/lobby.md.
 
@@ -29,7 +29,7 @@ local Workspace = game:GetService("Workspace")
 
 assert(not RunService:IsRunning(), "Ejecuta este script en modo edición, no durante una prueba.")
 
-local VERSION = "lobby-3"
+local VERSION = "lobby-4"
 local CENTER_X = 300
 local CENTER_Z = 260
 local BASE_Y = 59 -- la cara de arriba del pasto queda en Y mundial 60
@@ -38,6 +38,7 @@ local ISLAND_RADIUS = ISLAND_DIAMETER / 2
 local MAX_PIECES = 1200
 local TRAMPOLINE_TAG = "Trampoline"
 local RETURN_TAG = "LobbyReturn"
+local PRACTICE_TAG = "BuffPractice" -- Config.BUFF_PRACTICE_TAG
 local RETURN_ATTRIBUTE = "ReturnCFrame"
 local RETURN_LIFT = 3
 -- Copiados de otros lugares para las revisiones de la sección 4.
@@ -118,6 +119,7 @@ local function add(name: string, size: Vector3, position: Vector3, appearance, k
 		ink = nil, -- color de las letras
 		power = nil, -- fuerza del trampolín
 		light = nil, -- alcance de la luz
+		buffId = nil, -- power-up de práctica (BuffService pone la esfera aquí)
 	}
 	table.insert(pieces, piece)
 	return piece
@@ -753,6 +755,31 @@ deco("ObbyLetreroMarco", -58.2, -49.8, 3.8, 7.2, 9.9, 10.3, NEON_MORADO)
 pole("ObbyLetreroPoste", 0.5, -56, 1, 4, 10, CARBON, "Deco")
 pole("ObbyLetreroPoste", 0.5, -52, 1, 4, 10, CARBON, "Deco")
 
+-- 3.8b Prueba los poderes: 4 pedestales. La esfera la pone BuffService en la marca invisible.
+
+deco("PracticaPiso", -46, -19.5, 1, 1.07, 11, 18.6, CONCRETO_OSCURO)
+for i, p in ipairs({
+	{ "Energy", "Llena tu energía" },
+	{ "Shield", "No te agarran 3 s" },
+	{ "Recharge", "Habilidad lista" },
+	{ "Scent", "Marca al más cercano" },
+}) do
+	local x = -16.2 - i * 6.6
+	disc("PracticaAro", 4.5, x, 1, 1.5, 14, if i % 2 == 0 then NEON_MORADO else NEON_VERDE)
+	pole("PracticaPedestal", 4, x, 1, 1.8, 14, CARBON)
+	local marca = box("PracticaMarca", x - 0.5, x + 0.5, 4, 5, 13.5, 14.5, INVISIBLE, "Deco")
+	marca.buffId = p[1]
+	local cartel = deco("PracticaCartel", x - 3.1, x + 3.1, 9.3, 12.3, 18, 18.3, FONDO)
+	cartel.text, cartel.face, cartel.ink = p[2], "Front", TINTA_BLANCA
+end
+local titulo = deco("PracticaTitulo", -45.7, -19.7, 12.6, 15.3, 18, 18.3, FONDO)
+titulo.text, titulo.face, titulo.ink = "PRUEBA LOS PODERES", "Front", TINTA_VERDE
+deco("PracticaLuz", -45.7, -19.7, 15.3, 15.55, 17.9, 18.3, NEON_VERDE)
+deco("PracticaLuz", -45.7, -19.7, 9, 9.25, 17.9, 18.3, NEON_MORADO)
+for _, x in ipairs({ -45.9, -19.5 }) do
+	pole("PracticaPoste", 0.5, x, 1, 15.7, 18.2, CARBON)
+end
+
 -- 3.9 Árboles y faroles cerca del borde ----------------------------------------------------
 
 roundTree(-54, -37, 9, HOJA)
@@ -1027,6 +1054,10 @@ local function build(piece): BasePart
 	if piece.power then
 		part:SetAttribute("BouncePower", piece.power)
 		CollectionService:AddTag(part, TRAMPOLINE_TAG)
+	end
+	if piece.buffId then
+		part:SetAttribute("BuffId", piece.buffId)
+		CollectionService:AddTag(part, PRACTICE_TAG)
 	end
 	if piece.light then
 		local light = Instance.new("PointLight")
