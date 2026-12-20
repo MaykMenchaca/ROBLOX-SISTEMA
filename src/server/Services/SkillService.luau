@@ -20,6 +20,7 @@ local CharacterQuery = require(script.Parent.Parent.CharacterQuery)
 local Net = require(script.Parent.Parent.Net)
 local SkillPhysics = require(script.Parent.Parent.SkillPhysics)
 local GrabService = require(script.Parent.GrabService)
+local HeldItemService = require(script.Parent.HeldItemService)
 local InfectionService = require(script.Parent.InfectionService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
@@ -240,6 +241,7 @@ local function usePusher(player: Player, parts: CharacterQuery.AliveParts)
 	local origin = parts.root.Position
 	local look = parts.root.CFrame.LookVector
 
+	HeldItemService.swing(player)
 	for _, target in findPushTargets(player, parts, Config.PUSHER_RANGE, Config.PUSHER_CONE) do
 		local targetParts = CharacterQuery.getAlive(target)
 		if targetParts then
