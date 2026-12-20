@@ -25,7 +25,7 @@ local SKILLS: { [string]: SkillRules.SkillInfo } = {
 }
 table.freeze(SKILLS)
 
--- Precios de las skins, de la más barata a la más cara (monedas).
+-- escalera de precios de skins (monedas); sin uso hasta las skins de Blender (GDD 10)
 local SKIN_PRICES = table.freeze({ 100, 250, 500, 800 })
 local PRICE_PUSHER = 300
 local PRICE_ROAR = 300
@@ -66,62 +66,6 @@ local SHOP_ITEMS: { [string]: ShopRules.ItemInfo } = {
 		price = PRICE_ROAR,
 		label = "Rugido",
 		color = ZOMBIE_SKILL_COLOR,
-	}),
-	Uniform = item({
-		kind = "Skin",
-		side = "Humano",
-		price = SKIN_PRICES[1],
-		label = "Uniforme",
-		color = Color3.fromRGB(60, 120, 220),
-	}),
-	Explorer = item({
-		kind = "Skin",
-		side = "Humano",
-		price = SKIN_PRICES[2],
-		label = "Explorador",
-		color = Color3.fromRGB(150, 110, 60),
-	}),
-	Astronaut = item({
-		kind = "Skin",
-		side = "Humano",
-		price = SKIN_PRICES[3],
-		label = "Astronauta",
-		color = Color3.fromRGB(235, 235, 240),
-	}),
-	Superhero = item({
-		kind = "Skin",
-		side = "Humano",
-		price = SKIN_PRICES[4],
-		label = "Superhéroe",
-		color = Color3.fromRGB(220, 40, 50),
-	}),
-	Skull = item({
-		kind = "Skin",
-		side = "Zombie",
-		price = SKIN_PRICES[1],
-		label = "Calaverita",
-		color = Color3.fromRGB(230, 225, 205),
-	}),
-	Clown = item({
-		kind = "Skin",
-		side = "Zombie",
-		price = SKIN_PRICES[2],
-		label = "Payaso",
-		color = Color3.fromRGB(240, 120, 40),
-	}),
-	Wrestler = item({
-		kind = "Skin",
-		side = "Zombie",
-		price = SKIN_PRICES[3],
-		label = "Luchador",
-		color = Color3.fromRGB(160, 40, 160),
-	}),
-	Robot = item({
-		kind = "Skin",
-		side = "Zombie",
-		price = SKIN_PRICES[4],
-		label = "Robot",
-		color = Color3.fromRGB(140, 150, 160),
 	}),
 }
 table.freeze(SHOP_ITEMS)
@@ -272,7 +216,7 @@ return table.freeze({
 	REWARD_SAMPLE_INTERVAL = 1, -- cada cuánto se mira cuánto se movió cada quien (segundos, propuesta)
 
 	-- Tienda (4.6; GDD 10, propuesta hasta el playtest 4.9)
-	SKIN_PRICES = SKIN_PRICES, -- precios de las 4 skins de cada bando (monedas)
+	SKIN_PRICES = SKIN_PRICES, -- escalera de precios de skins (monedas); sin uso hasta las skins de Blender (GDD 10)
 	PRICE_PUSHER = PRICE_PUSHER, -- precio del empujador inflable (monedas)
 	PRICE_ROAR = PRICE_ROAR, -- precio del rugido (monedas)
 	SHOP_ID_MAX_LENGTH = 32, -- largo máximo del nombre de artículo que manda el cliente (caracteres)
@@ -283,15 +227,7 @@ return table.freeze({
 	SHOP_ORDER = table.freeze({
 		"Water",
 		"Pusher",
-		"Uniform",
-		"Explorer",
-		"Astronaut",
-		"Superhero",
 		"Leap",
 		"Roar",
-		"Skull",
-		"Clown",
-		"Wrestler",
-		"Robot",
 	}),
 })

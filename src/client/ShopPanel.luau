@@ -39,6 +39,7 @@ export type Refs = {
 	close: TextButton,
 	tabs: { [Tab]: UiTheme.Button },
 	scroll: ScrollingFrame,
+	comingSoon: Frame,
 	cards: { [string]: Card },
 	blocker: TextButton,
 	confirm: Frame,
@@ -489,6 +490,35 @@ local function createConfirm(
 	return root, scale, slot, text, priceText, buy.root, cancel.root
 end
 
+-- Letrero "Próximamente" que tapa la cuadrícula cuando una pestaña no tiene tarjetas.
+local function createComingSoon(face: Frame, scroll: ScrollingFrame): Frame
+	local comingSoon = Instance.new("Frame")
+	comingSoon.Name = "ComingSoon"
+	comingSoon.Position = scroll.Position
+	comingSoon.Size = scroll.Size
+	comingSoon.BackgroundTransparency = 1
+	comingSoon.ZIndex = 2
+	comingSoon.Visible = false
+	comingSoon.Parent = face
+
+	-- Título en la mitad de arriba y texto debajo.
+	local title = UiTheme.label("Title", "PRÓXIMAMENTE", Colors.Yellow, 48)
+	title.AnchorPoint = Vector2.new(0.5, 0.5)
+	title.Position = UDim2.fromScale(0.5, 0.4)
+	title.Size = UDim2.fromScale(0.9, 0.3)
+	UiTheme.textOutline(title, Colors.Outline, 3)
+	title.Parent = comingSoon
+
+	local text =
+		UiTheme.label("Text", "Skins nuevas en camino", Colors.White, 28, UiTheme.Fonts.Body)
+	text.AnchorPoint = Vector2.new(0.5, 0.5)
+	text.Position = UDim2.fromScale(0.5, 0.72)
+	text.Size = UDim2.fromScale(0.9, 0.2)
+	text.Parent = comingSoon
+
+	return comingSoon
+end
+
 function ShopPanel.create(
 	parent: Instance,
 	order: { string },
@@ -558,6 +588,8 @@ function ShopPanel.create(
 		end
 	end
 
+	local comingSoon = createComingSoon(face, scroll)
+
 	local status = UiTheme.label("Status", "", Colors.White, 26, UiTheme.Fonts.Heavy)
 	status.Position = UDim2.fromScale(0.03, 0.91)
 	status.Size = UDim2.fromScale(0.94, 0.075)
@@ -595,6 +627,7 @@ function ShopPanel.create(
 		close = close,
 		tabs = tabs,
 		scroll = scroll,
+		comingSoon = comingSoon,
 		cards = cards,
 		blocker = blocker,
 		confirm = confirm,
@@ -616,9 +649,14 @@ function ShopPanel.setTab(refs: Refs, tab: Tab)
 			UiTheme.setButtonColor(button, Colors.PanelLight, Colors.White)
 		end
 	end
+	local visibles = 0
 	for _, card in refs.cards do
 		card.root.Visible = card.kind == tab
+		if card.kind == tab then
+			visibles += 1
+		end
 	end
+	refs.comingSoon.Visible = visibles == 0
 	refs.scroll.CanvasPosition = Vector2.zero
 end
 
