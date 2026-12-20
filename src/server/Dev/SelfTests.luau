@@ -34,6 +34,8 @@ local ShopRules = require(ReplicatedStorage.Shared.ShopRules)
 
 local Config = require(ReplicatedStorage.Shared.Config)
 
+local SprintRules = require(ReplicatedStorage.Shared.SprintRules)
+
 local SkinLooks = require(script.Parent.Parent.SkinLooks)
 
 local SelfTests = {}
@@ -1431,6 +1433,83 @@ function SelfTests.run(): (number, number)
 		"checkGrabRequest el orden manda",
 		GrabRules.checkGrabRequest(grabWith({ active = false, rol = "Humano" })) == "NotActive"
 	)
+
+	-- Sprint (más emoción)
+	local sprintTuning: SprintRules.SprintTuning = { drainTime = 4, regenDelay = 1, regenTime = 5 }
+	local function sprintNear(a: number, b: number): boolean
+		return math.abs(a - b) < 1e-6
+	end
+	local function sprintSame(a: SprintRules.SprintState, b: SprintRules.SprintState): boolean
+		return a.stamina == b.stamina
+			and a.sprinting == b.sprinting
+			and a.waitLeft == b.waitLeft
+			and a.locked == b.locked
+	end
+	local fullState = SprintRules.full()
+	check(
+		"sprint full",
+		fullState.stamina == 1
+			and fullState.sprinting == false
+			and fullState.waitLeft == 0
+			and fullState.locked == false
+	)
+	local pressed = SprintRules.press(fullState, true, sprintTuning)
+	check("sprint press empieza a correr", pressed.sprinting == true)
+	check("sprint press no modifica el original", fullState.sprinting == false)
+	check(
+		"sprint step 1 s gasta un cuarto",
+		sprintNear(SprintRules.step(pressed, 1, sprintTuning).stamina, 0.75)
+	)
+	local emptied = SprintRules.step(pressed, 4, sprintTuning)
+	check("sprint vacío stamina 0", emptied.stamina == 0)
+	check("sprint vacío deja de correr", emptied.sprinting == false)
+	check("sprint vacío bloquea", emptied.locked == true)
+	check("sprint vacío espera", sprintNear(emptied.waitLeft, 1))
+	check(
+		"sprint vacío no vuelve a correr",
+		SprintRules.press(emptied, true, sprintTuning).sprinting == false
+	)
+	local released = SprintRules.press(emptied, false, sprintTuning)
+	check("sprint soltar desbloquea", released.locked == false)
+	check("sprint soltar conserva la espera", sprintNear(released.waitLeft, 1))
+	local half = SprintRules.step(pressed, 2, sprintTuning)
+	local halfOff = SprintRules.press(half, false, sprintTuning)
+	check("sprint soltar a medias", halfOff.sprinting == false and sprintNear(halfOff.waitLeft, 1))
+	local wait1 = SprintRules.step(halfOff, 0.5, sprintTuning)
+	check(
+		"sprint espera antes de recargar",
+		sprintNear(wait1.stamina, 0.5) and sprintNear(wait1.waitLeft, 0.5)
+	)
+	local wait2 = SprintRules.step(wait1, 0.5, sprintTuning)
+	check(
+		"sprint fin de la espera",
+		sprintNear(wait2.waitLeft, 0) and sprintNear(wait2.stamina, 0.5)
+	)
+	check(
+		"sprint recarga completa",
+		sprintNear(SprintRules.step(wait2, 2.5, sprintTuning).stamina, 1.0)
+	)
+	local almostFull: SprintRules.SprintState =
+		{ stamina = 0.9, sprinting = false, waitLeft = 0, locked = false }
+	check("sprint recarga con tope", SprintRules.step(almostFull, 10, sprintTuning).stamina == 1)
+	local noStamina: SprintRules.SprintState =
+		{ stamina = 0, sprinting = false, waitLeft = 0, locked = false }
+	check(
+		"sprint sin energía no corre",
+		SprintRules.press(noStamina, true, sprintTuning).sprinting == false
+	)
+	check("sprint dt cero", sprintSame(SprintRules.step(pressed, 0, sprintTuning), pressed))
+	check("sprint dt NaN", sprintSame(SprintRules.step(pressed, 0 / 0, sprintTuning), pressed))
+	check("sprint canSprint Libre", SprintRules.canSprint("Libre", true))
+	check("sprint canSprint Inmune", SprintRules.canSprint("Inmune", true))
+	check("sprint canSprint Aturdido", not SprintRules.canSprint("Aturdido", true))
+	check("sprint canSprint Atrapado", not SprintRules.canSprint("Atrapado", true))
+	check("sprint canSprint Agarrando", not SprintRules.canSprint("Agarrando", true))
+	check("sprint canSprint muerto", not SprintRules.canSprint("Libre", false))
+	check("sprint canSprint sin estado", not SprintRules.canSprint(nil, true))
+	check("sprint rounded 0.737", sprintNear(SprintRules.rounded(0.737, 0.05), 0.75))
+	check("sprint rounded 1.02", SprintRules.rounded(1.02, 0.05) == 1)
+	check("sprint rounded negativo", SprintRules.rounded(-0.1, 0.05) == 0)
 
 	if passed == total then
 		print(`SelfTests OK {passed}/{total}`)

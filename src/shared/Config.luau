@@ -165,6 +165,15 @@ return table.freeze({
 	GRAB_FACE_DISTANCE = 3, -- distancia a la que queda la víctima frente al zombie (studs)
 	NET_MAX_PER_SECOND = 15, -- tope de mensajes por jugador y por remote (mensajes/segundo)
 
+	-- Sprint con energía (más emoción; D-20, propuesta hasta el playtest)
+	SPRINT_MULTIPLIER = 1.5, -- multiplicador de velocidad al correr (×)
+	SPRINT_DRAIN_TIME = 4, -- de energía llena a vacía corriendo (segundos)
+	SPRINT_REGEN_DELAY = 1, -- espera antes de recargar al soltar o vaciarse (segundos)
+	SPRINT_REGEN_TIME = 5, -- de energía vacía a llena (segundos)
+	SPRINT_TICK = 0.1, -- cada cuánto se recalcula la energía (segundos)
+	STAMINA_STEP = 0.05, -- redondeo del atributo de energía (fracción)
+	SPRINT_MAX_PER_SECOND = 10, -- tope de mensajes de sprint por jugador (mensajes/segundo)
+
 	-- Rescate (3.4)
 	RESCUE_DISTANCE = 6, -- distancia a la que el cliente muestra el botón de rescatar (studs, GDD 7)
 	RESCUE_DISTANCE_MARGIN = 2, -- tolerancia extra del servidor por latencia (studs)
