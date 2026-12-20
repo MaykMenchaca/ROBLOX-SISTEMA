@@ -14,10 +14,15 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
 local Config = require(Shared:WaitForChild("Config"))
 local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
+local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
+local CameraRig = require(script.Parent.Parent.CameraRig)
+local GrabEffects = require(script.Parent.Parent.GrabEffects)
 local TouchLayout = require(script.Parent.Parent.TouchLayout)
 local UiTheme = require(script.Parent.Parent.UiTheme)
+
+type TroveObject = typeof(Trove.new())
 
 -- Constantes del botón CORRER.
 local ACTION_NAME = "Sprint"
@@ -30,6 +35,18 @@ local LOW_STAMINA = 0.25 -- por debajo, la barra se pone roja
 local FULL_STAMINA = 0.999 -- a partir de aquí la barra se oculta
 local ROOT_WAIT = 5
 
+-- Líneas de velocidad en los bordes (sensación de "ir rápido").
+local SPEED_LINES = 6 -- 3 a la izquierda y 3 a la derecha
+local LINE_PERIOD = 0.35 -- una pasada de arriba a abajo (segundos)
+local LINE_TWEEN_INFO =
+	TweenInfo.new(LINE_PERIOD, Enum.EasingStyle.Linear, Enum.EasingDirection.In, -1)
+local LINE_START_Y = -0.2 -- empieza arriba, fuera de pantalla
+local LINE_END_Y = 1.0 -- termina abajo, fuera de pantalla
+local LINE_HEIGHT = 0.18 -- fracción del alto de la pantalla
+local LINE_TRANSPARENCY = 0.75
+-- X de cada línea (fracción del ancho): 3 junto al borde izquierdo y 3 junto al derecho.
+local LINE_X = { 0.03, 1 - 0.03, 0.055, 1 - 0.055, 0.08, 1 - 0.08 }
+
 local SprintController = {}
 
 local hud: ScreenGui? = nil
@@ -40,6 +57,11 @@ local heldInput: InputObject? = nil -- el dedo o clic que mantiene el botón
 local heldChanged: RBXScriptConnection? = nil -- vigila cuándo se suelta ese dedo
 local staminaBar: BillboardGui? = nil
 local staminaFill: Frame? = nil
+
+-- Efectos de la sensación de correr (FOV, líneas y sonido).
+local speedLines: ScreenGui? = nil
+local speedLineFrames: { Frame } = {}
+local linesTrove: TroveObject? = nil -- conexiones y tweens de las líneas; se limpia al apagar
 
 -- El ÚNICO sitio que manda RequestSprint: solo si el valor cambió.
 local function setHeld(on: boolean)
@@ -197,6 +219,97 @@ local function createStaminaBar(playerGui: Instance)
 	staminaFill = fill
 end
 
+-- Una línea blanca fina que cae por un borde de la pantalla.
+local function createLine(parent: ScreenGui, x: number, name: string): Frame
+	local line = Instance.new("Frame")
+	line.Name = name
+	line.Position = UDim2.fromScale(x, LINE_START_Y)
+	line.Size = UDim2.new(0, 2, LINE_HEIGHT, 0)
+	line.BackgroundColor3 = Color3.new(1, 1, 1)
+	line.BackgroundTransparency = LINE_TRANSPARENCY
+	line.BorderSizePixel = 0
+	line.Parent = parent
+	return line
+end
+
+-- Crea la capa de líneas una sola vez; se enciende solo al correr.
+local function createSpeedLines(playerGui: Instance)
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "SpeedLines"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 0
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Enabled = false
+
+	for i, x in LINE_X do
+		table.insert(speedLineFrames, createLine(gui, x, `Line{i}`))
+	end
+
+	gui.Parent = playerGui
+	speedLines = gui
+end
+
+-- Apaga las líneas y limpia sus tweens y conexiones.
+local function stopLines()
+	local trove = linesTrove
+	linesTrove = nil
+	if trove then
+		trove:Clean()
+	end
+	local gui = speedLines
+	if gui then
+		gui.Enabled = false
+	end
+end
+
+-- Enciende las líneas y arranca sus pasadas (desfasadas). Sin trabajo por cuadro.
+local function startLines()
+	stopLines()
+	if CameraRig.isReducedMotion() then
+		return -- sin animación para quien pidió "reducir movimiento"
+	end
+	local gui = speedLines
+	if not gui then
+		return
+	end
+	gui.Enabled = true
+
+	local trove = Trove.new()
+	linesTrove = trove
+	for i, line in speedLineFrames do
+		-- Cada línea empieza un poco más tarde: quedan repartidas por la pantalla.
+		local delay = (i - 1) * (LINE_PERIOD / SPEED_LINES)
+		local thread = task.delay(delay, function()
+			if linesTrove ~= trove then
+				return -- se apagó antes de arrancar
+			end
+			-- Cada pasada vuelve a empezar arriba, fuera de pantalla.
+			line.Position = UDim2.fromScale(line.Position.X.Scale, LINE_START_Y)
+			local tween = TweenService:Create(line, LINE_TWEEN_INFO, {
+				Position = UDim2.fromScale(line.Position.X.Scale, LINE_END_Y),
+			})
+			trove:Add(function()
+				tween:Cancel()
+			end)
+			tween:Play()
+		end)
+		trove:Add(thread)
+	end
+end
+
+-- Enciende o apaga la sensación de correr (FOV, líneas y sonido).
+local function setSprintEffects(on: boolean)
+	if on then
+		CameraRig.setFovBoost(Config.SPRINT_FOV_BOOST)
+		startLines()
+		GrabEffects.playUiSound("SprintStart")
+	else
+		CameraRig.setFovBoost(0)
+		stopLines()
+	end
+end
+
 function SprintController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 
@@ -221,6 +334,7 @@ function SprintController.Init()
 
 	hud = screenGui
 	createStaminaBar(playerGui)
+	createSpeedLines(playerGui)
 end
 
 function SprintController.Start()
@@ -257,6 +371,10 @@ function SprintController.Start()
 	player:GetAttributeChangedSignal(Attributes.STAMINA):Connect(updateStaminaBar)
 	player:GetAttributeChangedSignal(Attributes.STATE):Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(refresh)
+	-- La sensación de correr sigue al atributo Sprinting que decide el servidor.
+	player:GetAttributeChangedSignal(Attributes.SPRINTING):Connect(function()
+		setSprintEffects(player:GetAttribute(Attributes.SPRINTING) == true)
+	end)
 
 	-- Pega la barra al personaje (con su propia espera, en otro hilo).
 	local function attachBar(character: Model)
@@ -275,6 +393,7 @@ function SprintController.Start()
 
 	local function onCharacter(character: Model)
 		resetHeld() -- al reaparecer, el servidor ya llenó y paró
+		setSprintEffects(false) -- al reaparecer, se apaga la sensación de correr
 		task.spawn(attachBar, character) -- la espera de la raíz no frena el resto
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid and humanoid:IsA("Humanoid") then
