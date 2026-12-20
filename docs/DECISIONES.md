@@ -59,7 +59,7 @@ El rescatado no puede ser agarrado durante 2 s; igual que el aturdido del zombie
 Durante el aturdido (2 s tras un rescate) el zombie camina a la mitad de velocidad y no puede saltar. Valor en `Config.STUN_SPEED_MULTIPLIER`.
 **Por qué:** es menos frustrante para el zombie que quedar congelado y aun así da ventaja para escapar. Decidió: MaykMenchaca (compuerta 1 de la 3.2).
 
-### D-15 · 2026-12-06 · El agarre empieza solo al acercarse; Reset o muerte del atrapado cuenta como conversión
+### D-15 · 2026-12-06 · El agarre empieza solo al acercarse; Reset o muerte del atrapado cuenta como conversión *(primera parte reemplazada por D-19)*
 El servidor empieza el agarre cuando un zombie Libre está a menos de `GRAB_DISTANCE` de un humano Libre (sin botón AGARRAR ni remote `RequestGrab`). Si el atrapado se reinicia, muere o cae mientras está agarrado, se convierte en zombie. Todo zombie, también el recién convertido, espera `GRAB_COOLDOWN` antes de agarrar.
 **Por qué:** es más fácil en celular (un botón menos), deja menos superficie de trampas y evita escapar con Reset o agarres en cadena instantáneos. Decidió: MaykMenchaca (compuerta 1 de la 3.3).
 
@@ -74,6 +74,14 @@ Humanos: pistola de agua (inicial, gratis) y empujador inflable (con monedas). Z
 ### D-18 · 2026-12-13 · El modo Estampida entra al MVP desde el inicio (P5)
 Reemplaza el "Estampida solo si da tiempo" de D-05. Se juega en el mismo patio con una zona segura en cada extremo y se alterna con Infección. Reglas en [GDD.md](GDD.md), sección 11.
 **Por qué:** es lo que más nos diferencia junto con el rescate; un solo mapa y la alternancia fija son la forma más simple de incluirlo. Decidió: el equipo (la forma simple la propuso el diseñador).
+
+### D-19 · 2026-12-19 · El agarre empieza con el botón AGARRAR
+Reemplaza la primera parte de D-15 (el agarre ya no empieza solo al acercarse). El zombie Libre pulsa AGARRAR (E en PC) y el servidor agarra al humano Libre más cercano a menos de `GRAB_DISTANCE`. Si no hay nadie al alcance, falla y el zombie espera `GRAB_MISS_COOLDOWN` (0.5 s). Lo demás de D-15 sigue: Reset o muerte del atrapado cuenta como conversión.
+**Por qué:** más emoción y más control: el zombie decide cuándo lanzarse. Decidió: MaykMenchaca (pedido el 2026-12-19).
+
+### D-20 · 2026-12-19 · Sprint con energía para humanos y zombies
+Correr deja de ser una habilidad y pasa a ser un control de todos: se mantiene Shift (PC) o el botón CORRER (celular). Velocidad ×1.5 (`SPRINT_MULTIPLIER`), 4 s de gasto de energía llena a vacía, 1 s de espera y 5 s de recarga completa. El servidor lleva la energía.
+**Por qué:** da más emoción a las persecuciones sin ocupar el espacio de la habilidad. Decidió: MaykMenchaca (pedido el 2026-12-19).
 
 ---
 

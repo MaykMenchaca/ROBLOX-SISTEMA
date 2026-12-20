@@ -26,7 +26,7 @@ Los juegos de persecución e infección ya son un género conocido en Roblox. Lo
 
 Así funciona lo que jugaban en la primaria, llevado a Roblox:
 
-1. **El zombie toca a un humano y lo agarra.** No se convierte al instante: ambos se quedan inmóviles y aparece una barra de "conversión" de unos **3 segundos**.
+1. **El zombie se acerca a un humano y pulsa AGARRAR.** No se convierte al instante: ambos se quedan inmóviles y aparece una barra de "conversión" de unos **3 segundos**.
 2. **El humano atrapado forcejea.** Toca un botón grande (en el celular) o una tecla repetidamente, y cada toque hace retroceder un poco la barra. Solo no alcanza para soltarse, pero gana tiempo.
 3. **Otro humano puede rescatarlo.** Si llega cerca y presiona **"Rescatar"** antes de que la barra se llene:
    - El zombie queda **aturdido 2 segundos**.
@@ -64,10 +64,11 @@ Cada jugador lleva **1 habilidad activa por bando**, con tiempo de recarga. Se d
 
 | Humanos | Efecto |
 |---|---|
-| **Sprint** | Corre más rápido durante 3 s |
 | **Pistola de agua / empujador inflable** | Empuja al zombie hacia atrás y lo frena 1 s (es tu idea de "armas para empujarlo") |
 | **Cáscara de plátano** | Deja una trampa: el zombie que la pisa se resbala |
 | **Bomba de humo** | Te vuelve difícil de ver durante unos segundos |
+
+Correr con energía es un control de todos (D-20), no una habilidad.
 
 | Zombies | Efecto |
 |---|---|

@@ -53,7 +53,11 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 | `RESULTS_TIME` | 8 | s | Tiempo del resultado y los premios |
 | `AWARDS_MIN_SCORE` | 1 | rescates o conversiones | Mínimo para ganar Héroe o Mejor zombie |
 | `AWARDS_MAX_NAMES` | 2 | nombres | Nombres visibles en una tarjeta antes del "+N" |
-| `GRAB_CHECK_INTERVAL` | 0.1 | s | Cada cuánto se buscan agarres |
+| `GRAB_MISS_COOLDOWN` | 0.5 | s | Espera del zombie tras un AGARRAR que falla (D-19) |
+| `SPRINT_MULTIPLIER` | 1.5 | × | Velocidad al correr (D-20) *(propuesta)* |
+| `SPRINT_DRAIN_TIME` | 4 | s | De energía llena a vacía corriendo *(propuesta)* |
+| `SPRINT_REGEN_DELAY` | 1 | s | Espera antes de recargar *(propuesta)* |
+| `SPRINT_REGEN_TIME` | 5 | s | De energía vacía a llena *(propuesta)* |
 | `GRAB_FACE_DISTANCE` | 3 | studs | Separación cara a cara al agarrar |
 | `NET_MAX_PER_SECOND` | 15 | mensajes/s | Tope por jugador y remote (anti-inundación) |
 | `MAP_FALLBACK_RADIUS` | 60 | studs | Radio de respaldo si no hay mapa |
@@ -71,7 +75,7 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 Borrador: se confirma tras el playtest 2.6. Todo lo decide el servidor; el cliente solo pide ("agarrar", "forcejear", "rescatar") y muestra. El "agarre" es una atrapada de juego (un abrazo torpe de zombie de caricatura): sin morder ni dolor.
 
 ### Flujo
-1. **Agarrar:** el zombie (`State` Libre) toca a un humano Libre y no Inmune a menos de `GRAB_DISTANCE`. Zombie pasa a Agarrando y el humano a Atrapado; ambos quedan quietos, cara a cara. Empieza la barra de conversión.
+1. **Agarrar:** el zombie (`State` Libre) pulsa el botón AGARRAR (E en PC; D-19) y el servidor agarra al humano Libre y no Inmune más cercano a menos de `GRAB_DISTANCE`; si no hay nadie, falla y espera `GRAB_MISS_COOLDOWN`. Zombie pasa a Agarrando y el humano a Atrapado; ambos quedan quietos, cara a cara. Empieza la barra de conversión.
 2. **Forcejear:** el atrapado toca el botón grande "¡FORCEJEAR!" (o Espacio). Cada toque válido resta `STRUGGLE_REDUCTION` a la barra; los toques más rápidos que `STRUGGLE_MIN_INTERVAL` se ignoran, sin castigo. Forcejear **no libera solo**: gana tiempo para que llegue ayuda.
 3. **Rescatar:** un humano Libre a menos de `RESCUE_DISTANCE` del atrapado ve el botón "¡RESCATAR!" y lo toca (E en PC; D-16). El agarre se cancela; el zombie queda Aturdido `STUN_TIME`; el rescatado queda Inmune `IMMUNITY_TIME`; ambos humanos reciben impulso de velocidad. El rescatador suma 1 rescate y monedas extra *(3.6 y 5.x)*.
 4. **Convertir:** si la barra llega al final, el atrapado se vuelve zombie (velocidad `ZOMBIE_SPEED_CONVERTED`) y sigue jugando de inmediato; nadie se queda mirando.
