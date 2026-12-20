@@ -108,6 +108,15 @@ function SprintService.refill(player: Player)
 	applyState(player, data, SprintRules.full())
 end
 
+-- Llena la energía sin cortar el sprint (power-up Rayo).
+function SprintService.topUp(player: Player)
+	local data = dataByPlayer[player]
+	if not data then
+		return
+	end
+	applyState(player, data, SprintRules.topUp(data.state))
+end
+
 -- Pedido del cliente: correr (true) o dejar de correr (false).
 function SprintService.request(player: Player, on: unknown)
 	if typeof(on) ~= "boolean" then

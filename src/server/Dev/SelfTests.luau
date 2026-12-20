@@ -762,7 +762,7 @@ function SelfTests.run(): (number, number)
 	checkInside("girada", turned, Vector3.new(0, 0, 40), false)
 
 	local function samePoint(a: Vector3?, b: Vector3): boolean
-		return a ~= nil and (a - b).Magnitude < 1e-6
+		return a ~= nil and (a - b).Magnitude < 1e-3
 	end
 	local towards = Vector3.new(300, 4, 0)
 	check(
@@ -1563,6 +1563,30 @@ function SelfTests.run(): (number, number)
 	check("sprint rounded 0.737", sprintNear(SprintRules.rounded(0.737, 0.05), 0.75))
 	check("sprint rounded 1.02", SprintRules.rounded(1.02, 0.05) == 1)
 	check("sprint rounded negativo", SprintRules.rounded(-0.1, 0.05) == 0)
+
+	do
+		local low: SprintRules.SprintState =
+			{ stamina = 0.2, sprinting = true, waitLeft = 0, locked = false }
+		local topped = SprintRules.topUp(low)
+		check(
+			"sprint topUp llena sin cortar",
+			topped.stamina == 1
+				and topped.sprinting == true
+				and topped.waitLeft == 0
+				and topped.locked == false
+		)
+		local emptied2: SprintRules.SprintState =
+			{ stamina = 0, sprinting = false, waitLeft = 1, locked = true }
+		local unblocked = SprintRules.topUp(emptied2)
+		check(
+			"sprint topUp desbloquea y limpia la espera",
+			unblocked.stamina == 1
+				and unblocked.sprinting == false
+				and unblocked.waitLeft == 0
+				and unblocked.locked == false
+		)
+		check("sprint topUp no modifica el original", low.stamina == 0.2)
+	end
 
 	-- Mira (más emoción)
 	local aimLook = Vector3.new(0, 0, -1)

@@ -36,6 +36,16 @@ function SprintRules.full(): SprintState
 	return { stamina = 1, sprinting = false, waitLeft = 0, locked = false }
 end
 
+-- Llena la energía sin cambiar si estaba corriendo (power-up Rayo).
+function SprintRules.topUp(state: SprintState): SprintState
+	return {
+		stamina = 1,
+		sprinting = state.sprinting,
+		waitLeft = 0,
+		locked = false,
+	}
+end
+
 -- El jugador aprieta (on = true) o suelta (on = false) el botón de correr.
 function SprintRules.press(state: SprintState, on: boolean, tuning: SprintTuning): SprintState
 	local new = copy(state)

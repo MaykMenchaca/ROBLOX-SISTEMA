@@ -453,7 +453,7 @@ function SkillService.tryUse(player: Player, aim: unknown?): SkillRules.SkillRes
 	return "Ok"
 end
 
--- Deja la habilidad lista. Solo para DevCommands (pruebas en Studio).
+-- Deja la habilidad lista. La usan BuffService (power-up Recarga) y DevCommands (pruebas).
 function SkillService.resetCooldown(player: Player)
 	setReadyAt(player, nil)
 end

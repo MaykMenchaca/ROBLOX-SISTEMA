@@ -15,6 +15,7 @@ local REQUEST_EQUIP_ITEM = "RequestEquipItem"
 local REQUEST_SPRINT = "RequestSprint"
 local SKILL_FEEDBACK = "SkillFeedback" -- servidor -> cliente
 local ROUND_MOMENT = "RoundMoment" -- servidor -> cliente
+local BUFF_TAKEN = "BuffTaken" -- servidor -> cliente
 
 return table.freeze({
 	FOLDER = "Remotes",
@@ -28,6 +29,7 @@ return table.freeze({
 	REQUEST_SPRINT = REQUEST_SPRINT,
 	SKILL_FEEDBACK = SKILL_FEEDBACK,
 	ROUND_MOMENT = ROUND_MOMENT,
+	BUFF_TAKEN = BUFF_TAKEN,
 	ALL = table.freeze({
 		REQUEST_STRUGGLE,
 		REQUEST_RESCUE,
@@ -39,5 +41,6 @@ return table.freeze({
 		REQUEST_SPRINT,
 		SKILL_FEEDBACK,
 		ROUND_MOMENT,
+		BUFF_TAKEN,
 	}),
 })

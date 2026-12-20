@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
+local BuffRules = require(Shared:WaitForChild("BuffRules"))
 local Config = require(Shared:WaitForChild("Config"))
 local GrabRules = require(Shared:WaitForChild("GrabRules"))
 local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
@@ -88,6 +89,10 @@ local function hasTarget(): boolean
 			other ~= localPlayer
 			and other:GetAttribute(Attributes.ROL) == "Humano"
 			and other:GetAttribute(Attributes.STATE) == "Libre"
+			and not BuffRules.isShielded(
+				other:GetAttribute(Attributes.SHIELD_UNTIL),
+				workspace:GetServerTimeNow()
+			)
 		then
 			local root = getRoot(other.Character)
 			if root then
