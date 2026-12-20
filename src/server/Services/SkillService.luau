@@ -41,11 +41,6 @@ type Effect = (player: Player, parts: CharacterQuery.AliveParts, aim: Vector3?) 
 local SLOW_ID = "SkillSlow" -- freno del agua, el empujador y el rugido
 local ROAR_WINDUP_ID = "RoarWindup" -- zombie quieto mientras avisa que va a rugir
 
--- Colores y duración de los efectos visuales (segundos).
-local WATER_COLOR = Color3.fromRGB(60, 160, 255)
-local ROAR_COLOR = Color3.fromRGB(230, 50, 50)
-local FX_TIME = 0.25
-local ROAR_FX_TIME = 0.2
 -- Por debajo de este largo horizontal una dirección se considera vertical (sin rumbo).
 local AIM_FACING_EPSILON = 0.01
 
@@ -258,7 +253,7 @@ local function useWater(player: Player, parts: CharacterQuery.AliveParts, aim: V
 			continue
 		end
 		target.push(origin, dir, Config.WATER_PUSH)
-		SkillPhysics.beam(origin, target.position, WATER_COLOR, FX_TIME)
+		Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Water", origin, target.position, player, true)
 		Net.fireClient(RemoteNames.SKILL_FEEDBACK, player, "Hit", target.position)
 		return
 	end
@@ -266,7 +261,7 @@ local function useWater(player: Player, parts: CharacterQuery.AliveParts, aim: V
 	-- Sin acierto: el chorro llega a la primera pared o a su alcance máximo.
 	local beamEnd = CharacterQuery.firstHit(origin, dir * Config.WATER_RANGE, ignore)
 		or origin + dir * Config.WATER_RANGE
-	SkillPhysics.beam(origin, beamEnd, WATER_COLOR, FX_TIME)
+	Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Water", origin, beamEnd, player, false)
 end
 
 -- Bate inflable: empuja a todos los zombies que tiene delante.
@@ -293,6 +288,7 @@ local function useLeap(player: Player, parts: CharacterQuery.AliveParts)
 		SkillRules.pushVelocity(Config.LEAP_DISTANCE, Config.LEAP_TIME, direction),
 		Config.LEAP_TIME
 	)
+	Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Leap", parts.root.Position, direction, player)
 end
 
 -- Rugido de práctica: los muñecos cercanos se estremecen.
@@ -306,7 +302,7 @@ local function releasePracticeRoar(player: Player, origin: Vector3)
 			TrainingDummies.hit(index, direction, Config.TRAINING_ROAR_ANGLE)
 		end
 	end
-	SkillPhysics.sphere(origin, Config.ROAR_RADIUS, ROAR_COLOR, 0.5, ROAR_FX_TIME)
+	Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Roar", origin)
 end
 
 -- Termina el aviso del rugido: frena a los humanos cercanos (ignora paredes: es un sonido).
@@ -349,7 +345,7 @@ local function releaseRoar(player: Player, character: Model, origin: Vector3)
 			Config.ROAR_SLOW_TIME
 		)
 	end
-	SkillPhysics.sphere(origin, Config.ROAR_RADIUS, ROAR_COLOR, 0.5, ROAR_FX_TIME)
+	Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Roar", origin)
 end
 
 local function cancelWindup(player: Player)
@@ -372,7 +368,7 @@ local function useRoar(player: Player, parts: CharacterQuery.AliveParts)
 		{ walkOverride = 0, jumpOverride = 0 },
 		Config.ROAR_WINDUP
 	)
-	SkillPhysics.sphere(origin, Config.ROAR_RADIUS, ROAR_COLOR, 0.85, Config.ROAR_WINDUP)
+	Net.fireAll(RemoteNames.SKILL_FEEDBACK, "RoarWarn", origin)
 	windups[player] = task.delay(Config.ROAR_WINDUP, function()
 		-- Primero se olvida el hilo: así nadie intenta cancelarlo mientras corre.
 		windups[player] = nil

@@ -41,7 +41,7 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── Services/          un ModuleScript por servicio
 │   ├── Net.luau           remotes del servidor: los crea desde RemoteNames y limita la frecuencia
 │   ├── GrabPhysics.luau   dueño de `Anchored` y de la soldadura del agarre
-│   ├── SkillPhysics.luau  dueño de la LinearVelocity "SkillPush" y de workspace.SkillFx (4.8)
+│   ├── SkillPhysics.luau  dueño de la LinearVelocity "SkillPush" (4.8)
 │   ├── CharacterQuery.luau  módulo de apoyo: `getAlive` y prueba de pared (lo usan GrabService y RescueService)
 │   └── Dev/               herramientas solo de desarrollo (SelfTests); nadie las carga al arrancar
 ├── src/client/        ───────────────► StarterPlayer.StarterPlayerScripts.Client
@@ -52,6 +52,8 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── ConversionBar.luau barra con tween
 │   ├── GrabEffects.luau   dibujos y sonidos de los efectos
 │   ├── HitFx.luau         efectos de un golpe: estela, destello, onda, chispas, humo, luz, texto y sonido
+│   ├── SkillFx.luau       efectos del chorro de agua, el salto y el rugido
+│   ├── FxKit.luau         piezas que comparten HitFx y SkillFx (emisores, líneas de luz, piso)
 │   ├── CameraRig.luau     dueño de `Humanoid.CameraOffset` (temblor y hombro) y de `Camera.FieldOfView`
 │   ├── AwardsPanel.luau   dibujo del panel de premios
 │   │                      (módulos de apoyo del cliente: el arranque no los carga)
@@ -140,7 +142,7 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `SkinLooks` (servidor, apoyo) | existe | 4.7 | Qué piezas lleva cada skin (colores, materiales y formas simples); no decide nada de juego. Catálogo vacío hasta las skins de Blender |
 | `ShopRules` (shared) | existe | 4.6 | Lógica pura de la tienda: buscar un objeto, si ya es propio, resultado de compra y equipar, y codificar lo comprado |
 | `SkillService` | existe | 4.8 | Habilidades equipadas por bando, uso y recargas (atributo `SkillReadyAt`), empuje y salto con Trove por empuje; usa `GrabService`, `InfectionService`, `PlayerStateService` y `MovementService` |
-| `SkillPhysics` (módulo de apoyo) | existe | 4.8 | LinearVelocity "SkillPush" y efectos visuales (`workspace.SkillFx`); no decide nada de juego |
+| `SkillPhysics` (módulo de apoyo) | existe | 4.8 | LinearVelocity "SkillPush" (empujones y salto); no decide nada de juego ni dibuja: los efectos son del cliente |
 | `SkillRules` (shared) | existe | 4.8 | Lógica pura: qué habilidad es válida, si se puede usar, recarga, cono y velocidad del empuje |
 | `StampedeRules` (shared) | existe | 5.2 | Lógica pura del modo Estampida: elegir modo, duración de cada cruce, zona a la que se llega, prórroga, ganador, si una posición está dentro de una zona y puntos de expulsión o aparición |
 | `StampedeService` | existe | 5.2 | Zonas, cruces, llegada, conversión al fallar y zombies fuera de las zonas. Es el ÚNICO que escribe los atributos `CrossNumber`, `CrossTarget` y `CrossTargetPosition`; usa `GrabService`, `InfectionService`, `PlayerStateService`, `RoundStatsService` y `MapService` |
@@ -157,8 +159,10 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `GrabFxController` | existe | 3.5 | Barras sobre la cabeza de cada atrapado, efectos y sonidos; solo lee `State`, `Rol` y `GrabEndsAt` |
 | `AwardsController` | existe | 3.6 | Dibuja los premios con `AwardsPanel`; oculta el texto del HUD mientras se ve el panel |
 | `AimController` | existe | 1b | Modo apuntar con la pistola de agua: cruz, cámara al hombro (vía `CameraRig`) y dirección de la mira; dueño de `RotationType` y `MouseBehavior`; usa `AimRules` y `Config.AIM_*` |
-| `SkillFeedbackController` | existe | 1b | Recibe `SkillFeedback` del servidor y muestra la X de acierto en la cruz; el golpe y la estela del bate los dibuja `HitFx` |
+| `SkillFeedbackController` | existe | 1b | Recibe `SkillFeedback` del servidor (`Hit`, `Swing`, `Bonk`, `Water`, `Leap`, `RoarWarn`, `Roar`) y llama al efecto: la X de la cruz, `HitFx` (bate) o `SkillFx` (agua, salto y rugido) |
 | `HitFx` (módulo de apoyo del cliente) | existe | 4.8 | Efectos de golpe reutilizables (3 a la vez; sin partículas nuevas por golpe). Texturas animadas 4x4 hechas en Blender (`scripts/arte/`), en gris para teñirlas por habilidad; no dibuja más lejos de `HIT_FX_MAX_DISTANCE` |
+| `SkillFx` (módulo de apoyo del cliente) | existe | 4.8 | Efectos del agua, el salto y el rugido, con piezas que se reutilizan. El aviso del rugido dibuja en el piso el radio real (`ROAR_RADIUS`) y dura lo mismo que `ROAR_WINDUP` |
+| `FxKit` (módulo de apoyo del cliente) | existe | 4.8 | Emisores, líneas de luz, búsqueda del piso y animaciones cortas que usan `HitFx` y `SkillFx` |
 | `HeldItemService` + `ToolModels` | existe | 1b | Servidor: pone la pistola o el bate en la mano del personaje (modelos de `ToolModels`); lo llama `SkillService`; se limpia con Trove al morir o salir |
 | `AimRules` (en `src/shared`) | existe | 1b | Lógica pura de la mira: valida dirección (largo unitario, `WATER_AIM_MIN_Y`, `WATER_AIM_MIN_FACING`) y el acierto por cono (`WATER_AIM_CONE`, `WATER_AIM_RADIUS`, `WATER_AIM_VERTICAL_SLACK`) |
 | `CameraRig` | existe | 1b | Cliente: único dueño de `Humanoid.CameraOffset` (temblor y hombro) y de `Camera.FieldOfView` |

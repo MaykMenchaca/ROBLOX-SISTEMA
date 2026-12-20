@@ -15,6 +15,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 
 local CameraRig = require(script.Parent.CameraRig)
+local FxKit = require(script.Parent.FxKit)
 
 type HitRig = {
 	anchor: Attachment,
@@ -31,12 +32,15 @@ type HitRig = {
 	sounds: { [string]: Sound },
 	uses: number,
 }
+-- Cómo se ve un golpe. `size` agranda o achica los dibujos (1 = bate).
+export type HitStyle = {
+	text: string,
+	color: Color3,
+	size: number?,
+	sound: Sounds.SoundName?,
+	shake: boolean?, -- tiembla la cámara de este jugador
+}
 type SwingRig = { part: Part, glow: Beam, core: Beam, sound: Sound?, uses: number }
-
-local TEXTURE_FLASH = "rbxassetid://77317695348239"
-local TEXTURE_RING = "rbxassetid://80033160011536"
-local TEXTURE_SMOKE = "rbxassetid://131072931150510"
-local TEXTURE_SPARK = "rbxasset://textures/particles/sparkles_main.dds" -- viene con Roblox
 
 local POOL_SIZE = 3 -- golpes que se pueden ver a la vez (al llegar otro se recicla el más viejo)
 
@@ -77,25 +81,6 @@ local nextHit, nextSwing = 1, 1
 
 local HitFx = {}
 
-local function newEmitter(name: string, texture: string, lifetime: number): ParticleEmitter
-	local emitter = Instance.new("ParticleEmitter")
-	emitter.Name = name
-	emitter.Texture = texture
-	emitter.Enabled = false -- solo suelta partículas con :Emit
-	emitter.Rate = 0
-	emitter.Lifetime = NumberRange.new(lifetime)
-	emitter.Speed = NumberRange.new(0)
-	emitter.LightEmission = 1
-	emitter.LightInfluence = 0
-	return emitter
-end
-
--- Hace que el emisor pase los 16 cuadros una sola vez durante la vida de la partícula.
-local function flipbook(emitter: ParticleEmitter)
-	emitter.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
-	emitter.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
-end
-
 local function newSound(name: Sounds.SoundName, parent: Instance): Sound?
 	local info = Sounds[name]
 	if info.id == "" then
@@ -123,23 +108,23 @@ local function newHitRig(): HitRig
 	local anchor = Instance.new("Attachment")
 	anchor.Name = "HitFx"
 
-	local flash = newEmitter("Flash", TEXTURE_FLASH, FLASH_TIME)
-	flipbook(flash)
+	local flash = FxKit.newEmitter("Flash", FxKit.TEXTURE_FLASH, FLASH_TIME)
+	FxKit.flipbook(flash)
 	flash.Size = NumberSequence.new(FLASH_SIZE)
 	flash.Rotation = NumberRange.new(0, 360)
 	flash.Brightness = 1.5 -- más que esto y todo se vuelve una mancha blanca
 	flash.ZOffset = 2.5
 	flash.Parent = anchor
 
-	local ring = newEmitter("Ring", TEXTURE_RING, RING_TIME)
-	flipbook(ring)
+	local ring = FxKit.newEmitter("Ring", FxKit.TEXTURE_RING, RING_TIME)
+	FxKit.flipbook(ring)
 	ring.Size = NumberSequence.new(RING_SIZE)
 	ring.Rotation = NumberRange.new(0, 360)
 	ring.Brightness = 1.4
 	ring.ZOffset = 1.5
 	ring.Parent = anchor
 
-	local sparks = newEmitter("Sparks", TEXTURE_SPARK, 0.4)
+	local sparks = FxKit.newEmitter("Sparks", FxKit.TEXTURE_SPARK, 0.4)
 	sparks.Lifetime = NumberRange.new(0.25, 0.5)
 	sparks.Speed = NumberRange.new(18, 34)
 	sparks.SpreadAngle = Vector2.new(180, 180)
@@ -152,18 +137,7 @@ local function newHitRig(): HitRig
 	sparks.ZOffset = 2
 	sparks.Parent = anchor
 
-	local smoke = newEmitter("Smoke", TEXTURE_SMOKE, SMOKE_TIME)
-	flipbook(smoke)
-	smoke.Lifetime = NumberRange.new(SMOKE_TIME * 0.8, SMOKE_TIME)
-	smoke.Speed = NumberRange.new(4, 7)
-	smoke.SpreadAngle = Vector2.new(180, 180)
-	smoke.Drag = 4
-	smoke.Size = NumberSequence.new(2.2, 4)
-	smoke.Rotation = NumberRange.new(0, 360)
-	smoke.RotSpeed = NumberRange.new(-40, 40)
-	smoke.LightEmission = 0
-	smoke.LightInfluence = 0.25
-	smoke.Transparency = NumberSequence.new(0.35, 0.7)
+	local smoke = FxKit.newSmoke(SMOKE_TIME)
 	smoke.ZOffset = -1 -- detrás del destello
 	smoke.Parent = anchor
 
@@ -215,39 +189,9 @@ local function newHitRig(): HitRig
 	}
 end
 
-local function newBeam(
-	name: string,
-	part: Part,
-	from: Attachment,
-	to: Attachment,
-	curve: number
-): Beam
-	local beam = Instance.new("Beam")
-	beam.Name = name
-	beam.Attachment0 = from
-	beam.Attachment1 = to
-	beam.CurveSize0 = curve
-	beam.CurveSize1 = curve
-	beam.Segments = 16
-	beam.FaceCamera = true
-	beam.LightEmission = 1
-	beam.LightInfluence = 0
-	beam.Enabled = false
-	beam.Parent = part
-	return beam
-end
-
 -- Estela curva: dos Beams entre los extremos de un arco de círculo (brillo ancho y centro blanco).
 local function newSwingRig(): SwingRig
-	local part = Instance.new("Part")
-	part.Name = "SwingFx"
-	part.Size = Vector3.one * 0.1
-	part.Transparency = 1
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
+	local part = FxKit.newPart("SwingFx")
 
 	-- Cada extremo mira (eje X) a lo largo del arco, para que la curva salga redonda.
 	local function tip(angle: number): Attachment
@@ -259,17 +203,16 @@ local function newSwingRig(): SwingRig
 	end
 	local from = tip(-SWING_ARC / 2)
 	local to = tip(SWING_ARC / 2)
-	-- Largo de los brazos de una curva de Bézier que imita un arco de círculo.
-	local curve = 4 / 3 * math.tan(SWING_ARC / 4) * SWING_RADIUS
+	local curve = FxKit.arcCurve(SWING_ARC, SWING_RADIUS)
 
-	local glow = newBeam("Glow", part, from, to, -curve)
+	local glow = FxKit.newBeam("Glow", part, from, to, -curve)
 	glow.Brightness = 2
 	glow.Transparency = NumberSequence.new({
 		NumberSequenceKeypoint.new(0, 1),
 		NumberSequenceKeypoint.new(0.6, 0.45),
 		NumberSequenceKeypoint.new(1, 0.1),
 	})
-	local core = newBeam("Core", part, from, to, -curve)
+	local core = FxKit.newBeam("Core", part, from, to, -curve)
 	core.Brightness = 3
 	core.ZOffset = 0.2
 	core.Transparency = NumberSequence.new({
@@ -279,12 +222,6 @@ local function newSwingRig(): SwingRig
 	})
 	part.Parent = Workspace.Terrain
 	return { part = part, glow = glow, core = core, sound = newSound("BatSwing", part), uses = 0 }
-end
-
-local function isFar(position: Vector3): boolean
-	local camera = Workspace.CurrentCamera
-	return camera == nil
-		or (camera.CFrame.Position - position).Magnitude > Config.HIT_FX_MAX_DISTANCE
 end
 
 -- Carga los dibujos y sonidos antes del primer golpe, para que no salga vacío.
@@ -311,7 +248,7 @@ end
 -- Estela del bate delante de quien golpea. `look` es hacia donde mira.
 function HitFx.swing(origin: Vector3, look: Vector3, color: Color3)
 	local flat = Vector3.new(look.X, 0, look.Z)
-	if flat.Magnitude < 0.01 or isFar(origin) or #swings == 0 then
+	if flat.Magnitude < 0.01 or FxKit.isFar(origin) or #swings == 0 then
 		return
 	end
 	local rig = swings[nextSwing]
@@ -373,9 +310,9 @@ local function popText(rig: HitRig, text: string, color: Color3)
 	end
 end
 
--- Golpe completo en `position`. `isMine` = lo dio este jugador (tiembla más la cámara).
-function HitFx.hit(position: Vector3, text: string, color: Color3, isMine: boolean)
-	if isFar(position) or #hits == 0 then
+-- Golpe completo en `position`, con el estilo de cada habilidad.
+function HitFx.hit(position: Vector3, style: HitStyle)
+	if FxKit.isFar(position) or #hits == 0 then
 		return
 	end
 	local rig = hits[nextHit]
@@ -383,7 +320,11 @@ function HitFx.hit(position: Vector3, text: string, color: Color3, isMine: boole
 	rig.uses += 1
 	local use = rig.uses
 
+	local color = style.color
+	local size = style.size or 1
 	rig.anchor.WorldPosition = position
+	rig.flash.Size = NumberSequence.new(FLASH_SIZE * size)
+	rig.ring.Size = NumberSequence.new(RING_SIZE * size)
 	local tint = ColorSequence.new(color)
 	rig.flash.Color = tint
 	rig.ring.Color = tint
@@ -405,15 +346,18 @@ function HitFx.hit(position: Vector3, text: string, color: Color3, isMine: boole
 	rig.lightTween = tween
 	tween:Play()
 
-	popText(rig, text, color)
+	popText(rig, style.text, color)
 
-	local sound = rig.sounds.Bonk or newSound("Bonk", rig.anchor)
-	if sound then
-		rig.sounds.Bonk = sound
-		play(sound)
+	local soundName = style.sound
+	if soundName then
+		local sound = rig.sounds[soundName] or newSound(soundName, rig.anchor)
+		if sound then
+			rig.sounds[soundName] = sound
+			play(sound)
+		end
 	end
 
-	if isMine then
+	if style.shake then
 		CameraRig.shake(Config.HIT_SHAKE_STRENGTH, Config.HIT_SHAKE_TIME)
 	end
 

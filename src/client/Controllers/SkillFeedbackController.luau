@@ -1,7 +1,10 @@
 --!strict
--- Avisos de acierto de las habilidades (cliente). El servidor decide si hubo acierto y manda
--- "Hit" (X en la cruz, solo a quien disparó), "Swing" (estela del bate) o "Bonk" (golpe);
--- estos dos los ven todos los que estén cerca. Aquí solo se muestra y se suena.
+-- Efectos de las habilidades (cliente). El servidor decide qué pasó y avisa:
+--   "Hit"      X en la cruz (solo a quien disparó)
+--   "Swing"    estela del bate          "Bonk"  golpe del bate
+--   "Water"    chorro de agua           "Leap"  salto del zombie
+--   "RoarWarn" aviso del rugido         "Roar"  rugido
+-- Menos "Hit", los ven todos los que estén cerca. Aquí solo se dibuja y se suena.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,32 +15,74 @@ local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local AimController = require(script.Parent.AimController)
 local GrabEffects = require(script.Parent.Parent.GrabEffects)
 local HitFx = require(script.Parent.Parent.HitFx)
+local SkillFx = require(script.Parent.Parent.SkillFx)
 
 local BONK_TEXT = "¡BONK!"
 local BONK_DELAY = 0.05 -- el golpe llega un instante después de la estela (segundos)
 
 local SkillFeedbackController = {}
 
+local function characterOf(attacker: unknown): Model?
+	if typeof(attacker) == "Instance" and attacker:IsA("Player") then
+		return attacker.Character
+	end
+	return nil
+end
+
+-- El agua sale de la boquilla de la pistola que se ve en la mano; si no hay, de `origin`.
+local function muzzle(character: Model?, origin: Vector3): Vector3
+	local item = character and character:FindFirstChild("HeldItem")
+	local nozzle = item and item:FindFirstChild("Nozzle")
+	return if nozzle and nozzle:IsA("BasePart") then nozzle.Position else origin
+end
+
+local function myPosition(): Vector3?
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root.Position else nil
+end
+
 -- Los argumentos llegan de la red: se validan antes de usarlos.
-local function onFeedback(kind: unknown, position: unknown, look: unknown, attacker: unknown)
+-- `second` es hacia dónde mira o, en el agua, hasta dónde llegó el chorro.
+local function onFeedback(
+	kind: unknown,
+	position: unknown,
+	second: unknown,
+	attacker: unknown,
+	didHit: unknown
+)
 	if typeof(position) ~= "Vector3" then
 		return
 	end
+	local isMine = attacker == Players.LocalPlayer
 	if kind == "Hit" then
 		AimController.showHitMarker()
 		GrabEffects.playUiSound("Hit")
 	elseif kind == "Bonk" then
-		local isMine = attacker == Players.LocalPlayer
 		task.delay(BONK_DELAY, function()
-			HitFx.hit(position, BONK_TEXT, GrabEffects.COLORS.bonk, isMine)
+			HitFx.hit(position, {
+				text = BONK_TEXT,
+				color = GrabEffects.COLORS.bonk,
+				sound = "Bonk",
+				shake = isMine,
+			})
 		end)
-	elseif kind == "Swing" and typeof(look) == "Vector3" then
-		HitFx.swing(position, look, GrabEffects.COLORS.bonk)
+	elseif kind == "Swing" and typeof(second) == "Vector3" then
+		HitFx.swing(position, second, GrabEffects.COLORS.bonk)
+	elseif kind == "Water" and typeof(second) == "Vector3" then
+		SkillFx.water(muzzle(characterOf(attacker), position), second, didHit == true)
+	elseif kind == "Leap" then
+		SkillFx.leap(position, characterOf(attacker), isMine)
+	elseif kind == "RoarWarn" then
+		SkillFx.roarWarning(position)
+	elseif kind == "Roar" then
+		SkillFx.roar(position, myPosition())
 	end
 end
 
 function SkillFeedbackController.Start()
 	HitFx.preload()
+	SkillFx.preload()
 	-- Start no espera: el remote (lo crea el servidor) se busca en otro hilo.
 	task.spawn(function()
 		local remote = ReplicatedStorage:WaitForChild(RemoteNames.FOLDER)

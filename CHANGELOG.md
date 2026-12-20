@@ -45,6 +45,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - "Prueba las habilidades" en el lobby: al pisar un pedestal usas gratis la pistola de agua, el bate, el salto o el rugido contra tres muñecos, para decidir cuál comprar. Al alejarte se quita.
 - Golpe del bate con efectos nuevos: estela de neón, destello, onda, chispas, humo, luz y un ¡BONK! grande que salta en la pantalla. Lo ven todos los que estén cerca (antes solo quien golpeaba) y la cámara tiembla un poco a quien da el golpe.
 - El bate ya suena: aire al moverlo y un golpe pesado al pegar. Además alcanza un poco más lejos (11 studs, antes 8), para poder pegarle al zombie antes de que te agarre.
+- Efectos nuevos para las demás habilidades (todavía sin sonido): el agua es un chorro de neón que sale de la pistola y hace ¡SPLASH! si le pegas al zombie; el salto deja estelas verdes y levanta polvo al arrancar y al caer; el rugido llena el piso de rojo justo hasta donde va a llegar y después suelta ondas con un ¡GRRR!.
 - Seguir corriendo solo (celular): al subir la palanca hasta el candado y soltar, el personaje corre hacia donde mira la cámara; se quita al tocar la palanca.
 
 ### Cambiado
