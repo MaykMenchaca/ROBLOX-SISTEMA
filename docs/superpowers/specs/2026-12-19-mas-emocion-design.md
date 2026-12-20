@@ -23,7 +23,7 @@ Los amigos de Mayk probaron la versión 12. Mayk quiere que el juego se sienta *
 2. **Sprint:** se mantiene presionado, con barra de energía que se recarga sola. Lo tienen **humanos y zombies**. Cambia CONCEPTO.md, donde Sprint era una habilidad de humano.
 3. **Mira:** cruz en el centro de la pantalla, como en los shooters. El agua va a donde apunta la cruz.
 4. **Lobby:** isla flotante en el cielo, colorida y sin nada de escuela.
-5. **Entrega:** 3 tandas seguidas (controles → emoción → lobby y skins). Fotos y subida al lugar DESARROLLADOR al final; las pruebas con amigos van al final.
+5. **Entrega:** 4 tandas seguidas (controles → emoción → lobby y skins → power-ups). Fotos y subida al lugar DESARROLLADOR al final; las pruebas con amigos van al final.
 6. **Animaciones:** se hacen como animaciones de Roblox (editor o generador de Studio). Las **sube Mayk desde su cuenta**, porque una animación solo funciona en juegos del mismo dueño.
 
 Llamadas de Claude (Mayk puede corregirlas):
@@ -96,6 +96,30 @@ Todo el efecto visual vive en el cliente. El servidor solo manda el aviso de qu�
 - Se quitan los 8 artículos de skin de `SHOP_ITEMS`/`SHOP_ORDER` y sus looks de `SkinLooks`. `SkinService` y los atributos de equipado se quedan funcionando con el catálogo vacío, listos para las skins de Blender.
 - Lo que ya se haya comprado en las pruebas no se rompe: el ID desconocido se ignora.
 - La pestaña Skins de la tienda muestra "Próximamente".
+
+## Tanda 4 — Power-ups en el patio (PR 4)
+
+Lo pidió Mayk el 2026-12-19 ("pequeños buffies"). Eligió los 4. Va después de la tanda 3 y antes de subir para probar.
+
+**Por qué:** una recompensa sorpresa en el mapa engancha (curiosidad, carreras de "yo lo agarro primero") y obliga a moverse por todo el patio. El riesgo es el desbalance y el caos; por eso son pocos, cortos y fáciles de leer.
+
+| Buff (`id`) | Quién lo puede tomar | Efecto |
+|---|---|---|
+| Rayo (`Energy`) | Todos | Llena la energía de sprint (usa la API de energía de la tanda 1) |
+| Burbuja (`Shield`) | Humanos | `SHIELD_TIME` = 3 s sin poder ser agarrado. Burbuja visible alrededor del personaje |
+| Recarga (`Recharge`) | Humanos | La habilidad equipada queda lista al instante (`SkillService.resetCooldown`) |
+| Olfato (`Scent`) | Zombies | `SCENT_TIME` = 3 s viendo al humano Libre más cercano a través de las paredes (contorno visible solo para ese zombie) |
+
+Reglas (llamadas de Claude, provisionales hasta el playtest):
+- Solo en **Infección**, durante la fase de ronda (no en la ventaja ni en la Estampida, para no tocar sus zonas).
+- **Puntos fijos**: partes invisibles con la etiqueta `BuffSpawn` en el patio. Se agregan a `construir-patio.luau` (8 puntos repartidos por las 3 rutas, `Version` "patio-4"). Si el mapa no tiene ninguno, no aparecen buffs y nada falla.
+- Como máximo `BUFF_MAX_ACTIVE` = 3 a la vez. Cada `BUFF_SPAWN_INTERVAL` = 15 s aparece uno en un punto libre al azar, con un tipo al azar con el mismo peso. El primero sale 10 s después de soltar a los zombies.
+- **Se toma al tocarlo.** El servidor valida que el jugador esté vivo, en estado `Libre`, a `BUFF_PICKUP_DISTANCE` = 6 studs o menos, y que su bando pueda usarlo. Si no puede (un humano toca Olfato), el buff no desaparece. Un buff tomado desaparece para todos.
+- Burbuja: se guarda en un atributo del jugador (`ShieldUntil`), y `GrabService` rechaza agarrar a un humano con burbuja activa (el botón AGARRAR no brilla con él). Se cae al terminar el tiempo, al ser convertido o al acabar la ronda.
+- Olfato: el servidor elige al objetivo y lo pone en un atributo del zombie (`ScentTarget` = UserId); el cliente de ese zombie dibuja un `Highlight` siempre visible. Se quita a los 3 s o si el objetivo deja de ser humano.
+- Al terminar la ronda se borran todos los buffs y efectos.
+- Lo visible: esfera flotante que gira y sube y baja, con el color y el ícono del buff (Rayo amarillo, Burbuja celeste, Recarga azul, Olfato verde). Al tomarla: sonido `BuffPickup` y texto grande con el nombre ("¡BURBUJA!"), respetando el límite de un texto grande a la vez de la tanda 2.
+- Las reglas puras (elegir punto libre, quién puede tomar qué, vencimientos) van en un `BuffRules` compartido con pruebas en SelfTests.
 
 ## Documentos que se actualizan
 
