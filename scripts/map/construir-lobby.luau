@@ -744,6 +744,115 @@ end
 -- de la isla la toca y vuelve al punto de aparición (lo maneja el LobbyReturnController).
 box("Regreso", -120, 120, -45, -37, -110, 110, INVISIBLE, "Return")
 
+-- 3.11 Debajo y alrededor de la isla ----------------------------------------------------------
+-- Todo es Deco (sin colisión ni sombra): no activa el regreso ni estorba.
+
+-- Rocas colgantes: una bola pegada al tramo de IslaRoca que le toca (la roca se estrecha de
+-- radio 75 en Y -3 a radio 14 en Y -43) y una estalactita de discos cada vez más angostos.
+for i, g in ipairs({
+	{ 15, 68, 13, 3, 0 }, -- ángulo, radio, diámetro de la roca, discos, musgo
+	{ 50, 60, 12, 3, 0 },
+	{ 85, 52, 10, 3, 1 },
+	{ 120, 45, 9, 3, 0 },
+	{ 150, 38, 8, 3, 0 },
+	{ 185, 55, 11, 3, 0 },
+	{ 215, 30, 7, 2, 0 },
+	{ 250, 25, 7, 2, 1 },
+	{ 300, 70, 14, 3, 0 },
+	{ 335, 20, 6, 2, 0 },
+	{ 30, 18, 6, 2, 0 },
+}) do
+	local a = math.rad(g[1])
+	local r, d, n = g[2], g[3], g[4]
+	local x, z = math.cos(a) * r, math.sin(a) * r
+	local top = -3 - (75 - r) * 40 / 61 -- borde de la roca a este radio
+	ball("RocaColgante", d, x, top - d / 2, z, if i % 2 == 0 then ROCA_OSCURA else PIEDRA)
+	local y = top - d
+	local dia = 4.5
+	for j = 1, n do
+		pole(
+			"Estalactita",
+			dia,
+			x,
+			y - 2.5,
+			y,
+			z,
+			if j % 2 == 1 then PIEDRA else ROCA_OSCURA,
+			"Deco"
+		)
+		dia = dia - 1.3
+		y = y - 2.5
+	end
+	if g[5] == 1 then
+		ball("Musgo", 2.5, x + d * 0.25, top - d / 2 + 1, z + d * 0.2, HOJA)
+	end
+end
+
+-- Cascadas en el norte (lejos del letrero, tienda, tablero, obby y trampolines).
+local AGUA = look(110, 190, 245, Enum.Material.Glass, 0.3)
+for _, a in ipairs({ 245, 270, 295 }) do
+	local rad = math.rad(a)
+	local x, z = math.cos(rad), math.sin(rad)
+	disc("CascadaEstanque", 9, x * 68, 1, 1.12, z * 68, AGUA)
+	local arroyo = add("CascadaArroyo", v(12, 0.1, 3), v(x * 74, 1.05, z * 74), AGUA, "Deco")
+	arroyo.rotation = v(0, -a, 0) -- el largo queda en la dirección del radio
+	local cortina = add("CascadaCortina", v(7, 40, 1), v(x * 80.8, -19, z * 80.8), AGUA, "Deco")
+	cortina.rotation = v(0, -(a + 90), 0) -- el ancho queda tangente al borde
+	local tx, tz = -math.sin(rad), math.cos(rad)
+	for j, o in ipairs({ 0, -3.5, 3.2 }) do
+		ball(
+			"CascadaEspuma",
+			if j % 2 == 0 then 6 else 8,
+			x * 80.8 + tx * o,
+			-39,
+			z * 80.8 + tz * o,
+			BLANCO
+		)
+	end
+end
+
+-- Nubes blancas que tapan la losa de regreso y el suelo viejo. Se quedan en Z ≥ -105 para
+-- no salirse de la losa y no atraviesan el pasto (quedan por debajo de la roca de la isla).
+local NUBE = look(245, 246, 252)
+local function nube(x: number, y: number, z: number, ancho: number)
+	ball("Nube", ancho, x, y, z, NUBE)
+	ball("Nube", ancho - 4, x + ancho * 0.45, y + 2, z + ancho * 0.15, NUBE)
+	ball("Nube", ancho - 6, x - ancho * 0.45, y + 1, z - ancho * 0.2, NUBE)
+	ball("Nube", ancho - 8, x + ancho * 0.15, y - 1, z + ancho * 0.4, NUBE)
+	ball("Nube", ancho - 7, x - ancho * 0.2, y + 3, z + ancho * 0.05, NUBE)
+end
+for _, c in ipairs({
+	{ 0, -34, -60, 20 }, -- x, y, z, ancho de la nube
+	{ 55, -38, -40, 18 },
+	{ -55, -42, -40, 19 },
+	{ 85, -36, 20, 21 },
+	{ -85, -40, 20, 18 },
+	{ 80, -33, 60, 20 },
+	{ -80, -35, 60, 22 },
+	{ 30, -39, 80, 18 },
+	{ -30, -43, 80, 20 },
+	{ 0, -32, -95, 21 },
+}) do
+	nube(c[1], c[2], c[3], c[4])
+end
+
+-- Islotes flotantes de adorno: no se llega a ellos, pero se ven desde la isla.
+local PASTO = look(104, 178, 92, Enum.Material.Grass)
+local function islote(x: number, y: number, z: number, d: number, adorno: string)
+	disc("IslotePasto", d, x, y, y + 0.6, z, PASTO)
+	pole("IsloteRoca", d - 3, x, y - 2.5, y, z, PIEDRA, "Deco")
+	ball("IsloteRocaColgante", 3.5, x, y - 4.3, z, ROCA_OSCURA)
+	if adorno == "flor" then
+		ball("IsloteFlor", 1.6, x, y + 1.7, z, ROSA)
+	else
+		beam("IsloteGloboHilo", v(x, y + 0.6, z), v(x, y + 3, z), 0.12, GRIS_CLARO)
+		ball("IsloteGlobo", 3, x, y + 4.2, z, color(3))
+	end
+end
+islote(70, 4, 80, 13, "flor")
+islote(-85, 8, -70, 12, "globo")
+islote(40, 10, -95, 11, "flor")
+
 ----------------------------------------------------------------------------------------------
 -- 4. Revisiones antes de tocar el juego
 ----------------------------------------------------------------------------------------------
