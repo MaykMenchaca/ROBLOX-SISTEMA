@@ -37,7 +37,10 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Skins hechas con colores y piezas simples; los zombies conservan las manos verdes y el resplandor.
 - Correr: todos pueden correr más rápido manteniendo Shift (PC) o el botón CORRER (celular), con una barra de energía que se gasta en 4 s y se recarga sola.
 
+- Mira con cruz para la pistola de agua: cámara al hombro, el agua va a donde apuntas y una X te avisa si le diste. La pistola y el bate se ven en la mano.
+
 ### Cambiado
+- El empujador inflable ahora es el bate inflable (mismo efecto): arco de golpe y ¡BONK! sobre el zombie. La pistola de agua apunta en un cono más angosto y recarga en 4 s (antes 8).
 - El zombie ya no agarra solo al acercarse: ahora pulsa el botón AGARRAR (E en PC), que brilla cuando tiene un humano al alcance. Si falla, espera medio segundo.
 - Pantalla v2 con estilo de caricatura: tienda con pestañas y tarjetas grandes, monedas y fase arriba al centro, botón TIENDA que brilla si alcanza para algo, botón de habilidad redondo con anillo de recarga y avisos grandes en el centro.
 - El patio ahora es el doble de grande (260 x 230) y menos amontonado: pocas áreas grandes (salones, comedor, cancha, castillo y fuente) con plazas abiertas y caminos anchos, y el piso lleva color, juegos pintados, pistas y murales.

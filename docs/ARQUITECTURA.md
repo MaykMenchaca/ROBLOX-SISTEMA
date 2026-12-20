@@ -47,6 +47,7 @@ repo/                                   Studio (lo que ves en el Explorer)
 │   ├── ActionButton.luau  botón de acción común (FORCEJEAR y RESCATAR)
 │   ├── ConversionBar.luau barra con tween
 │   ├── GrabEffects.luau   dibujos y sonidos de los efectos
+│   ├── CameraRig.luau     dueño de `Humanoid.CameraOffset` (temblor y cámara al hombro)
 │   ├── AwardsPanel.luau   dibujo del panel de premios
 │   │                      (módulos de apoyo del cliente: el arranque no los carga)
 │   └── Controllers/       un ModuleScript por controlador
@@ -89,6 +90,7 @@ DevCommandsService ──► SkillService
 DevCommandsService ──► ShopService
 
 SkillService ──► GrabService, InfectionService, PlayerStateService, MovementService
+SkillService ──► HeldItemService
 
 SprintService ──► MovementService, PlayerStateService
 
@@ -140,6 +142,11 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `TouchLayout` (módulo de apoyo del cliente) | existe | D-19 / D-20 | Coloca los botones táctiles para que no se encimen; no decide nada de juego |
 | `GrabFxController` | existe | 3.5 | Barras sobre la cabeza de cada atrapado, efectos y sonidos; solo lee `State`, `Rol` y `GrabEndsAt` |
 | `AwardsController` | existe | 3.6 | Dibuja los premios con `AwardsPanel`; oculta el texto del HUD mientras se ve el panel |
+| `AimController` | existe | 1b | Modo apuntar con la pistola de agua: cruz, cámara al hombro (vía `CameraRig`) y dirección de la mira; dueño de `RotationType` y `MouseBehavior`; usa `AimRules` y `Config.AIM_*` |
+| `SkillFeedbackController` | existe | 1b | Recibe `SkillFeedback` del servidor y muestra la X de acierto en la cruz y el ¡BONK! |
+| `HeldItemService` + `ToolModels` | existe | 1b | Servidor: pone la pistola o el bate en la mano del personaje (modelos de `ToolModels`); lo llama `SkillService`; se limpia con Trove al morir o salir |
+| `AimRules` (en `src/shared`) | existe | 1b | Lógica pura de la mira: valida dirección (largo unitario, `WATER_AIM_MIN_Y`, `WATER_AIM_MIN_FACING`) y el acierto por cono (`WATER_AIM_CONE`, `WATER_AIM_RADIUS`, `WATER_AIM_VERTICAL_SLACK`) |
+| `CameraRig` | existe | 1b | Cliente: único dueño de `Humanoid.CameraOffset` (temblor y hombro) |
 | `SkillController` | existe | 4.8 | Botón de habilidad con recarga visible; solo pide (`RequestSkill`) y muestra. Ya no tiene "cambiar": la habilidad se elige en la tienda (4.6) |
 | `StampedeController` (cliente) | existe | 5.2 | Silbato, aviso del cruce (con `HudController.announce`) y flecha "¡AQUÍ!" (solo humanos); solo lee `CrossNumber`, `CrossTarget` y `CrossTargetPosition` y muestra |
 | `CoinsController` (cliente) | existe | 4.5 / v2 | Píldora de monedas arriba al centro (fila compartida `UiTheme.topRow`), con "+N" que vuela hacia ella; solo lee el atributo `Coins` |
@@ -208,7 +215,8 @@ Todos los remotes del cliente al servidor son **de intención** ("quiero agarrar
 | `RoundAwards` (existe) | servidor → cliente | tabla de premios | Solo el servidor la envía, con `Net.fireAll` al pasar a Results; en el servidor hay un sumidero (`Net.on` vacío) que descarta lo que mande un cliente |
 | `RequestBuyItem` (existe 4.6; reemplaza `RequestBuySkin`) | cliente → servidor | `itemId: string` | `Net.on`: máx. `SHOP_BUY_MAX_PER_SECOND` (1) por segundo; `ShopRules.findItem` revisa tipo y largo (`SHOP_ID_MAX_LENGTH`) y que exista en `Config.SHOP_ITEMS`; la tienda está abierta (fase Lobby, Intermission o Results); no lo tiene ya; saldo suficiente (todo en DataService) |
 | `RequestEquipItem` (existe 4.6; reemplaza `RequestEquipSkin`) | cliente → servidor | `itemId: string` | `Net.on`: máx. `SHOP_EQUIP_MAX_PER_SECOND` (2) por segundo; mismas revisiones de id; lo tiene en el inventario; si es una skin, la pone o la quita si ya estaba puesta |
-| `RequestSkill` (existe 4.8) | cliente → servidor | ninguno (se ignora cualquier argumento) | `Net.on`: máx. por segundo por jugador; el servidor usa la habilidad equipada de su bando; `SkillRules.canUse` revisa fase `Round`, bando con habilidad y `State` (los humanos, si están Libres o Inmunes; los zombies, solo Libres); `SkillRules.isReady` revisa la recarga del servidor (`SkillReadyAt`) |
+| `SkillFeedback` (existe 1b) | servidor → cliente (`Net.fireClient`, sumidero) | acierto o golpe de la habilidad | el cliente solo lo muestra; no responde nada |
+| `RequestSkill(aim: Vector3?)` (existe 4.8; `aim` desde 1b) | cliente → servidor | `aim` opcional: dirección de la mira | `aim` debe ser Vector3 finito, de largo ≈1 (`AIM_UNIT_TOLERANCE`), con Y ≥ `WATER_AIM_MIN_Y` y a ≤ 90° de hacia donde mira el personaje (`WATER_AIM_MIN_FACING`); si no vale, se ignora la mira. Además `Net.on`: máx. por segundo por jugador; el servidor usa la habilidad equipada de su bando; `SkillRules.canUse` revisa fase `Round`, bando con habilidad y `State` (los humanos, si están Libres o Inmunes; los zombies, solo Libres); `SkillRules.isReady` revisa la recarga del servidor (`SkillReadyAt`) |
 Se borró `RequestEquipSkill` (4.8) en la 4.6: la habilidad equipada se elige en la tienda con `RequestEquipItem`, y ya no se cambia durante la ronda.
 
 Validación común (en `Net`): si el tipo no es el esperado o pasa el límite de frecuencia, se ignora el mensaje y se anota un `warn` limitado. Nunca se usa `RemoteFunction` del servidor al cliente (el cliente podría no responder nunca). Los remotes se conectan en `Start()`, no en `Init()`.
@@ -247,7 +255,8 @@ Regla: si un servicio guarda algo por jugador, tiene `OnPlayerRemoving` y lo bor
 | Habilidad equipada | ShopService decide (compra y equipa) | SkillService la aplica (atributos `HumanSkill` / `ZombieSkill`) |
 | Aspecto del personaje (skin) | SkinService | aplica las piezas de `SkinLooks`; DataService guarda `HumanSkin` / `ZombieSkin` |
 | Remotes | `Net` | registran su manejador con `Net.on` |
-| `Humanoid.CameraOffset` | `GrabEffects.shakeCamera` (cliente) | no lo tocan |
+| `Humanoid.CameraOffset` | `CameraRig` (cliente; `GrabEffects.shakeCamera` ya no lo toca, pide el temblor a CameraRig) | no lo tocan |
+| `Humanoid.RotationType` y `UserInputService.MouseBehavior` | `AimController` (cliente, al apuntar) | no lo tocan |
 | Qué efecto toca | `GrabFxController` con `GrabFxRules` | cómo se dibuja → `ConversionBar` / `GrabEffects` |
 | Guardar datos y monedas | DataService | usan su API (`addCoins`, `trySpend`…); nunca DataStore directo |
 | Entrada y salida de jugadores | `init.server.luau` | implementan `OnPlayerAdded` / `OnPlayerRemoving` |

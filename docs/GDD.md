@@ -151,7 +151,7 @@ Meta: unas 45 monedas por ronda promedio (unas 1000 por hora). Se mide en 4.9.
 ### Sumideros y precios
 | Qué | Nombre en Config | Precio | Rango |
 |---|---|---|---|
-| Empujador inflable | `PRICE_PUSHER` | 300 | 200–400 |
+| Bate inflable (antes empujador) | `PRICE_PUSHER` | 300 | 200–400 |
 | Rugido | `PRICE_ROAR` | 300 | 200–400 |
 | Skins (una de cada precio por bando) | `SKIN_PRICES` | 100 / 250 / 500 / 800 | ±30 % |
 
@@ -175,15 +175,18 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 | Habilidad | Se obtiene | Efecto |
 |---|---|---|
 | Pistola de agua (humano) | Gratis | De lejos: empuja poco y frena al primer zombie que tengas delante |
-| Empujador inflable (humano) | Monedas | De cerca: empuja fuerte a todos los zombies que tengas delante |
+| Bate inflable (humano) | Monedas | De cerca (arco de golpe y ¡BONK!): empuja fuerte a todos los zombies que tengas delante |
 | Salto (zombie) | Gratis | Impulso hacia adelante |
 | Rugido (zombie) | Monedas | Tras un aviso corto, frena a los humanos cercanos |
 
 | Nombre en Config | Valor | Rango |
 |---|---|---|
 | `WATER_RANGE` / `WATER_PUSH` | 30 / 8 studs | 20–40 / 5–12 |
-| `WATER_CONE` | 60° | 40–90 |
-| `WATER_COOLDOWN` | 8 s | 6–12 |
+| `WATER_AIM_CONE` (reemplaza a `WATER_CONE`) | 12° | 8–20 |
+| `WATER_AIM_RADIUS` *(propuesta)* | 1.5 studs | 1–3 |
+| `WATER_AIM_VERTICAL_SLACK` *(propuesta)* | 4 studs | 2–6 |
+| `WATER_AIM_MIN_FACING` | 0 (el servidor ignora la mira si apunta a más de 90° de hacia donde mira el personaje) | -0.2–0.5 |
+| `WATER_COOLDOWN` | 4 s (antes 8) | 3–8 |
 | `PUSHER_RANGE` / `PUSHER_PUSH` | 8 / 18 studs | 6–10 / 12–24 |
 | `PUSHER_CONE` | 120° | 90–150 |
 | `PUSHER_COOLDOWN` | 12 s | 10–16 |
