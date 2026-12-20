@@ -58,6 +58,12 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 | `SPRINT_DRAIN_TIME` | 4 | s | De energía llena a vacía corriendo *(propuesta)* |
 | `SPRINT_REGEN_DELAY` | 1 | s | Espera antes de recargar *(propuesta)* |
 | `SPRINT_REGEN_TIME` | 5 | s | De energía vacía a llena *(propuesta)* |
+| `BUFF_SPAWN_INTERVAL` | 15 | s | Cada cuánto aparece un power-up *(propuesta)* |
+| `BUFF_FIRST_DELAY` | 10 | s | Primer power-up tras soltar a los zombies *(propuesta)* |
+| `BUFF_MAX_ACTIVE` | 3 | power-ups | Máximo a la vez *(propuesta)* |
+| `BUFF_PICKUP_DISTANCE` | 6 | studs | Distancia para tomarlo *(propuesta)* |
+| `SHIELD_TIME` | 3 | s | Burbuja: no te pueden agarrar *(propuesta)* |
+| `SCENT_TIME` | 3 | s | Olfato: se ve al humano más cercano *(propuesta)* |
 | `GRAB_FACE_DISTANCE` | 3 | studs | Separación cara a cara al agarrar |
 | `NET_MAX_PER_SECOND` | 15 | mensajes/s | Tope por jugador y remote (anti-inundación) |
 | `MAP_FALLBACK_RADIUS` | 60 | studs | Radio de respaldo si no hay mapa |
@@ -158,6 +164,8 @@ Meta: unas 45 monedas por ronda promedio (unas 1000 por hora). Se mide en 4.9.
 Primera skin en unas 2 rondas, primera habilidad en unas 6 (15 min), todo (3900) en unas 85 rondas (3.5 h). Comprar pide confirmación, con "Comprar" y "Cancelar" del mismo tamaño.
 
 ### 8 skins (solo colores, materiales y piezas simples soldadas; sin assets externos)
+
+*(2026-12-19)* Estas 8 skins se quitaron del juego; se rehacen con Blender. `SKIN_PRICES` se conserva como escalera de precios.
 | Bando | Skin | Cómo se hace | Precio |
 |---|---|---|---|
 | Humano | Uniforme | Torso blanco, piernas azul marino | 100 |

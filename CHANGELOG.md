@@ -38,13 +38,18 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Correr: todos pueden correr más rápido manteniendo Shift (PC) o el botón CORRER (celular), con una barra de energía que se gasta en 4 s y se recarga sola.
 
 - Mira con cruz para la pistola de agua: cámara al hombro, el agua va a donde apuntas y una X te avisa si le diste. La pistola y el bate se ven en la mano.
+- Más emoción: avisos de racha (¡x2 RESCATES!, ¡x3 CONVERSIONES!), ¡CONVERTIDO! con confeti para el zombie, ¡POR POCO! al rescatar en el último momento, cuenta regresiva de los últimos 10 segundos y efecto de velocidad al correr.
+- Estructura para animaciones de Roblox (pistola, bate y zombie); se activan cuando se publiquen.
+- Power-ups en el patio (solo en Infección): esferas que aparecen cada 15 s, máximo 3 a la vez, y se toman al acercarse. Rayo (todos) llena la energía; Burbuja (humanos) protege 3 s del agarre; Recarga (humanos) deja lista la habilidad; Olfato (zombies) marca 3 s al humano más cercano a través de las paredes.
+- "Prueba los poderes" en el lobby: cuatro pedestales para probar los power-ups mientras esperas.
 
 ### Cambiado
 - El empujador inflable ahora es el bate inflable (mismo efecto): arco de golpe y ¡BONK! sobre el zombie. La pistola de agua apunta en un cono más angosto y recarga en 4 s (antes 8).
 - El zombie ya no agarra solo al acercarse: ahora pulsa el botón AGARRAR (E en PC), que brilla cuando tiene un humano al alcance. Si falla, espera medio segundo.
 - Pantalla v2 con estilo de caricatura: tienda con pestañas y tarjetas grandes, monedas y fase arriba al centro, botón TIENDA que brilla si alcanza para algo, botón de habilidad redondo con anillo de recarga y avisos grandes en el centro.
 - El patio ahora es el doble de grande (260 x 230) y menos amontonado: pocas áreas grandes (salones, comedor, cancha, castillo y fuente) con plazas abiertas y caminos anchos, y el piso lleva color, juegos pintados, pistas y murales.
-- Lobby nuevo: plaza con letrero gigante "EL ZOMBIE", arco de arcoíris, tablero de "Siguiente ronda", puesto de tienda, mirador al patio, trampolines y mini obby.
+- Lobby nuevo: isla flotante en el cielo con estilo de plaza urbana y luces de neón: letrero "EL ZOMBIE", portal de luz, tablero, tienda, trampolines, parkour y lugar para pasar el rato, con cascadas, rocas y nubes debajo. Si te caes, vuelves al punto de aparición.
+- El juego ahora es de noche, en el lobby y en el patio.
 - El botón "cambiar" de habilidad desaparece: la habilidad se elige en la tienda (no se cambia durante la ronda).
 - En servidores grandes salen más zombies al inicio: 2 desde 15 jugadores y 3 con más de 20.
 - Plan por fases v2 ajustado con la investigación: metas en números, herramientas y reglas de la Fase 1, tiempos de ronda, diseño técnico del agarre, monetización inicial y reglas de Roblox.
@@ -58,3 +63,6 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Los botones ¡FORCEJEAR! y ¡RESCATAR! rebotan al tocarlos y su texto ya cabe en teléfonos pequeños.
 - Los resultados de la ronda duran 8 s (antes 5) para poder leer los premios.
 - Después de traer estos cambios hay que correr `wally install` (llega ProfileStore).
+
+### Eliminado
+- Las 8 skins provisionales (se rehacen más adelante); la pestaña Skins de la tienda dice "Próximamente".

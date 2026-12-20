@@ -1,6 +1,6 @@
 # Patio de la escuela v4 (`patio-4`) · Infección y Estampida
 
-Mapa para 12 jugadores, estilo caricatura de día. Lo construye `scripts/map/construir-patio.luau`: ahí están todas las piezas y medidas *(propuesta hasta el playtest)*. Pasó de 184 × 160 a **260 × 230** porque quienes lo probaron lo sentían pequeño y amontonado.
+Mapa para 12 jugadores, estilo caricatura, de noche. Lo construye `scripts/map/construir-patio.luau`: ahí están todas las piezas y medidas *(propuesta hasta el playtest)*. Pasó de 184 × 160 a **260 × 230** porque quienes lo probaron lo sentían pequeño y amontonado.
 
 ## 1. Cómo construirlo
 1. En Studio (modo edición), guarda una versión del lugar.
