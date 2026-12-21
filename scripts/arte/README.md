@@ -1,5 +1,7 @@
 # Arte hecho con código
 
+Las skins con modelo 3D se hacen con [`skins/`](skins/), siguiendo la guía [docs/SKINS.md](../../docs/SKINS.md).
+
 Con esto se vuelven a crear los efectos del golpe del bate. Nada se descarga: todo es propio.
 
 | Archivo | Qué hace |

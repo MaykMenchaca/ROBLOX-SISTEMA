@@ -822,10 +822,11 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 **Objetivo:** las primeras skins de humano, zombie y efectos.
 
 **Entregables:**
-- 6–10 skins simples en DEV con sus nombres en Config
+- 6–10 skins simples en DEV con sus nombres en Config, hechas con los pasos de [SKINS.md](../SKINS.md)
 
 **Criterio de salida:**
 - [ ] Auditoría sin scripts del Toolbox ni modelos pesados
+- [ ] Cada skin pasa la lista de revisión de [SKINS.md](../SKINS.md)
 
 ### 4.8 · SkillService: habilidades con recarga
 - **Fase:** 4

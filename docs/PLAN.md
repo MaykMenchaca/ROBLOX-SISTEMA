@@ -45,6 +45,8 @@ Regla de oro: **tareas pequeñas**. Si una subfase crece más de 8 tareas, el or
 4. **Arquitectura simple:** ModuleScripts sin Knit, arranque único con `Services/`, el servidor decide todo.
 5. **Rojo para el código, Team Create para los mapas**, y nunca mezclarlos.
 
+**Lo que aprendimos haciéndolo:** las buenas prácticas para no rehacer trabajo están en [SKINS.md](SKINS.md) (pasos, errores, lista de revisión y reglas que valen para todo el juego).
+
 Respuestas completas en [investigacion/](investigacion/). Las cifras *(propuesta)* son puntos de partida que se prueban en los playtests.
 
 ## Metas en números
@@ -113,7 +115,7 @@ Cada línea es una subfase: **ID · título** (semanas). Detalle en [plan/SUBFAS
 - 4.4 · DataService con ProfileStore (S17–S18)
 - 4.5 · Monedas, HUD y bono de grupo (S18–S19)
 - 4.6 · Tienda y equipar skins (S19–S20)
-- 4.7 · Arte de 6–10 skins (S17–S20)
+- 4.7 · Arte de 6–10 skins (S17–S20) — **antes de empezar, leer [SKINS.md](SKINS.md)**
 - 4.8 · SkillService: habilidades con recarga (S20–S21)
 - 4.9 · Playtest 3 (S21)
 
