@@ -84,6 +84,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 ### Arreglado
 
 - Las skins de cuerpo completo ya no se deforman: antes cada pieza se estiraba para caber en el avatar de cada quien y los brazos quedaban fuera de la camisa. Ahora, al ponérsela, el personaje usa el cuerpo clásico de bloques y recupera su avatar al quitársela; además rodillas, codos y cadera se doblan sin huecos.
+- "¡ZOMBIE!", "¡LIBRE!" y las estrellas de mareo se siguen viendo aunque el jugador se ponga o se quite una skin de cuerpo completo.
 - La pistola de agua y el bate se ven completos en la mano: antes solo se movía el mango y las demás piezas quedaban lejos.
 - En PC, practicar con la pistola de agua ya no atrapa el ratón: puedes abrir la tienda.
 - Si te quedas sin energía, insistir con el botón de correr ya no la gasta de a pedacitos: espera un momento y arranca.

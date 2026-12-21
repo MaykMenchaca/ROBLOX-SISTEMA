@@ -23,7 +23,6 @@ type TroveObject = typeof(Trove.new())
 export type Rig = {
 	character: Model,
 	root: BasePart,
-	head: BasePart,
 	trove: TroveObject,
 	attachment: Attachment?,
 	emitter: ParticleEmitter?,
@@ -43,14 +42,16 @@ GrabEffects.COLORS = table.freeze({
 
 -- Textos flotantes ("¡ZOMBIE!", "¡LIBRE!"): tamaño en studs y cuánto suben.
 local FLOAT_GUI_SIZE = UDim2.fromScale(6, 1.5)
-local FLOAT_START_OFFSET = Vector3.new(0, 3.5, 0)
-local FLOAT_END_OFFSET = Vector3.new(0, 5.5, 0)
+-- Alturas desde la raíz (la cabeza queda 1.6 studs más arriba). Los carteles cuelgan de la raíz
+-- porque al ponerse o quitarse una skin con modelo Roblox reemplaza la cabeza.
+local FLOAT_START_OFFSET = Vector3.new(0, 5.1, 0)
+local FLOAT_END_OFFSET = Vector3.new(0, 7.1, 0)
 local FLOAT_TWEEN_INFO =
 	TweenInfo.new(Config.FX_TEXT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 -- Estrellas de mareo sobre la cabeza: dan una vuelta por segundo, sin parar.
 local STARS_GUI_SIZE = UDim2.fromScale(4, 2)
-local STARS_STUDS_OFFSET = Vector3.new(0, 3, 0)
+local STARS_STUDS_OFFSET = Vector3.new(0, 4.6, 0)
 local STARS_TEXT = "★ ★ ★"
 local DIZZY_TEXT = "¡Mareado!"
 local DIZZY_COLOR = Color3.new(1, 1, 1)
@@ -85,7 +86,7 @@ local flashTween: Tween? = nil
 local function newBillboard(rig: Rig, name: string, size: UDim2, offset: Vector3): BillboardGui
 	local gui = Instance.new("BillboardGui")
 	gui.Name = name
-	gui.Adornee = rig.head
+	gui.Adornee = rig.root
 	gui.Size = size
 	gui.StudsOffset = offset
 	gui.MaxDistance = Config.GRAB_BAR_MAX_DISTANCE
@@ -125,12 +126,9 @@ function GrabEffects.newRig(character: Model, trove: TroveObject): Rig?
 	if not root or not root:IsA("BasePart") then
 		return nil
 	end
-	local head = character:FindFirstChild("Head")
-	local headPart: BasePart = if head and head:IsA("BasePart") then head else root
 	return {
 		character = character,
 		root = root,
-		head = headPart,
 		trove = trove,
 		attachment = nil,
 		emitter = nil,
@@ -186,7 +184,7 @@ function GrabEffects.floatText(rig: Rig, text: string, color: Color3)
 	local label = newLabel("Text", text, color, UDim2.fromScale(1, 1), UDim2.fromScale(0, 0))
 	label.Parent = gui
 	rig.trove:Add(gui)
-	gui.Parent = rig.head
+	gui.Parent = rig.root
 
 	TweenService:Create(gui, FLOAT_TWEEN_INFO, { StudsOffset = FLOAT_END_OFFSET }):Play()
 	TweenService
@@ -216,7 +214,7 @@ function GrabEffects.stars(rig: Rig): () -> ()
 		newLabel("Dizzy", DIZZY_TEXT, DIZZY_COLOR, UDim2.fromScale(1, 0.5), UDim2.fromScale(0, 0.5))
 	dizzyLabel.Parent = gui
 
-	gui.Parent = rig.head
+	gui.Parent = rig.root
 
 	-- Un solo tween que se repite para siempre (RepeatCount = -1): nada por cuadro.
 	local spin = TweenService:Create(starsLabel, SPIN_TWEEN_INFO, { Rotation = 360 })
