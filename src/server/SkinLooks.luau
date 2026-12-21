@@ -4,7 +4,8 @@
 -- Región sin color = se queda la del avatar.
 -- `model` = nombre de un Model en ServerStorage.SkinModels con piezas que se llaman como las
 -- partes R15 (Head, UpperTorso, LeftUpperArm…): cada una tapa su parte. Las piezas con otro
--- nombre (el pelo) se pegan a la cabeza. Así se usan los personajes hechos en Blender.
+-- nombre (el pelo) dicen en su atributo `Attach` a qué parte van, y `Offset` dice en qué lugar.
+-- El modelo se hace a la medida del cuerpo clásico de bloques, que SkinService pone al equiparla.
 -- SkinService solo aplica ids del catálogo de la tienda (Config.SHOP_ITEMS) que el jugador pueda usar.
 
 export type Region = "Head" | "Torso" | "Arms" | "Hands" | "Legs"
@@ -76,6 +77,26 @@ function SkinLooks.regionOf(partName: string): Region?
 		return "Legs"
 	end
 	return nil
+end
+
+-- Copia de un avatar con el cuerpo clásico de bloques en tamaño normal. La ropa, los accesorios
+-- y las animaciones se quedan igual; el original no se toca.
+function SkinLooks.toBlockBody(original: HumanoidDescription): HumanoidDescription
+	local block = original:Clone()
+	-- 0 = la parte básica de Roblox.
+	block.Head = 0
+	block.Torso = 0
+	block.LeftArm = 0
+	block.RightArm = 0
+	block.LeftLeg = 0
+	block.RightLeg = 0
+	block.HeightScale = 1
+	block.WidthScale = 1
+	block.DepthScale = 1
+	block.HeadScale = 1
+	block.BodyTypeScale = 0
+	block.ProportionScale = 0
+	return block
 end
 
 return SkinLooks

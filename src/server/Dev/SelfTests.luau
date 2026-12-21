@@ -1455,6 +1455,33 @@ function SelfTests.run(): (number, number)
 	end
 	check("skins: piezas pequeñas y transparencia válida", partsOk)
 
+	-- Cuerpo de bloques para las skins con modelo
+	local avatar = Instance.new("HumanoidDescription")
+	avatar.Torso = 86500008
+	avatar.RightLeg = 86500078
+	avatar.HeightScale = 0.9
+	avatar.ProportionScale = 1
+	avatar.HatAccessory = "48474313"
+	local block = SkinLooks.toBlockBody(avatar)
+	check(
+		"skins: toBlockBody pone el cuerpo básico",
+		block.Head == 0
+			and block.Torso == 0
+			and block.LeftArm == 0
+			and block.RightArm == 0
+			and block.LeftLeg == 0
+			and block.RightLeg == 0
+	)
+	check(
+		"skins: toBlockBody usa tamaño normal",
+		block.HeightScale == 1 and block.BodyTypeScale == 0 and block.ProportionScale == 0
+	)
+	check("skins: toBlockBody conserva los accesorios", block.HatAccessory == "48474313")
+	check(
+		"skins: toBlockBody no toca el original",
+		avatar.Torso == 86500008 and avatar.ProportionScale == 1
+	)
+
 	-- Botón AGARRAR (más emoción)
 	local grabBase: GrabRules.GrabRequestInfo = {
 		active = true,
