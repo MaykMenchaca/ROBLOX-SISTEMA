@@ -33,6 +33,7 @@ Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). Resumen:
 - **Datos del jugador** con una sola capa de guardado (ProfileStore o equivalente); nunca guardar desde varios lugares.
 - **Compras**: conceder solo desde el `ProcessReceipt` del servidor. Cajas con rareza solo con probabilidades visibles y respetando `PolicyService`.
 - **Apto para todas las edades**: sin sangre ni violencia realista; "armas" = juguetes que empujan.
+- **Skins:** antes de crear o cambiar una, lee [docs/SKINS.md](docs/SKINS.md) y no la des por buena sin pasar su lista de revisión. Al cambiar el cuerpo, Roblox reemplaza todas las partes menos `HumanoidRootPart`: no guardes referencias a la cabeza ni a las manos.
 - **Móvil primero**: botones grandes, UI escalable, rendimiento para teléfonos.
 - **No uses modelos del Toolbox con scripts** sin revisarlos (pueden traer backdoors).
 - **Arquitectura:** ModuleScripts sin Knit; un único arranque en `src/server/init.server.luau` que carga `Services/*` (`Init()` y luego `Start()`); controladores del cliente en `src/client/Controllers/`.
@@ -78,6 +79,7 @@ Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). Resumen:
 - [docs/PLAN.md](docs/PLAN.md) — fases, roles, ritmo de trabajo y metas
 - [docs/plan/SUBFASES.md](docs/plan/SUBFASES.md) — las 55 subfases con agentes y criterios de salida
 - [docs/AGENTES.md](docs/AGENTES.md) — cómo trabajar con el orquestador y los agentes
+- [docs/SKINS.md](docs/SKINS.md) — cómo hacer skins bien a la primera: pasos, errores y lista de revisión
 - [docs/DECISIONES.md](docs/DECISIONES.md) — decisiones tomadas y por qué
 - [docs/IDEAS.md](docs/IDEAS.md) — ideas pendientes de evaluar
 - [docs/PREGUNTAS.md](docs/PREGUNTAS.md) — banco de preguntas de investigación
