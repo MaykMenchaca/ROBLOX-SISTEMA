@@ -20,6 +20,7 @@ type ToolKind = ToolModels.ToolKind
 type Held = {
 	kind: ToolKind,
 	character: Model,
+	hand: BasePart,
 	model: Model,
 	weld: Weld,
 	grip: CFrame,
@@ -107,6 +108,7 @@ local function refresh(player: Player)
 		current
 		and current.kind == kind
 		and current.character == character
+		and current.hand == hand -- el cuerpo de bloques de una skin trae una mano nueva
 		and current.model.Parent == character
 	then
 		return
@@ -133,6 +135,7 @@ local function refresh(player: Player)
 	held[player] = {
 		kind = kind,
 		character = character,
+		hand = hand,
 		model = model,
 		weld = weld,
 		grip = grip,
@@ -207,6 +210,12 @@ local function onCharacter(player: Player, trove: TroveObject, character: Model)
 		end
 		characterTrove:Connect(humanoid.Died, function()
 			refresh(player)
+		end)
+		-- SkinService puede cambiar el cuerpo: la mano se reemplaza y hay que volver a pegar el objeto.
+		characterTrove:Connect(character.ChildAdded, function(child: Instance)
+			if child.Name == "RightHand" then
+				refresh(player)
+			end
 		end)
 		refresh(player)
 	end)

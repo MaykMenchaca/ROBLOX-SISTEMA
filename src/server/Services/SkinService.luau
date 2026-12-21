@@ -1,7 +1,9 @@
 --!strict
 -- SkinService: único dueño del aspecto del personaje (colores, ropa oculta, piezas pegadas y
 -- modelos de cuerpo hechos en Blender).
--- El resplandor del zombie es de InfectionService; este servicio nunca cambia tamaños ni colisiones.
+-- El resplandor del zombie es de InfectionService.
+-- Las skins con modelo ponen antes el cuerpo clásico de bloques (R15): cada avatar tiene brazos y
+-- piernas de otro tamaño, y estirar las piezas para que cupieran las deformaba.
 -- Todo lo temporal vive en un Trove por personaje: al quitar la skin se restaura el avatar.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,11 +27,22 @@ type Applied = {
 	skinId: string,
 }
 
+-- Qué cuerpo lleva el personaje. Solo existe si alguna vez se le puso el de bloques.
+type Body = {
+	character: Model,
+	original: HumanoidDescription, -- el avatar tal como llegó, para devolverlo
+	isBlock: boolean,
+	busy: boolean, -- Roblox está cambiando el cuerpo (tarda un momento)
+}
+
 local PART_NAME = "SkinPart"
 local MODEL_PART_NAME = "SkinModelPart"
 local MODELS_FOLDER = "SkinModels" -- carpeta en ServerStorage con los modelos de cuerpo
-local MIN_PIECE_SIZE = 0.05 -- una pieza más delgada que esto (studs) se ignora: sale aplastada
--- Partes R15 que puede tapar un modelo; cualquier otra pieza (el pelo) va pegada a la cabeza.
+-- Atributos de cada pieza del modelo: a qué parte del cuerpo se pega (sin él, a la que se llama
+-- igual) y en qué lugar respecto a ella (sin él, justo en su centro).
+local ATTACH_ATTRIBUTE = "Attach"
+local OFFSET_ATTRIBUTE = "Offset"
+-- Partes R15 a las que se puede pegar una pieza.
 local R15_PARTS: { [string]: true } = {
 	Head = true,
 	UpperTorso = true,
@@ -49,6 +62,7 @@ local R15_PARTS: { [string]: true } = {
 }
 
 local applied: { [Player]: Applied } = {}
+local bodies: { [Player]: Body } = {}
 local playerTroves: { [Player]: TroveObject } = {}
 
 local SkinService = {}
@@ -107,8 +121,7 @@ local function weldPiece(
 	character: Model,
 	piece: BasePart,
 	anchor: BasePart,
-	cframe: CFrame,
-	size: Vector3,
+	offset: CFrame,
 	trove: TroveObject
 )
 	local clone = piece:Clone()
@@ -123,8 +136,7 @@ local function weldPiece(
 	clone.CanTouch = false
 	clone.CanQuery = false
 	clone.Massless = true
-	clone.Size = size
-	clone.CFrame = cframe
+	clone.CFrame = anchor.CFrame * offset
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = anchor
 	weld.Part1 = clone
@@ -133,9 +145,9 @@ local function weldPiece(
 	trove:Add(clone)
 end
 
--- Viste al personaje con un modelo de ServerStorage.SkinModels: cada pieza toma el tamaño y el
--- lugar de la parte del mismo nombre, así sigue las animaciones. Las piezas extra (el pelo) se
--- pegan a la cabeza, escaladas como la cabeza.
+-- Viste al personaje (ya con el cuerpo de bloques) con un modelo de ServerStorage.SkinModels.
+-- Cada pieza conserva su tamaño y se pega a su parte del cuerpo, así sigue las animaciones.
+-- La pieza que se llama como la parte la tapa; las demás (pelo, rodillas) solo se le agregan.
 local function dressModel(character: Model, modelName: string, trove: TroveObject)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid == nil or humanoid.RigType ~= Enum.HumanoidRigType.R15 then
@@ -148,33 +160,27 @@ local function dressModel(character: Model, modelName: string, trove: TroveObjec
 		warn(`[Skin] falta el modelo {modelName} en ServerStorage.{MODELS_FOLDER}`)
 		return
 	end
-	local templateHead = template:FindFirstChild("Head")
-	local head = character:FindFirstChild("Head")
 	for _, piece in template:GetChildren() do
-		if not piece:IsA("BasePart") or piece.Name == "HumanoidRootPart" then
+		if not piece:IsA("BasePart") then
 			continue
 		end
-		local size = piece.Size
-		if math.min(size.X, size.Y, size.Z) < MIN_PIECE_SIZE then
+		local attach = piece:GetAttribute(ATTACH_ATTRIBUTE)
+		local targetName = if type(attach) == "string" then attach else piece.Name
+		local target = if R15_PARTS[targetName] then character:FindFirstChild(targetName) else nil
+		if target == nil or not target:IsA("BasePart") then
 			continue
 		end
-		if R15_PARTS[piece.Name] then
-			local target = character:FindFirstChild(piece.Name)
-			if target ~= nil and target:IsA("BasePart") then
-				hidePart(target, trove)
-				weldPiece(character, piece, target, target.CFrame, target.Size, trove)
-			end
-		elseif
-			templateHead ~= nil
-			and templateHead:IsA("BasePart")
-			and head ~= nil
-			and head:IsA("BasePart")
-		then
-			local ratio = head.Size / templateHead.Size
-			local relative = templateHead.CFrame:ToObjectSpace(piece.CFrame)
-			local cframe = head.CFrame * CFrame.new(relative.Position * ratio) * relative.Rotation
-			weldPiece(character, piece, head, cframe, size * ratio, trove)
+		if piece.Name == targetName then
+			hidePart(target, trove)
 		end
+		local offset = piece:GetAttribute(OFFSET_ATTRIBUTE)
+		weldPiece(
+			character,
+			piece,
+			target,
+			if typeof(offset) == "CFrame" then offset else CFrame.identity,
+			trove
+		)
 	end
 end
 
@@ -252,10 +258,63 @@ local function clear(player: Player)
 	end
 end
 
+-- Deja al personaje con el cuerpo de bloques (`wantsBlock`) o con el de su avatar.
+-- Devuelve true si ya lo tiene. Si hay que cambiarlo devuelve false y, al terminar, se vuelve a
+-- llamar a refresh: así, si mientras tanto cambió de skin o de bando, gana lo último.
+-- Ojo: Roblox reemplaza las partes del cuerpo (menos HumanoidRootPart); nadie debe guardarlas.
+local function ensureBody(
+	player: Player,
+	character: Model,
+	humanoid: Humanoid,
+	wantsBlock: boolean
+): boolean
+	local body = bodies[player]
+	if body == nil or body.character ~= character then
+		if not wantsBlock then
+			return true
+		end
+		body = {
+			character = character,
+			original = humanoid:GetAppliedDescription(),
+			isBlock = false,
+			busy = false,
+		}
+		bodies[player] = body
+	end
+	if body.busy then
+		return false
+	end
+	if body.isBlock == wantsBlock then
+		return true
+	end
+	body.busy = true
+	task.spawn(function()
+		local ok, err = pcall(function()
+			humanoid:ApplyDescriptionAsync(
+				if wantsBlock then SkinLooks.toBlockBody(body.original) else body.original
+			)
+		end)
+		if not ok then
+			warn(`[Skin] no se pudo cambiar el cuerpo de {player.Name}: {err}`)
+		end
+		-- Aunque falle se da por hecho: reintentar sin fin sería peor. Al reaparecer se arregla.
+		body.isBlock = wantsBlock
+		body.busy = false
+		if bodies[player] == body then
+			SkinService.refresh(player)
+		end
+	end)
+	return false
+end
+
 local function doRefresh(player: Player)
 	local character = player.Character
 	if character == nil then
 		return
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid == nil or humanoid.Health <= 0 then
+		return -- al reaparecer, CharacterAppearanceLoaded vuelve a llamar
 	end
 	if not player:HasAppearanceLoaded() then
 		return -- CharacterAppearanceLoaded vuelve a llamar
@@ -274,7 +333,10 @@ local function doRefresh(player: Player)
 	end
 	clear(player)
 	local look = SkinLooks.LOOKS[id]
-	if look == nil then
+	local wantsBlock = look ~= nil
+		and look.model ~= nil
+		and humanoid.RigType == Enum.HumanoidRigType.R15
+	if not ensureBody(player, character, humanoid, wantsBlock) or look == nil then
 		return
 	end
 	local trove = Trove.new()
@@ -304,6 +366,7 @@ function SkinService.OnPlayerAdded(player: Player)
 	end)
 	trove:Connect(player.CharacterRemoving, function()
 		clear(player)
+		bodies[player] = nil
 	end)
 	if player.Character ~= nil and player:HasAppearanceLoaded() then
 		SkinService.refresh(player)
@@ -312,6 +375,7 @@ end
 
 function SkinService.OnPlayerRemoving(player: Player)
 	clear(player)
+	bodies[player] = nil
 	local trove = playerTroves[player]
 	if trove then
 		playerTroves[player] = nil
