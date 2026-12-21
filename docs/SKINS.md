@@ -122,5 +122,6 @@ Toda la lista de abajo, con el **avatar real** de quien la va a usar y no con un
 ## Pendiente
 
 - La skin de prueba que está en el juego sigue siendo la pesada (22,477 triángulos). Hay que cambiarla por la ligera, o quitarla, antes de jugar con más gente.
+- Al correr queda una rendija pequeña por detrás de la cadera. Se corrige en `3_partir.py` alargando la punta de esa unión.
 - `5_preparar_en_studio.luau` junta los pasos que se hicieron a mano con la skin de prueba, pero **ya como script todavía no se ha corrido**. Se prueba con la siguiente skin.
 - La skin de prueba usa un diseño ajeno: solo la ven el dueño del juego y sus amigos, y se quita antes del lanzamiento.
