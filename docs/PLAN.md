@@ -1,6 +1,7 @@
 # Plan del proyecto — "El Zombie"
 
-> **Fase actual: 0 — Arranque** · Inicio: 30 nov 2026 · Meta del MVP: junio 2027
+> **Fase actual: 4 — Contenido y progresión** · Inicio: 30 nov 2026 · Meta del MVP: junio 2027
+> **Avance al 22 dic 2026:** el código va adelantado al calendario, pero las fases 0 a 3 **no están cerradas**: faltan los pendientes del equipo (0.1–0.5, 0.7, 1.1, 1.7), la CI (1.5), los lugares de Roblox (1.6), los ejercicios de las lecciones (2.5, 3.7) y los playtests (2.6, 3.8). Lo que le falta a las tareas ya empezadas está anotado en su issue.
 > **v3 (29 nov 2026):** plan por **fases y subfases** con agentes y orquestador. El detalle de cada subfase (objetivo, entregables, agentes, criterio de salida) está en **[plan/SUBFASES.md](plan/SUBFASES.md)**, y cada subfase es un issue del [tablero](https://github.com/users/MaykMenchaca/projects/1).
 > Cómo trabajar una subfase con Claude: `/orquestador tarea #N` (ver [AGENTES.md](AGENTES.md)). Los cambios a este plan se registran en [DECISIONES.md](DECISIONES.md).
 
