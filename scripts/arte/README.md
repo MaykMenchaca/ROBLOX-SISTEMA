@@ -1,6 +1,7 @@
 # Arte hecho con código
 
 Las skins con modelo 3D se hacen con [`skins/`](skins/), siguiendo la guía [docs/SKINS.md](../../docs/SKINS.md).
+Para pasar un dibujo de 4 vistas a modelo: [`skins/dibujo/`](skins/dibujo/) y [docs/SKINS-DESDE-DIBUJO.md](../../docs/SKINS-DESDE-DIBUJO.md).
 
 Con esto se vuelven a crear los efectos del golpe del bate. Nada se descarga: todo es propio.
 

@@ -80,6 +80,7 @@ Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). Resumen:
 - [docs/plan/SUBFASES.md](docs/plan/SUBFASES.md) — las 55 subfases con agentes y criterios de salida
 - [docs/AGENTES.md](docs/AGENTES.md) — cómo trabajar con el orquestador y los agentes
 - [docs/SKINS.md](docs/SKINS.md) — cómo hacer skins bien a la primera: pasos, errores y lista de revisión
+- [docs/SKINS-DESDE-DIBUJO.md](docs/SKINS-DESDE-DIBUJO.md) — pasar un dibujo de 4 vistas a modelo 3D (forma recomendada)
 - [docs/DECISIONES.md](docs/DECISIONES.md) — decisiones tomadas y por qué
 - [docs/IDEAS.md](docs/IDEAS.md) — ideas pendientes de evaluar
 - [docs/PREGUNTAS.md](docs/PREGUNTAS.md) — banco de preguntas de investigación

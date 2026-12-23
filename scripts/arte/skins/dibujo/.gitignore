@@ -1,0 +1,8 @@
+# Lo que generan los scripts: se vuelve a crear con revisar.sh
+__pycache__/
+fotos/
+fotos.log
+atlas.png
+hoja.png
+modelo.glb
+medidas_*.png
