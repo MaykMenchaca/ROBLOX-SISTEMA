@@ -4,6 +4,19 @@
 
 Los scripts están en [`scripts/arte/skins/`](../scripts/arte/skins/).
 
+## Elegir cómo hacer el modelo
+
+| | Desde un dibujo de 4 vistas **(recomendado)** | Con Hunyuan3D |
+|---|---|---|
+| Sirve para | Personajes con cuerpo de bloques | Formas orgánicas: capas, faldas, monstruos |
+| Parecido al dibujo | Casi igual por los 4 lados | Bien de frente; la espalda la inventa |
+| Hay que darle | Una hoja con las **4 vistas** | **Una sola** vista de frente |
+| Uniones y triángulos | Ya salen bien (de 2,000 a 4,000) | Hay que partir, tapar y bajar triángulos |
+| Internet o cuenta | No | Sí, con tiempo gratis limitado |
+| Pasos | [SKINS-DESDE-DIBUJO.md](SKINS-DESDE-DIBUJO.md) y luego del 5 en adelante de aquí | Todos los de aquí, del 1 al 7 |
+
+Las reglas, los límites y la lista de revisión valen para las dos.
+
 ## Las 7 reglas
 
 1. **Primero se leen las reglas de Roblox**, luego se modela.
@@ -25,6 +38,8 @@ Los scripts están en [`scripts/arte/skins/`](../scripts/arte/skins/).
 | Textura | Una sola de 1024 × 1024 para todo el personaje | [Roblox](https://create.roblox.com/docs/en-us/art/modeling/texture-specifications) la recomienda para personajes |
 
 ## Pasos
+
+**Los pasos 1 a 4 son para Hunyuan3D.** Con un dibujo de 4 vistas se siguen los de [SKINS-DESDE-DIBUJO.md](SKINS-DESDE-DIBUJO.md) y se regresa aquí en el paso 5.
 
 ### 1. La imagen *(persona)*
 - **Una sola vista de frente**, de cuerpo completo, con fondo blanco liso. Con una hoja de 4 vistas, Hunyuan hace 4 muñecos.
@@ -53,7 +68,7 @@ blender -b --factory-startup --python scripts/arte/skins/2_nuca.py -- carpeta vi
 - **No se sube nada** si hay huecos, orillas grises o el `AVISO` de demasiados triángulos.
 
 ### 5. Importar a Studio *(Claude, en la copia local primero)*
-- *Archivo → Importar* con `partido.glb`. El modelo cae en Workspace.
+- *Archivo → Importar* con `partido.glb` (o `modelo.glb`, si salió de un dibujo de 4 vistas). El modelo cae en Workspace.
 - `5_preparar_en_studio.luau` revisa que estén las piezas, que no traiga scripts y que cada una quede en su lugar; luego la guarda en `ServerStorage.SkinModels`.
 - Cada pieza lleva dos datos: `Offset` (dónde va respecto a su parte del cuerpo) y `Attach` (a qué parte se pega, si no es la de su mismo nombre; el pelo va en `Head`). **Sin `Offset` la pieza queda corrida.**
 - Se registra en `src/shared/Config.luau` (`SHOP_ITEMS` y `SHOP_ORDER`) y en `src/server/SkinLooks.luau` (`model`).
@@ -70,7 +85,8 @@ Toda la lista de abajo, con el **avatar real** de quien la va a usar y no con un
 - [ ] 10,742 triángulos o menos, contando el pelo
 - [ ] Una sola textura de 1024
 - [ ] Sin cara en la nuca
-- [ ] Sin huecos ni orillas grises en las 9 fotos de `pose_hoja.png`
+- [ ] Sin huecos ni orillas grises en las fotos dobladas (`pose_hoja.png` o `hoja.png`)
+- [ ] La cara de cerca, girada y **con luz**, al lado de una skin que ya quedó bien
 
 **En el juego, foto al lado de la de Blender**
 - [ ] De frente: los brazos salen de la manga y las manos no se ven más anchas ni corridas
@@ -124,4 +140,5 @@ Toda la lista de abajo, con el **avatar real** de quien la va a usar y no con un
 - La skin de prueba que está en el juego sigue siendo la pesada (22,477 triángulos). Hay que cambiarla por la ligera, o quitarla, antes de jugar con más gente.
 - Al correr queda una rendija pequeña por detrás de la cadera. Se corrige en `3_partir.py` alargando la punta de esa unión.
 - `5_preparar_en_studio.luau` junta los pasos que se hicieron a mano con la skin de prueba, pero **ya como script todavía no se ha corrido**. Se prueba con la siguiente skin.
+- El método del dibujo de 4 vistas **todavía no se ha probado dentro de Roblox**.
 - La skin de prueba usa un diseño ajeno: solo la ven el dueño del juego y sus amigos, y se quita antes del lanzamiento.
