@@ -87,6 +87,10 @@ Correr deja de ser una habilidad y pasa a ser un control de todos: se mantiene S
 El rugido deja sin energía a los humanos dentro de `ROAR_RADIUS` (30 studs): no pueden correr ni recargar durante `ROAR_EXHAUST_TIME` (3 s) y caminan a ×0.85 ese tiempo. Durante el aviso (0.4 s) el zombie ya no se queda quieto: camina a la mitad y no salta. Recarga de 18 s. No afecta a Atrapados. Reemplaza el "frena 2 s" del rugido en CONCEPTO.md y los números de la sección 10 del GDD.
 **Por qué:** el rugido de antes casi no alcanzaba a nadie (20 studs en un mapa de 260 × 230), frenaba poco y dejaba al zombie quieto; quitar la energía usa el sprint de D-20 y sigue siendo justo: quien se mantiene lejos se salva. Se descartó que llegue a todo el mapa: con varios zombies los humanos nunca podrían correr. Decidió: MaykMenchaca (pedido el 2026-12-20).
 
+### D-22 · 2026-12-24 · Dos mapas más: Planeta Esmeralda y Dentro del arcade
+El MVP pasa de 1 a 3 mapas. **Planeta Esmeralda** es para Infección y **Dentro del arcade** es una pista larga con obstáculos para Estampida. Cambia de D-18 el "se juega en el mismo patio": el patio queda para Infección y su Estampida solo se usa si falta la pista. El modo se sigue alternando; el mapa sale al azar entre los de ese modo. Diseños en [mapas/esmeralda.md](mapas/esmeralda.md) y [mapas/arcade.md](mapas/arcade.md).
+**Por qué:** un solo mapa cansa pronto, y correr en un cuadrado no luce la Estampida. El planeta toma solo el ambiente de un anime, sin nombres, personajes ni objetos (derechos de autor). Decidió: MaykMenchaca (pedido el 2026-12-24).
+
 ---
 
 ## Pendientes de decidir

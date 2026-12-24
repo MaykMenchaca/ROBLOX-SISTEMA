@@ -245,7 +245,7 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 - Si los datos no cargaron, esas monedas se pierden (no se guardan).
 
 ## 11. Modo Estampida (entra al MVP: D-18; números *(propuesta)* hasta el playtest)
-**Mapa:** el mismo patio (un mapa menos que construir), con una zona segura en cada extremo (`ZonaA`, `ZonaB`) y la franja de juego en medio, sin callejones.
+**Mapa (D-22):** la pista [Dentro del arcade](mapas/arcade.md), de 360 studs entre zonas, con sus propios tiempos: 4 cruces de 38, 35, 32 y 29 s y 6 monedas por cruce (`src/shared/Maps.luau`). La tabla de abajo es la del patio, que solo se usa para Estampida si falta la pista.
 
 **Reglas**
 1. Los humanos empiezan en `ZonaA`; los zombies (mismo número que D-09), en la franja. Hay `HEAD_START_TIME` para ubicarse.
@@ -268,7 +268,7 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 | Franja: largo entre zonas × ancho (layout) | 80 × 100 studs | 70–100 × 60–120 |
 | Fondo de cada zona segura (layout) | 16 studs | 12–24 |
 
-**Elegir el modo:** se alterna (Infección, Estampida, Infección…), sin votación. Con menos de 3 jugadores se juega Infección. El modo se anuncia en el intermedio.
+**Elegir el modo:** se alterna (Infección, Estampida, Infección…), sin votación. Con menos de 3 jugadores se juega Infección. El modo y el mapa se anuncian en el intermedio. El mapa sale al azar entre los del modo, sin repetir el último si hay otro.
 
 **Para 4.2 (patio):** el layout debe servir a los dos modos: circuito para Infección y dos extremos libres para las zonas.
 

@@ -17,6 +17,7 @@ local RewardRules = require(ReplicatedStorage.Shared.RewardRules)
 local CharacterQuery = require(script.Parent.Parent.CharacterQuery)
 local DataService = require(script.Parent.DataService)
 local InfectionService = require(script.Parent.InfectionService)
+local MapService = require(script.Parent.MapService)
 
 -- Estado de la ronda (se vacía en reset).
 local active = false -- solo se paga entre startRound y finishRound
@@ -180,7 +181,7 @@ function RewardService.onConversion(zombie: Player)
 end
 
 function RewardService.onCross(player: Player)
-	pay(player, Config.CROSS_COINS, "Cruce")
+	pay(player, MapService.getCrossRules().coins, "Cruce")
 end
 
 -- Tras un teletransporte del servidor: ese salto no debe contar como "se movió".

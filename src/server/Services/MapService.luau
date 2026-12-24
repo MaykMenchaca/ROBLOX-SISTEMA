@@ -1,23 +1,102 @@
 --!strict
 -- MapService: dice dónde aparecen los jugadores en la ronda y los lleva ahí.
--- Es un módulo pasivo (sin Init/Start): RoundService lo llama cuando lo necesita.
+-- También es el ÚNICO que cambia de mapa: el puesto es Workspace.Mapa y los demás esperan en
+-- ServerStorage.Mapas (el cliente no los descarga). RoundService lo llama cuando lo necesita.
 -- Si el equipo aún no hizo el mapa, usa un anillo de respaldo alrededor del Baseplate.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
+local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local Config = require(ReplicatedStorage.Shared.Config)
+local Maps = require(ReplicatedStorage.Shared.Maps)
 local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
 local StampedeRules = require(ReplicatedStorage.Shared.StampedeRules)
 
 -- Cuántos puntos al azar se prueban en el anillo de respaldo para elegir el más lejano.
 local FALLBACK_CANDIDATES = 8
 
+-- Carpeta donde esperan los mapas que no se están jugando.
+local STORAGE_NAME = "Mapas"
+local MAP_ID_ATTRIBUTE = "MapId" -- id del catálogo (Maps), lo pone el constructor del mapa
+-- Atributo de los mapas con hoyos o agua: mientras están puestos se guarda el piso general
+-- del lugar (Workspace.Baseplate), que si no los rellena.
+local FALL_ATTRIBUTE = "FallY"
+local BASE_NAME = "Baseplate"
+local STREAM_TIMEOUT = 4 -- espera máxima a que el cliente reciba el mapa (segundos)
+
 local rng = Random.new()
+local visiting: { [Player]: true } = {} -- dueño que está recorriendo el mapa sin ronda
 local warnedNoBaseplate = false
 
 local MapService = {}
+
+local function idOf(model: Instance): string
+	local id = model:GetAttribute(MAP_ID_ATTRIBUTE)
+	return if typeof(id) == "string" then id else Maps.DEFAULT
+end
+
+-- Id del mapa puesto; "" si no hay.
+function MapService.getCurrentId(): string
+	local mapa = Workspace:FindFirstChild("Mapa")
+	return if mapa then idOf(mapa) else ""
+end
+
+-- Ids de los mapas que existen de verdad en este lugar, en el orden del catálogo.
+function MapService.listIds(): { string }
+	local current = MapService.getCurrentId()
+	local storage = ServerStorage:FindFirstChild(STORAGE_NAME)
+	local ids: { string } = {}
+	for _, id in Maps.ORDER do
+		if id == current or (storage and storage:FindFirstChild(id)) then
+			table.insert(ids, id)
+		end
+	end
+	return ids
+end
+
+-- Cambia de mapa: guarda el puesto y saca el pedido. Devuelve false si no existe.
+-- Los mapas se mueven, no se copian: así nunca hay dos a la vez.
+function MapService.load(id: string): boolean
+	if id == MapService.getCurrentId() then
+		return true
+	end
+	local storage = ServerStorage:FindFirstChild(STORAGE_NAME)
+	local nextMap = storage and storage:FindFirstChild(id)
+	if not storage or not nextMap then
+		return false
+	end
+	local current = Workspace:FindFirstChild("Mapa")
+	if current then
+		current.Name = idOf(current)
+		current.Parent = storage
+	end
+	local fromFolder: Instance = if nextMap:GetAttribute(FALL_ATTRIBUTE) then Workspace else storage
+	local base = fromFolder:FindFirstChild(BASE_NAME)
+	if base then
+		base.Parent = if fromFolder == Workspace then storage else Workspace
+	end
+	nextMap.Name = "Mapa"
+	nextMap.Parent = Workspace
+	ReplicatedStorage:SetAttribute(Attributes.MAP, id)
+	return true
+end
+
+-- Tiempos de los cruces en el mapa puesto (los de Config si el mapa no trae los suyos).
+function MapService.getCrossRules(): Maps.CrossRules
+	local info = Maps.get(MapService.getCurrentId())
+	return if info and info.cross
+		then info.cross
+		else {
+			first = Config.CROSS_TIME,
+			step = Config.CROSS_TIME_STEP,
+			minimum = Config.CROSS_TIME_MIN,
+			count = Config.STAMPEDE_MAX_CROSSES,
+			coins = Config.CROSS_COINS,
+		}
+end
 
 -- Punto al azar en un anillo alrededor del centro del Baseplate.
 local function randomRingPosition(baseplate: BasePart): Vector3
@@ -145,9 +224,30 @@ function MapService.teleportTo(player: Player, cframe: CFrame): boolean
 	return true
 end
 
+-- Lleva a un jugador a recorrer el mapa puesto, fuera de una ronda. Cede (espera) a que su
+-- cliente reciba el mapa: si llegara antes, se caería por un piso que aún no existe.
+-- `canArrive` se revisa al final, porque durante la espera pudo empezar una ronda.
+function MapService.visit(player: Player, canArrive: () -> boolean): boolean
+	local target = MapService.getSpawnCFrame()
+	pcall(player.RequestStreamAroundAsync, player, target.Position, STREAM_TIMEOUT)
+	if player.Parent ~= Players or not canArrive() then
+		return false
+	end
+	if not MapService.teleportTo(player, target) then
+		return false
+	end
+	visiting[player] = true
+	return true
+end
+
+function MapService.isVisiting(player: Player): boolean
+	return visiting[player] == true
+end
+
 -- Reaparecer = volver al SpawnLocation del lobby.
 -- LoadCharacter puede tardar; quien la llame debe usar task.spawn.
 function MapService.sendToLobby(player: Player): ()
+	visiting[player] = nil
 	if player.Parent ~= Players then
 		return
 	end
@@ -157,6 +257,14 @@ function MapService.sendToLobby(player: Player): ()
 	if not ok then
 		warn("[MapService] No se pudo reaparecer a " .. player.Name .. ": " .. tostring(err))
 	end
+end
+
+function MapService.Init()
+	ReplicatedStorage:SetAttribute(Attributes.MAP, MapService.getCurrentId())
+end
+
+function MapService.OnPlayerRemoving(player: Player)
+	visiting[player] = nil
 end
 
 return MapService

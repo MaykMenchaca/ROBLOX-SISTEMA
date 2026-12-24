@@ -1,6 +1,6 @@
 --!strict
 -- StampedeService: dueño del modo Estampida (zonas seguras, colocación, reaparición y
--- cruces). Es el ÚNICO que escribe los atributos CrossNumber, CrossTarget y
+-- cruces). Es el ÚNICO que escribe los atributos CrossNumber, CrossCount, CrossTarget y
 -- CrossTargetPosition.
 -- Es pasivo salvo Init: RoundService lo llama cuando toca jugar Estampida.
 -- Todo se decide en el servidor; el cliente solo lee los atributos.
@@ -215,6 +215,7 @@ function StampedeService.startRound(participants: { Player }): boolean
 	zones = found
 	stripCenter = found.ZonaA.cframe.Position:Lerp(found.ZonaB.cframe.Position, 0.5)
 	home = "ZonaA"
+	ReplicatedStorage:SetAttribute(Attributes.CROSS_COUNT, MapService.getCrossRules().count)
 	GrabService.setSafeArea(StampedeService.isInAnyZone)
 
 	-- Primero los humanos, para saber de quién alejar a los zombies.
@@ -243,19 +244,15 @@ function StampedeService.runCrosses(hooks: CrossHooks): boolean
 	if not current then
 		return false
 	end
-	for index = 1, Config.STAMPEDE_MAX_CROSSES do
+	local rules = MapService.getCrossRules()
+	for index = 1, rules.count do
 		local targetName = StampedeRules.targetZone(index)
 		local target = current[targetName]
 		arrived = {}
 		currentTarget = targetName
 		setCross(index, targetName, target.cframe.Position)
 		GrabService.enable()
-		local seconds = StampedeRules.crossTime(
-			index,
-			Config.CROSS_TIME,
-			Config.CROSS_TIME_STEP,
-			Config.CROSS_TIME_MIN
-		)
+		local seconds = StampedeRules.crossTime(index, rules.first, rules.step, rules.minimum)
 		if not hooks.countdown(seconds, hooks.isOver) then
 			return false
 		end
@@ -293,10 +290,7 @@ function StampedeService.runCrosses(hooks: CrossHooks): boolean
 			return false
 		end
 		-- Descanso entre cruces (no después del último).
-		if
-			index < Config.STAMPEDE_MAX_CROSSES
-			and not hooks.countdown(Config.CROSS_REST_TIME, hooks.isOver)
-		then
+		if index < rules.count and not hooks.countdown(Config.CROSS_REST_TIME, hooks.isOver) then
 			return false
 		end
 	end

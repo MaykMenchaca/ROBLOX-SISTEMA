@@ -112,6 +112,7 @@ return table.freeze({
 	RESULTS_TIME = 8, -- tiempo mostrando el resultado y los premios (segundos; se ajusta en el playtest 3.8)
 	MAP_FALLBACK_RADIUS = 60, -- radio de los puntos de respaldo si no hay mapa (studs)
 	MAP_FALLBACK_MIN_RADIUS = 25, -- radio mínimo del anillo: no caer sobre el lobby (studs)
+	LOBBY_MIN_Y = 45, -- por encima de esta altura es el lobby; por debajo, el mapa (studs)
 	SPAWN_HEIGHT_OFFSET = 3, -- altura extra al aparecer para no quedar enterrado (studs)
 	ZOMBIE_HIGHLIGHT_COLOR = Color3.fromRGB(60, 220, 90), -- color del resplandor del zombie (RGB)
 

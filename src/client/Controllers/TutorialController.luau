@@ -64,13 +64,15 @@ end
 
 local function startInfo(): TutorialRules.StartInfo
 	local player = Players.LocalPlayer
-	local character = getBody()
+	local character, _, root = getBody()
+	-- Solo se practica en el lobby: el dueño puede estar recorriendo un mapa sin ronda.
+	local inLobby = root ~= nil and root.Position.Y > Config.LOBBY_MIN_Y
 	return {
 		done = player:GetAttribute(Attributes.TUTORIAL_DONE),
 		rol = player:GetAttribute(Attributes.ROL),
 		phase = ReplicatedStorage:GetAttribute(Attributes.PHASE),
 		-- Presence: en celular puede haber un anuncio antes de que la persona vea el juego.
-		alive = character ~= nil and player.Presence == Enum.PlayerPresence.Connected,
+		alive = character ~= nil and inLobby and player.Presence == Enum.PlayerPresence.Connected,
 	}
 end
 
