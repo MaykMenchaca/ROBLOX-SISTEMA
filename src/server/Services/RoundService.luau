@@ -374,9 +374,9 @@ function RoundService.canChangeMap(): boolean
 end
 
 -- Fija (o quita con nil) el mapa de las próximas rondas. Quien llama ya revisó el permiso.
--- Devuelve false si hay ronda o el mapa no existe.
+-- Devuelve false si hay ronda o el mapa no existe. Quitarlo se puede siempre.
 function RoundService.setForcedMap(id: string?): boolean
-	if not RoundService.canChangeMap() then
+	if id and not RoundService.canChangeMap() then
 		return false
 	end
 	if id and (not Maps.get(id) or not MapService.load(id)) then

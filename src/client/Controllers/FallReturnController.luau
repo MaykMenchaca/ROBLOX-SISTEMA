@@ -3,6 +3,7 @@
 -- El mapa dice hasta dónde se puede caer con el atributo "FallY" (altura del centro del
 -- personaje); sin él no hace nada. Solo mueve a TU personaje: no manda nada al servidor.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -22,7 +23,9 @@ type Spot = { at: number, cframe: CFrame }
 local FallReturnController = {}
 
 local spots: { Spot } = {}
-local spotsMap: Instance? = nil -- mapa de esos lugares: al cambiar de mapa ya no sirven
+-- Mapa y personaje de esos lugares: si alguno cambia, ya no sirven.
+local spotsMap: Instance? = nil
+local spotsCharacter: Instance? = nil
 local params = RaycastParams.new()
 
 local function remember(root: BasePart, character: Instance)
@@ -50,18 +53,18 @@ end
 
 local function check()
 	local mapa = Workspace:FindFirstChild("Mapa")
-	if mapa ~= spotsMap then
+	local character = Players.LocalPlayer.Character
+	if mapa ~= spotsMap or character ~= spotsCharacter then
 		spotsMap = mapa
+		spotsCharacter = character
 		table.clear(spots)
 	end
 	local fallY = mapa and mapa:GetAttribute("FallY")
 	local root, humanoid = LocalPush.getRoot()
-	if
-		typeof(fallY) ~= "number"
-		or not root
-		or not humanoid
-		or root.Position.Y > Config.LOBBY_MIN_Y
-	then
+	if typeof(fallY) ~= "number" or not root or not humanoid then
+		return -- anclado por un agarre: se conservan los lugares para cuando lo suelten
+	end
+	if root.Position.Y > Config.LOBBY_MIN_Y then
 		table.clear(spots)
 		return
 	end
@@ -84,7 +87,6 @@ local function check()
 		push:Destroy()
 	end
 	root.AssemblyLinearVelocity = Vector3.zero
-	local character = root.Parent
 	if character and character:IsA("Model") then
 		character:PivotTo((target :: CFrame) + Vector3.new(0, LIFT, 0))
 	end

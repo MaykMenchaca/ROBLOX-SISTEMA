@@ -20,6 +20,7 @@ local LOBBY = "lobby" -- volver al lobby
 
 local MapVisitService = {}
 
+local chooser: Player? = nil -- quién dejó fijo el mapa
 local busy = false -- una visita a la vez: el viaje espera a que cargue el mapa
 
 local function onRequest(player: Player, request: unknown)
@@ -31,9 +32,11 @@ local function onRequest(player: Player, request: unknown)
 	end
 	if request == AUTO then
 		RoundService.setForcedMap(nil)
+		chooser = nil
 	elseif request == LOBBY then
 		MapService.sendToLobby(player)
 	elseif Maps.get(request) and RoundService.setForcedMap(request) then
+		chooser = player
 		busy = true
 		local ok, err = pcall(MapService.visit, player, RoundService.canChangeMap)
 		busy = false
@@ -45,6 +48,14 @@ end
 
 function MapVisitService.Start()
 	Net.on(RemoteNames.REQUEST_MAP, MAX_PER_SECOND, onRequest)
+end
+
+-- Si se va quien fijó el mapa, nadie más podría quitarlo: vuelve a ser al azar.
+function MapVisitService.OnPlayerRemoving(player: Player)
+	if chooser == player then
+		chooser = nil
+		RoundService.setForcedMap(nil)
+	end
 end
 
 return MapVisitService

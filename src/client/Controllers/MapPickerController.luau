@@ -44,7 +44,7 @@ local function setOpen(open: boolean)
 	if panelRoot then
 		panelRoot.Visible = open
 	end
-	SprintStick.setBlocked(open)
+	SprintStick.setBlocked(open, "Maps")
 end
 
 local function update()

@@ -39,6 +39,7 @@ local lockStroke: UIStroke? = nil
 
 local enabled = false
 local blocked = false -- la tienda está abierta: tapa la palanca
+local blockers: { [string]: true } = {} -- paneles abiertos que la tapan
 local notify: ((wants: boolean) -> ())? = nil
 local wants = false
 local touch: InputObject? = nil -- el dedo que mueve la palanca
@@ -189,8 +190,10 @@ function SprintStick.setEnabled(on: boolean)
 end
 
 -- Mientras la tienda esté abierta, un dedo sobre el panel no debe contar como palanca.
-function SprintStick.setBlocked(on: boolean)
-	blocked = on
+-- Cada panel usa su propio `owner`: cerrar uno no quita el bloqueo del otro.
+function SprintStick.setBlocked(on: boolean, owner: string)
+	blockers[owner] = if on then true else nil
+	blocked = next(blockers) ~= nil
 	if on then
 		SprintStick.cancel()
 	end

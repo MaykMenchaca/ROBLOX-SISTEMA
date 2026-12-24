@@ -41,7 +41,7 @@ Regla de oro: **tareas pequeñas**. Si una subfase crece más de 8 tareas, el or
 ## Lo que nos dijo la investigación
 
 1. **Retención antes que monetización:** el algoritmo de Roblox mide días jugados (D1, D2–7, D8–28), tiempo de juego y **días jugando con amigos**.
-2. **El MVP es pequeño:** lobby, 1 mapa, agarre de 3 s con forcejeo y rescate, guardado de monedas.
+2. **El MVP es pequeño:** lobby, 3 mapas ([D-22](DECISIONES.md)), agarre de 3 s con forcejeo y rescate, guardado de monedas.
 3. **Móvil primero:** más del 70 % juega en celular.
 4. **Arquitectura simple:** ModuleScripts sin Knit, arranque único con `Services/`, el servidor decide todo.
 5. **Rojo para el código, Team Create para los mapas**, y nunca mezclarlos.
