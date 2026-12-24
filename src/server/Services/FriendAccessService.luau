@@ -1,7 +1,8 @@
 --!strict
 -- FriendAccessService: decide quién ve los artículos de prueba de la tienda (friendsOnly).
 -- Los ven el dueño del juego y sus amigos de Roblox; en Studio, todos (para probar).
--- Es el único que escribe el atributo FriendAccess del jugador. El cliente solo lo usa para
+-- También dice quién es el dueño: solo él puede elegir y visitar mapas (MapAccess).
+-- Es el único que escribe los atributos FriendAccess y MapAccess del jugador. El cliente solo lo usa para
 -- dibujar; ShopService y SkinService deciden con el valor que puso el servidor.
 
 local GroupService = game:GetService("GroupService")
@@ -60,7 +61,20 @@ local function decide(player: Player): boolean
 	return false
 end
 
+-- ¿Es el dueño del juego? (en Studio, todos: es para probar)
+function FriendAccessService.isOwner(player: Player): boolean
+	if RunService:IsStudio() then
+		return true
+	end
+	local owner = getOwnerId()
+	return owner ~= nil and owner > 0 and player.UserId == owner
+end
+
 function FriendAccessService.OnPlayerAdded(player: Player)
+	local isOwner = FriendAccessService.isOwner(player)
+	if player.Parent == Players then
+		player:SetAttribute(Attributes.MAP_ACCESS, isOwner)
+	end
 	local hasAccess = decide(player)
 	if player.Parent == Players then
 		player:SetAttribute(Attributes.FRIEND_ACCESS, hasAccess)

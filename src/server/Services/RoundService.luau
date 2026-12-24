@@ -9,6 +9,8 @@ local RunService = game:GetService("RunService")
 
 local Attributes = require(ReplicatedStorage.Shared.Attributes)
 local Config = require(ReplicatedStorage.Shared.Config)
+local MapRules = require(ReplicatedStorage.Shared.MapRules)
+local Maps = require(ReplicatedStorage.Shared.Maps)
 local RoundRules = require(ReplicatedStorage.Shared.RoundRules)
 local StampedeRules = require(ReplicatedStorage.Shared.StampedeRules)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -38,6 +40,9 @@ local forcedZombie: Player? = nil
 local currentMode: Types.Mode = "Infection"
 local lastMode: Types.Mode? = nil
 local forcedMode: Types.Mode? = nil
+-- Mapa de la última ronda (para no repetirlo) y el elegido por el dueño (nil = al azar).
+local lastMap: string? = nil
+local forcedMap: string? = nil
 local stampedeDone = false -- true cuando ya se jugaron todos los cruces
 
 -- Único lugar que cambia el modo (variable y atributo visible).
@@ -124,20 +129,49 @@ local function humanPositions(): { Vector3 }
 	return positions
 end
 
--- Un ciclo completo: espera, intermedio, ventaja, ronda y resultados.
-local function runCycle()
-	waitForPlayers()
-	-- El modo se elige antes del intermedio para que el cliente lo pueda anunciar.
-	local mode = StampedeRules.pickMode(
-		lastMode,
-		updatePlayerCount(),
-		Config.STAMPEDE_MIN_PLAYERS,
-		forcedMode
-	)
+-- Elige modo y mapa de la siguiente ronda y pone el mapa. Se hace antes del intermedio:
+-- así el cliente lo anuncia y tiene esos segundos para recibirlo.
+local function prepareRound()
+	local count = updatePlayerCount()
+	local mode = StampedeRules.pickMode(lastMode, count, Config.STAMPEDE_MIN_PLAYERS, forcedMode)
+	local mapId: string? = nil
+	if forcedMap then
+		mapId = forcedMap
+		mode = MapRules.modeFor(Maps.modesOf(forcedMap), mode, count, Config.STAMPEDE_MIN_PLAYERS)
+	else
+		mapId = MapRules.pick(
+			MapService.listIds(),
+			Maps.modesOf,
+			mode,
+			lastMap,
+			function(a: number, b: number): number
+				return rng:NextInteger(a, b)
+			end
+		)
+	end
+	local previous = MapService.getCurrentId()
+	-- Sin mapa para ese modo se sigue con el que está puesto.
+	if mapId and not MapService.load(mapId) then
+		warn(`[RoundService] no existe el mapa {mapId}: se usa el que está puesto.`)
+	end
+	if MapService.getCurrentId() ~= previous then
+		-- A quien recorría el mapa anterior se le acaba de ir el piso: vuelve al lobby.
+		for _, player in Players:GetPlayers() do
+			if MapService.isVisiting(player) then
+				task.spawn(MapService.sendToLobby, player)
+			end
+		end
+	end
 	if mode == "Stampede" and not StampedeService.isAvailable() then
 		mode = "Infection"
 	end
 	setMode(mode)
+end
+
+-- Un ciclo completo: espera, intermedio, ventaja, ronda y resultados.
+local function runCycle()
+	waitForPlayers()
+	prepareRound()
 	local enough = countdown("Intermission", Config.INTERMISSION_TIME, function()
 		return updatePlayerCount() < Config.MIN_PLAYERS
 	end)
@@ -158,6 +192,7 @@ local function runCycle()
 		setMode("Infection")
 	end
 	lastMode = currentMode
+	lastMap = MapService.getCurrentId()
 	stampedeDone = false
 
 	local zombieCount = RoundRules.countInitialZombies(#list, Config.INITIAL_ZOMBIE_STEPS)
@@ -184,6 +219,9 @@ local function runCycle()
 		for _, player in list do
 			if InfectionService.getRol(player) == "Humano" then
 				MapService.teleportToMap(player)
+			elseif MapService.isVisiting(player) then
+				-- Estaba recorriendo el mapa: vuelve al lobby para no salir con ventaja.
+				task.spawn(MapService.sendToLobby, player)
 			end
 		end
 	end
@@ -330,6 +368,29 @@ function RoundService.setForcedMode(mode: Types.Mode?): boolean
 	return true
 end
 
+-- ¿Se puede cambiar de mapa ahora? Solo sin ronda en marcha.
+function RoundService.canChangeMap(): boolean
+	return currentPhase == "Lobby" or currentPhase == "Intermission"
+end
+
+-- Fija (o quita con nil) el mapa de las próximas rondas. Quien llama ya revisó el permiso.
+-- Devuelve false si hay ronda o el mapa no existe. Quitarlo se puede siempre.
+function RoundService.setForcedMap(id: string?): boolean
+	if id and not RoundService.canChangeMap() then
+		return false
+	end
+	if id and (not Maps.get(id) or not MapService.load(id)) then
+		return false
+	end
+	forcedMap = id
+	ReplicatedStorage:SetAttribute(Attributes.FORCED_MAP, id or "")
+	-- En pleno intermedio ya se habían elegido modo y mapa: se vuelve a elegir.
+	if currentPhase == "Intermission" then
+		prepareRound()
+	end
+	return true
+end
+
 function RoundService.OnPlayerRemoving(player: Player)
 	participants[player] = nil
 	if forcedZombie == player then
@@ -350,6 +411,7 @@ function RoundService.Init()
 	ReplicatedStorage:SetAttribute(Attributes.HUMANS_LEFT, 0)
 	ReplicatedStorage:SetAttribute(Attributes.WINNER, "")
 	ReplicatedStorage:SetAttribute(Attributes.LAST_SURVIVOR, "")
+	ReplicatedStorage:SetAttribute(Attributes.FORCED_MAP, "")
 end
 
 function RoundService.Start()

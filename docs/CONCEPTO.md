@@ -127,7 +127,7 @@ Estilo **caricatura / low poly**, de tamaño mediano y con rutas de escape en fo
 
 **Entra en el MVP:**
 - Modo Infección con agarre, forcejeo y rescate.
-- 1 mapa (el patio de la escuela).
+- 3 mapas: el patio de la escuela y Planeta Esmeralda (Infección) y Dentro del arcade (Estampida) ([D-22](DECISIONES.md)).
 - 2 habilidades por bando.
 - Monedas, guardado de datos y una tienda con 6 a 10 skins.
 - Controles e interfaz para celular.

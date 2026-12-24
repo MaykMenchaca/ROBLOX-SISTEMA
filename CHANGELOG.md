@@ -9,6 +9,10 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Agregado
 
+- Mapa nuevo "Planeta Esmeralda" (Infección): 9 islas de pasto azul sobre agua verde, unidas por puentes, con géiseres que te lanzan de una isla a otra y miradores.
+- Mapa nuevo "Dentro del arcade" (Estampida): pista larga de neón con barras que giran, pisos que se apagan, bloques que empujan y un puente seguro. Son 4 cruces más largos que pagan 6 monedas cada uno. Si caes a un hoyo o al agua, regresas al último piso firme.
+- El mapa cambia entre rondas y se anuncia en el intermedio.
+- Botón MAPAS, solo para el dueño del juego: elige un mapa, lo visita sin esperar una ronda y queda fijo para las siguientes hasta tocar AL AZAR.
 - Práctica para jugadores nuevos: en el lobby rescatas a un amigo y luego te atrapan a ti, con los mismos botones de la partida. Sale sola la primera vez, se puede saltar y se repite con el botón **?**. Además, las primeras 2 veces que atrapan a alguien en la ronda, un aviso y una línea te llevan a rescatarlo.
 - Zona de golpe del bate: con el bate listo, el piso muestra hasta dónde llega. Azul = nadie al alcance; naranja (y el botón dice ¡PÉGALE!) = si golpeas ahora, le das.
 - Guía y programa para pasar un dibujo de 4 vistas a un modelo 3D de skin, con un personaje de ejemplo ([docs/SKINS-DESDE-DIBUJO.md](docs/SKINS-DESDE-DIBUJO.md)).

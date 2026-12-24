@@ -17,6 +17,7 @@ local SKILL_FEEDBACK = "SkillFeedback" -- servidor -> cliente
 local ROUND_MOMENT = "RoundMoment" -- servidor -> cliente
 local BUFF_TAKEN = "BuffTaken" -- servidor -> cliente
 local TUTORIAL_FINISHED = "TutorialFinished"
+local REQUEST_MAP = "RequestMap"
 
 return table.freeze({
 	FOLDER = "Remotes",
@@ -32,6 +33,7 @@ return table.freeze({
 	ROUND_MOMENT = ROUND_MOMENT,
 	BUFF_TAKEN = BUFF_TAKEN,
 	TUTORIAL_FINISHED = TUTORIAL_FINISHED,
+	REQUEST_MAP = REQUEST_MAP,
 	ALL = table.freeze({
 		REQUEST_STRUGGLE,
 		REQUEST_RESCUE,
@@ -45,5 +47,6 @@ return table.freeze({
 		ROUND_MOMENT,
 		BUFF_TAKEN,
 		TUTORIAL_FINISHED,
+		REQUEST_MAP,
 	}),
 })

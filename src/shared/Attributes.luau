@@ -20,7 +20,15 @@ return table.freeze({
 	-- Habilidad que presta un pedestal de práctica (atributo de la parte, lo pone el mapa).
 	SKILL_ID = "SkillId",
 	MODE = "Mode",
+	-- Mapa puesto (id de Maps). Solo lo escribe MapService.
+	MAP = "Map",
+	-- Mapa elegido a mano por el dueño ("" = automático). Solo lo escribe RoundService.
+	FORCED_MAP = "ForcedMap",
+	-- true si el jugador puede elegir y visitar mapas (el dueño). Solo FriendAccessService.
+	MAP_ACCESS = "MapAccess",
 	CROSS_NUMBER = "CrossNumber",
+	-- Cruces de la ronda (depende del mapa). Solo lo escribe StampedeService.
+	CROSS_COUNT = "CrossCount",
 	CROSS_TARGET = "CrossTarget",
 	CROSS_TARGET_POSITION = "CrossTargetPosition",
 	-- Monedas del jugador (atributo del Player). Solo lo escribe DataService.

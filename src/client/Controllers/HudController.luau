@@ -10,6 +10,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
 local Config = require(Shared:WaitForChild("Config"))
+local Maps = require(Shared:WaitForChild("Maps"))
 local HudText = require(Shared:WaitForChild("HudText"))
 local MomentRules = require(Shared:WaitForChild("MomentRules"))
 
@@ -120,7 +121,7 @@ local function render()
 		lastSurvivor = readString(Attributes.LAST_SURVIVOR),
 		mode = readString(Attributes.MODE),
 		crossNumber = readNumber(Attributes.CROSS_NUMBER),
-		maxCrosses = Config.STAMPEDE_MAX_CROSSES,
+		maxCrosses = readNumber(Attributes.CROSS_COUNT),
 		crossTarget = readString(Attributes.CROSS_TARGET),
 	}
 	local title, main, showCounts = HudText.card(state)
@@ -277,7 +278,12 @@ local function onPhaseChanged()
 	local phase = readString(Attributes.PHASE)
 	local mode = readString(Attributes.MODE)
 	local isZombie = Players.LocalPlayer:GetAttribute(Attributes.ROL) == "Zombie"
-	if phase == "HeadStart" then
+	if phase == "Intermission" then
+		local map = Maps.get(readString(Attributes.MAP))
+		if map then
+			HudController.announce(`SIGUIENTE MAPA: {map.name}`, map.color)
+		end
+	elseif phase == "HeadStart" then
 		if isZombie then
 			HudController.announce("¡ERES EL ZOMBIE!", Colors.Zombie)
 		elseif mode == "Stampede" then

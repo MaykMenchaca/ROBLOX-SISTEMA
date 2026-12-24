@@ -51,6 +51,7 @@ local HELP = table.concat({
 	"zombie <jugador>  (siempre entre los zombies iniciales)",
 	"zombie off  (vuelve al sorteo normal)",
 	"mode stampede|infection|off  (fija el modo de la próxima ronda)",
+	"map <Patio|Esmeralda|Arcade>|off  (fija el mapa de las próximas rondas; sin ronda en marcha)",
 	"coins <jugador> <n>  (suma monedas; entero de 1 a 1000)",
 	"data <jugador>  (monedas, estadísticas y almacén)",
 	"datareload <jugador>  (cierra y vuelve a abrir sus datos: como salir y volver)",
@@ -135,6 +136,14 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 
 	if command == "stats" then
 		return RoundStatsService.describe()
+	end
+
+	if command == "map" then
+		local id = if typeof(a) == "string" and a ~= "off" then a else nil
+		if not RoundService.setForcedMap(id) then
+			return "no se pudo: hay ronda en marcha o el mapa no existe"
+		end
+		return `mapa fijo: {id or "ninguno (al azar)"}`
 	end
 
 	if command == "zombie" and (a == nil or a == "off") then

@@ -48,6 +48,12 @@ local MomentRules = require(ReplicatedStorage.Shared.MomentRules)
 
 local TutorialRules = require(ReplicatedStorage.Shared.TutorialRules)
 
+local MapRules = require(ReplicatedStorage.Shared.MapRules)
+
+local Maps = require(ReplicatedStorage.Shared.Maps)
+
+local ObstacleRules = require(ReplicatedStorage.Shared.ObstacleRules)
+
 local SkinLooks = require(script.Parent.Parent.SkinLooks)
 
 local SelfTests = {}
@@ -2014,6 +2020,63 @@ function SelfTests.run(): (number, number)
 		check("tutorial parte 1", TutorialRules.partOf("Rescued") == 1)
 		check("tutorial parte 2", TutorialRules.partOf("Coming") == 2)
 		check("tutorial final", TutorialRules.partOf("Done") == nil)
+	end
+
+	-- Varios mapas: elegir modo y mapa
+	do
+		local modes: { [string]: { MapRules.Mode } } =
+			{ A = { "Infection" }, B = { "Infection" }, C = { "Stampede" } }
+		local function modesOf(id: string): { MapRules.Mode }
+			return modes[id]
+		end
+		local function first(a: number, _b: number): number
+			return a
+		end
+		local ids = { "A", "B", "C" }
+		check("mapa por modo", MapRules.pick(ids, modesOf, "Stampede", nil, first) == "C")
+		check("mapa sin repetir", MapRules.pick(ids, modesOf, "Infection", "A", first) == "B")
+		check("mapa único sí repite", MapRules.pick(ids, modesOf, "Stampede", "C", first) == "C")
+		check("mapa inexistente", MapRules.pick({ "A" }, modesOf, "Stampede", nil, first) == nil)
+		check("modo del mapa", MapRules.modeFor({ "Stampede" }, "Infection", 5, 3) == "Stampede")
+		check(
+			"modo pocos jugadores",
+			MapRules.modeFor({ "Stampede" }, "Stampede", 2, 3) == "Infection"
+		)
+		check(
+			"modo que ya tocaba",
+			MapRules.modeFor({ "Infection" }, "Infection", 5, 3) == "Infection"
+		)
+		check("mapa por defecto en el catálogo", Maps.get(Maps.DEFAULT) ~= nil)
+		check("mapa raro", Maps.get(5) == nil and Maps.get("nada") == nil)
+		for _, id in Maps.ORDER do
+			local info = Maps.get(id)
+			check(`catálogo {id}`, info ~= nil and info.name ~= "" and #info.modes > 0)
+		end
+	end
+
+	-- Obstáculos: movimiento y golpes
+	do
+		local function close(a: number, b: number): boolean
+			return math.abs(a - b) < 0.001
+		end
+		check("obstáculo gira", close(ObstacleRules.spinAngle(2, 0.5, 0.25), 1.25))
+		check("obstáculo va", close(ObstacleRules.slide(1, 4, 0), 1))
+		check("obstáculo viene", close(ObstacleRules.slide(3, 4, 0), -1))
+		check("piso encendido", ObstacleRules.blink(0, 4, 0, 0.5, 0.5) == "On")
+		check("piso avisa", ObstacleRules.blink(1.6, 4, 0, 0.5, 0.5) == "Warning")
+		check("piso apagado", ObstacleRules.blink(2.5, 4, 0, 0.5, 0.5) == "Off")
+		local bar = CFrame.new(0, 2, 0)
+		local size = Vector3.new(10, 1, 1)
+		local function hits(position: Vector3): boolean
+			return ObstacleRules.touches(bar, size, position, 1.4, 2.8, 2)
+		end
+		check("golpe de frente", hits(Vector3.new(4, 4, 1)))
+		check("golpe lejos", not hits(Vector3.new(4, 4, 3)))
+		check("golpe saltado", not hits(Vector3.new(4, 5.5, 0)))
+		local from, to = Vector3.new(0, 5, 0), Vector3.new(40, 9, -20)
+		local v = ObstacleRules.launchVelocity(from, to, 1, 196.2)
+		local landed = from + v + Vector3.new(0, -196.2 / 2, 0)
+		check("géiser cae en su sitio", (landed - to).Magnitude < 0.01)
 	end
 
 	if passed == total then

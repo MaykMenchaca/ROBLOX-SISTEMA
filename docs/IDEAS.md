@@ -27,6 +27,9 @@ Cualquier idea es bienvenida: **anótala aquí sin miedo**. En la llamada semana
 | 20 | Bots de prueba en Studio: muñecos que hagan de jugadores para probar agarre, rescate y premios sin abrir varias ventanas | Mayk | Otro | Por revisar | Pedido de Mayk; solo para pruebas (no sale en el juego publicado). Hoy el juego solo cuenta jugadores reales |
 | 21 | Disparar con clic izquierdo en modo apuntar (PC) | Claude | UI | Por revisar | Evaluar en el playtest; de la mira de "Más emoción 1b" |
 | 22 | Personajes elegibles: cada personaje = una skin hecha en Blender + su habilidad propia. Se desbloquean jugando, con monedas (como D-04: nunca con dinero real) | Mayk | Modo de juego | ⏳ Post-MVP | Orden: 1) rugido (hecho, D-21); 2) las demás habilidades de CONCEPTO.md (cáscara, humo, olfato, trepar); 3) juntarlas con las skins de Blender. Referencia: Forsaken. Personajes originales, nunca de otras series (derechos de autor) |
+| 23 | Más mapas de Infección: Plaza de noche, Mercado neón, Feria abandonada (y el panteón de la idea 3) | Claude | Mapa | Por revisar | De la propuesta de 10 mapas; se eligieron 2 (D-22) |
+| 24 | Más pistas de Estampida: Avenida de medianoche, Río Esmeralda, Obra en construcción, Templo perdido | Claude | Mapa | Por revisar | De la misma propuesta; reutilizan los obstáculos del arcade |
+| 25 | Votación de mapa en el lobby | Claude | Modo de juego | Por revisar | Cuando haya 3 o más mapas por modo |
 |   |  |  |  |  |  |
 
 **Áreas:** modo de juego · habilidad · skin · mapa · evento · UI · sonido · monetización · marketing · otro
