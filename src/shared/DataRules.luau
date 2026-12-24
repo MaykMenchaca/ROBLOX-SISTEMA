@@ -14,6 +14,7 @@ export type ProfileData = {
 	RoundsWon: number,
 	Infections: number,
 	WelcomeClaimed: boolean,
+	TutorialDone: boolean,
 	Inventory: { Skins: { [string]: boolean }, Skills: { [string]: boolean } },
 	EquippedSkin: SidePair,
 	EquippedSkill: SidePair,
@@ -27,6 +28,7 @@ DataRules.ID_MAX_LENGTH = 32
 
 local SIDES = { "Humano", "Zombie" }
 local COUNTERS = { "Coins", "RoundsWon", "Infections" }
+local FLAGS = { "WelcomeClaimed", "TutorialDone" }
 local INVENTORY_KINDS = { "Skins", "Skills" }
 
 -- Perfil de un jugador nuevo. Devuelve tablas nuevas en cada llamada: si dos jugadores
@@ -38,6 +40,7 @@ function DataRules.template(humanSkill: string, zombieSkill: string): ProfileDat
 		RoundsWon = 0,
 		Infections = 0,
 		WelcomeClaimed = false,
+		TutorialDone = false,
 		Inventory = { Skins = {}, Skills = {} },
 		EquippedSkin = { Humano = "", Zombie = "" },
 		EquippedSkill = { Humano = humanSkill, Zombie = zombieSkill },
@@ -104,9 +107,11 @@ function DataRules.sanitize(
 		end
 	end
 
-	if typeof(data.WelcomeClaimed) ~= "boolean" then
-		data.WelcomeClaimed = false
-		fixes += 1
+	for _, key in FLAGS do
+		if typeof(data[key]) ~= "boolean" then
+			data[key] = false
+			fixes += 1
+		end
 	end
 
 	if typeof(data.Inventory) ~= "table" then

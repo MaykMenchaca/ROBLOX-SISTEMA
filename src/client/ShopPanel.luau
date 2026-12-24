@@ -23,6 +23,7 @@ export type Card = {
 	scale: UIScale,
 	action: TextLabel,
 	actionFace: Frame,
+	actionStroke: UIStroke,
 	price: Frame,
 	priceText: TextLabel,
 	kind: ShopRules.ItemKind,
@@ -142,8 +143,9 @@ local function createCard(
 	view.Parent = face
 
 	local icon = ShopPanel.buildItemIcon(id, item)
-	icon.Size = UDim2.fromScale(0.8, 0.8)
-	icon.Position = UDim2.fromScale(0.5, 0.55)
+	-- Debajo de la etiqueta del bando y del precio, para que no se encimen.
+	icon.Size = UDim2.fromScale(0.6, 0.6)
+	icon.Position = UDim2.fromScale(0.5, 0.64)
 	icon.Parent = view
 
 	-- Etiqueta del bando, arriba a la izquierda.
@@ -209,7 +211,7 @@ local function createCard(
 	actionFace.BackgroundColor3 = Colors.Green
 	actionFace.BorderSizePixel = 0
 	UiTheme.corner(actionFace, UiTheme.Radius.Pill)
-	UiTheme.stroke(actionFace, Colors.Outline, 2)
+	local actionStroke = UiTheme.stroke(actionFace, Colors.Outline, 2)
 	UiTheme.shade(actionFace)
 	actionFace.Parent = face
 	local action = UiTheme.label("Text", "", Colors.White, 20)
@@ -228,6 +230,7 @@ local function createCard(
 		scale = scale,
 		action = action,
 		actionFace = actionFace,
+		actionStroke = actionStroke,
 		price = priceHolder,
 		priceText = priceText,
 		kind = item.kind,
@@ -288,23 +291,12 @@ local function createOpenButton(gui: ScreenGui): (TextButton, Frame, Frame, Twee
 	local face = Instance.new("Frame")
 	face.Name = "Face"
 	face.Size = UDim2.fromScale(1, 1)
-	face.BackgroundColor3 = Colors.Orange
+	face.BackgroundColor3 = Colors.Panel
 	face.BorderSizePixel = 0
 	face.ZIndex = 2
 	UiTheme.corner(face, UiTheme.Radius.Large)
-	UiTheme.stroke(face)
+	UiTheme.stroke(face, Colors.Orange, 3)
 	UiTheme.shade(face)
-	-- Brillo claro en la parte de arriba.
-	local shine = Instance.new("Frame")
-	shine.Name = "Shine"
-	shine.AnchorPoint = Vector2.new(0.5, 0)
-	shine.Position = UDim2.fromScale(0.5, 0.05)
-	shine.Size = UDim2.fromScale(0.88, 0.4)
-	shine.BackgroundColor3 = Colors.White
-	shine.BackgroundTransparency = 0.8
-	shine.BorderSizePixel = 0
-	UiTheme.corner(shine, UiTheme.Radius.Medium)
-	shine.Parent = face
 	face.Parent = root
 
 	local bag = UiIcons.bag()
@@ -394,7 +386,7 @@ local function createHeader(face: Frame): (TextLabel, TextButton)
 	row.Parent = balance
 
 	-- Botón X redondo (mínimo 44 px).
-	local close = UiTheme.pillButton("Close", "X", Colors.Red, Colors.White, 30)
+	local close = UiTheme.pillButton("Close", "X", Colors.Red, Colors.White, 30, true)
 	close.root.AnchorPoint = Vector2.new(1, 0.5)
 	close.root.Position = UDim2.fromScale(1, 0.5)
 	close.root.Size = UDim2.fromScale(0.2, 0.92)
@@ -422,7 +414,7 @@ local function createTabs(face: Frame): { [Tab]: UiTheme.Button }
 		{ { kind = "Skill", text = "HABILIDADES" }, { kind = "Skin", text = "SKINS" } }
 	do
 		local tab =
-			UiTheme.pillButton(`Tab{info.kind}`, info.text, Colors.PanelLight, Colors.White, 24)
+			UiTheme.pillButton(`Tab{info.kind}`, info.text, Colors.Gray, Colors.White, 24, true)
 		tab.root.LayoutOrder = index
 		tab.root.Size = UDim2.fromScale(0.24, 1)
 		UiTheme.sizeLimit(tab.root, Vector2.new(120, 32), nil)
@@ -484,7 +476,7 @@ local function createConfirm(
 	buy.root.Size = UDim2.fromScale(0.42, 0.18)
 	buy.root.Parent = face
 
-	local cancel = UiTheme.pillButton("Cancel", "CANCELAR", Colors.Gray, Colors.White, 28)
+	local cancel = UiTheme.pillButton("Cancel", "CANCELAR", Colors.Gray, Colors.White, 28, true)
 	cancel.root.Position = UDim2.fromScale(0.52, 0.76)
 	cancel.root.Size = UDim2.fromScale(0.42, 0.18)
 	cancel.root.Parent = face
@@ -649,7 +641,7 @@ function ShopPanel.setTab(refs: Refs, tab: Tab, hidden: { [string]: boolean })
 		if kind == tab then
 			UiTheme.setButtonColor(button, Colors.Yellow, Colors.DarkText)
 		else
-			UiTheme.setButtonColor(button, Colors.PanelLight, Colors.White)
+			UiTheme.setButtonColor(button, Colors.Gray, Colors.White, true)
 		end
 	end
 	local visibles = 0
@@ -687,7 +679,10 @@ function ShopPanel.drawCard(card: Card, state: ShopRules.CardState, missing: num
 	if card.action.Text ~= text then
 		card.action.Text = text
 	end
-	card.actionFace.BackgroundColor3 = color
+	-- Relleno = se puede tocar para algo; solo borde = informa (falta dinero o ya la llevas).
+	local info = state == "CantAfford" or state == "Equipped"
+	card.actionFace.BackgroundColor3 = if info then Colors.Panel else color
+	card.actionStroke.Color = if info then color else UiTheme.lighten(color, 0.45)
 	local owned = state == "Equip" or state == "Equipped" or state == "Unequip"
 	card.price.Visible = not owned
 	card.priceText.TextColor3 = if state == "CantAfford" then Colors.Red else Colors.Gold

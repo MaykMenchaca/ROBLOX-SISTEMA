@@ -82,6 +82,11 @@ local function setSkinAttribute(player: Player, side: ShopRules.Side, id: string
 	player:SetAttribute(name, id)
 end
 
+-- Único lugar que escribe el atributo TutorialDone (el cliente decide si empieza la práctica).
+local function setTutorialDone(player: Player, done: boolean)
+	player:SetAttribute(Attributes.TUTORIAL_DONE, done)
+end
+
 local function newTemplate(): DataRules.ProfileData
 	return DataRules.template(Config.SKILL_ORDER.Humano[1], Config.SKILL_ORDER.Zombie[1])
 end
@@ -148,6 +153,7 @@ local function loadProfile(player: Player)
 	setOwned(player, profile)
 	setSkinAttribute(player, "Humano", profile.Data.EquippedSkin.Humano)
 	setSkinAttribute(player, "Zombie", profile.Data.EquippedSkin.Zombie)
+	setTutorialDone(player, profile.Data.TutorialDone)
 
 	if RunService:IsStudio() then
 		print(`[Data] {player.Name} cargado ({storeName}, mock={usingMock})`)
@@ -240,6 +246,17 @@ function DataService.claimWelcome(player: Player, amount: number): boolean
 
 	profile.Data.WelcomeClaimed = true
 	return DataService.addCoins(player, amount, "bienvenida")
+end
+
+-- El jugador terminó o saltó la práctica para nuevos: ya no le vuelve a salir sola.
+function DataService.finishTutorial(player: Player): boolean
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+	profile.Data.TutorialDone = true
+	setTutorialDone(player, true)
+	return true
 end
 
 -- Avisa cuando los datos de un jugador terminan de cargar.
@@ -352,7 +369,7 @@ function DataService.describe(player: Player): string
 	end
 	local data = profile.Data
 	return `{player.Name}: Coins={data.Coins} RoundsWon={data.RoundsWon} `
-		.. `Infections={data.Infections} WelcomeClaimed={data.WelcomeClaimed} `
+		.. `Infections={data.Infections} WelcomeClaimed={data.WelcomeClaimed} TutorialDone={data.TutorialDone} `
 		.. `Owned={ShopRules.encodeOwned(data.Inventory)} HumanSkin={data.EquippedSkin.Humano} `
 		.. `ZombieSkin={data.EquippedSkin.Zombie} HumanSkill={data.EquippedSkill.Humano} `
 		.. `ZombieSkill={data.EquippedSkill.Zombie} `

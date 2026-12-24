@@ -273,7 +273,8 @@ local function usePusher(player: Player, parts: CharacterQuery.AliveParts)
 	HeldItemService.swing(player)
 	-- La estela y el golpe los dibuja cada cliente (HitFx): aquí solo se avisa dónde fueron.
 	Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Swing", origin, look, player)
-	for _, target in findPushTargets(player, parts, Config.PUSHER_RANGE, Config.PUSHER_CONE) do
+	local range = Config.PUSHER_RANGE + Config.PUSHER_LAG_SLACK
+	for _, target in findPushTargets(player, parts, range, Config.PUSHER_CONE) do
 		target.push(origin, look, Config.PUSHER_PUSH)
 		Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Bonk", target.position, look, player)
 	end

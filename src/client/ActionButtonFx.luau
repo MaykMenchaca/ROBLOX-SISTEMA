@@ -103,18 +103,7 @@ function ActionButtonFx.create(button: TextButton, options: Options): ActionButt
 	-- La tecla (PC) va en una bolita oscura en la esquina, por fuera del círculo.
 	local keyHint = button:FindFirstChild("KeyHint")
 	if keyHint and keyHint:IsA("TextLabel") then
-		keyHint.AnchorPoint = Vector2.new(0.5, 0.5)
-		keyHint.Position = UDim2.fromScale(0.12, 0.12)
-		keyHint.Size = UDim2.fromScale(0.26, 0.26)
-		keyHint.BackgroundColor3 = Colors.Outline
-		keyHint.BackgroundTransparency = 0
-		keyHint.ZIndex = 6
-		UiTheme.corner(keyHint, UiTheme.Radius.Round)
-		UiTheme.stroke(keyHint, options.accent, 2)
-		local hintPadding = Instance.new("UIPadding")
-		hintPadding.PaddingTop = UDim.new(0.18, 0)
-		hintPadding.PaddingBottom = UDim.new(0.18, 0)
-		hintPadding.Parent = keyHint
+		UiTheme.keyBubble(keyHint, options.accent)
 	end
 
 	local waves: { { frame: Frame, stroke: UIStroke } } = {}

@@ -20,7 +20,6 @@ export type Options = {
 	position: UDim2,
 	sizeFraction: number, -- lado del botón = fracción del alto de la pantalla
 	keyHint: string?, -- tecla que se muestra en la esquina (solo con teclado)
-	touchOnly: boolean?, -- true = solo se ve en pantallas táctiles
 }
 
 -- Tamaño del texto en píxeles. El mínimo es 12 porque en un teléfono pequeño
@@ -55,7 +54,6 @@ function ActionButton.create(parent: ScreenGui, options: Options): TextButton
 	button.TextColor3 = Color3.new(1, 1, 1)
 	button.TextStrokeTransparency = 0.3
 	button.Text = options.title
-	button.Visible = if options.touchOnly then UserInputService.TouchEnabled else true
 
 	-- Estilo de la pantalla v2: esquinas, borde oscuro y brillo arriba.
 	UiTheme.corner(button, UDim.new(0.2, 0))

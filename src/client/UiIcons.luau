@@ -11,7 +11,8 @@ local UiIcons = {}
 
 -- Colores de los íconos de habilidad (RGB).
 local WATER = Color3.fromRGB(70, 200, 255)
-local GLOVE = Color3.fromRGB(255, 95, 120)
+local BAT = Color3.fromRGB(255, 70, 170) -- los colores del bate que llevas en la mano
+local BAT_LIGHT = Color3.fromRGB(255, 190, 230)
 local ROAR = Color3.fromRGB(255, 150, 50)
 local LIFE_RED = Color3.fromRGB(235, 60, 70)
 
@@ -86,7 +87,7 @@ function UiIcons.bag(): Frame
 	local icon = holder("BagIcon")
 	local handle = circle(icon, "Handle", Colors.White, Vector2.new(0.5, 0.32), 0.46)
 	handle.BackgroundTransparency = 1
-	UiTheme.stroke(handle, Colors.Outline, 4)
+	UiTheme.stroke(handle, Colors.White, 3) -- clara: se ve sobre los paneles oscuros
 	local body = piece(
 		icon,
 		"Body",
@@ -133,33 +134,48 @@ local function drawWater(icon: Frame)
 	shine.BackgroundTransparency = 0.25
 end
 
--- Guante inflable: puño, pulgar, puño de la manga y líneas de movimiento.
-local function drawGlove(icon: Frame)
-	for index, y in { 0.28, 0.44, 0.6 } do
+-- Bate inflable en diagonal, con sus franjas claras y dos líneas de movimiento.
+local function drawBat(icon: Frame)
+	-- Se dibuja de pie y se inclina todo junto.
+	local bat = holder("Bat")
+	bat.Rotation = 40
+	bat.Parent = icon
+	local parts = {
+		{ color = BAT_LIGHT, center = Vector2.new(0.5, 0.97), size = Vector2.new(0.24, 0.1) },
+		{ color = BAT_LIGHT, center = Vector2.new(0.5, 0.78), size = Vector2.new(0.13, 0.36) },
+		{ color = BAT, center = Vector2.new(0.5, 0.33), size = Vector2.new(0.34, 0.72) },
+	}
+	-- Primero todos los bordes y encima los colores: así las uniones no muestran rayas.
+	for _, info in parts do
+		local border =
+			piece(bat, "Border", Colors.Outline, info.center, info.size, UiTheme.Radius.Pill)
+		border.Size += UDim2.fromScale(0.07, 0.07)
+	end
+	for _, info in parts do
+		local front = piece(bat, "Front", info.color, info.center, info.size, UiTheme.Radius.Pill)
+		front.ZIndex = 2
+	end
+	for _, y in { 0.24, 0.42 } do
+		local band = piece(bat, "Band", BAT_LIGHT, Vector2.new(0.5, y), Vector2.new(0.34, 0.07))
+		band.ZIndex = 3
+	end
+	for index, info in
+		{
+			{ center = Vector2.new(0.2, 0.36), width = 0.3 },
+			{ center = Vector2.new(0.14, 0.54), width = 0.2 },
+		}
+	do
 		local line = piece(
 			icon,
 			`Line{index}`,
 			Colors.White,
-			Vector2.new(0.13, y),
-			Vector2.new(0.18, 0.07),
+			info.center,
+			Vector2.new(info.width, 0.07),
 			UiTheme.Radius.Pill
 		)
+		line.Rotation = 40
 		line.BackgroundTransparency = 0.2
 	end
-	piece(
-		icon,
-		"Cuff",
-		Colors.White,
-		Vector2.new(0.6, 0.82),
-		Vector2.new(0.4, 0.2),
-		UiTheme.Radius.Small
-	)
-	local fist = circle(icon, "Fist", GLOVE, Vector2.new(0.6, 0.45), 0.6)
-	UiTheme.stroke(fist, Colors.Outline, 2)
-	local thumb = circle(icon, "Thumb", GLOVE, Vector2.new(0.36, 0.56), 0.26)
-	UiTheme.stroke(thumb, Colors.Outline, 2)
-	local shine = circle(icon, "Shine", Colors.White, Vector2.new(0.5, 0.3), 0.14)
-	shine.BackgroundTransparency = 0.3
 end
 
 -- Salto: dos flechas "^" una encima de otra.
@@ -269,9 +285,62 @@ function UiIcons.lifeRing(): (Frame, (iconColor: Color3, backColor: Color3) -> (
 		end
 end
 
+-- Cadena que se rompe (forcejear): dos eslabones separados con chispas en medio. Devuelve el
+-- ícono y la función que lo recolorea (color del ícono, color del fondo).
+function UiIcons.brokenChain(): (Frame, (iconColor: Color3, backColor: Color3) -> ())
+	local icon = holder("BrokenChain")
+	local links: { Frame } = {}
+	local holes: { Frame } = {}
+	for _, center in { Vector2.new(0.27, 0.71), Vector2.new(0.73, 0.29) } do
+		local link =
+			piece(icon, "Link", Colors.White, center, Vector2.new(0.56, 0.36), UiTheme.Radius.Pill)
+		link.Rotation = -45
+		UiTheme.stroke(link, Colors.Outline, 2)
+		local hole = piece(
+			link,
+			"Hole",
+			Colors.Panel,
+			Vector2.new(0.5, 0.5),
+			Vector2.new(0.6, 0.38),
+			UiTheme.Radius.Pill
+		)
+		UiTheme.stroke(hole, Colors.Outline, 2)
+		table.insert(links, link)
+		table.insert(holes, hole)
+	end
+	for _, spark in
+		{
+			{ center = Vector2.new(0.3, 0.3), angle = 45 },
+			{ center = Vector2.new(0.42, 0.2), angle = 75 },
+			{ center = Vector2.new(0.7, 0.7), angle = 45 },
+			{ center = Vector2.new(0.58, 0.8), angle = 75 },
+		}
+	do
+		local line = piece(
+			icon,
+			"Spark",
+			Colors.Yellow,
+			spark.center,
+			Vector2.new(0.2, 0.07),
+			UiTheme.Radius.Pill
+		)
+		line.Rotation = spark.angle
+		UiTheme.stroke(line, Colors.Outline, 1)
+	end
+	return icon,
+		function(iconColor: Color3, backColor: Color3)
+			for _, link in links do
+				link.BackgroundColor3 = iconColor
+			end
+			for _, hole in holes do
+				hole.BackgroundColor3 = backColor
+			end
+		end
+end
+
 local SKILL_DRAWERS: { [string]: (icon: Frame) -> () } = {
 	Water = drawWater,
-	Pusher = drawGlove,
+	Pusher = drawBat,
 	Leap = drawLeap,
 	Roar = drawRoar,
 }

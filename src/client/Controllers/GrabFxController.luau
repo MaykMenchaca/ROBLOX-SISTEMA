@@ -12,31 +12,18 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
-local Config = require(Shared:WaitForChild("Config"))
 local GrabFxRules = require(Shared:WaitForChild("GrabFxRules"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local ConversionBar = require(script.Parent.Parent.ConversionBar)
 local GrabEffects = require(script.Parent.Parent.GrabEffects)
+local HeadBar = require(script.Parent.Parent.HeadBar)
 
 type TroveObject = typeof(Trove.new())
 
--- Barra sobre la cabeza (tamaños en studs: el BillboardGui crece y encoge con la distancia).
-local BAR_GUI_SIZE = UDim2.fromScale(4, 0.9)
-local BAR_STUDS_OFFSET = Vector3.new(0, 2.5, 0)
-local ALERT_TEXT = "¡!"
-local ALERT_COLOR = Color3.fromRGB(235, 70, 70)
-local HEAD_STYLE: ConversionBar.Style = {
-	anchorPoint = Vector2.new(0, 0.5),
-	position = UDim2.fromScale(0.2, 0.5),
-	size = UDim2.fromScale(0.8, 0.6),
-}
--- "Pop" al aparecer: la barra crece de 0 a su tamaño con un pequeño rebote.
-local POP_TWEEN_INFO = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 local ROOT_WAIT_TIME = 5 -- segundos que esperamos a que cargue el HumanoidRootPart
 
 -- Lo que sabemos de cada jugador que seguimos.
@@ -178,58 +165,11 @@ local function destroyBar(watched: Watched)
 	end
 end
 
--- Crea el BillboardGui con "¡!" y la barra sobre `adornee`. Todo queda en `barTrove`.
+-- Crea la barra (con su "¡!") sobre `adornee`. Todo queda en `barTrove`.
 local function createBar(watched: Watched, adornee: BasePart, playerGui: PlayerGui)
 	local barTrove = Trove.new()
-
-	local billboard = Instance.new("BillboardGui")
-	billboard.Name = "GrabBar"
-	billboard.Adornee = adornee
-	billboard.Size = BAR_GUI_SIZE
-	billboard.StudsOffset = BAR_STUDS_OFFSET
-	billboard.AlwaysOnTop = true -- se ve también tras las paredes
-	billboard.MaxDistance = Config.GRAB_BAR_MAX_DISTANCE
-	billboard.LightInfluence = 0
-	billboard.ResetOnSpawn = false
-	barTrove:Add(billboard)
-
-	-- Contenedor transparente: el UIScale hace el "pop" de todo a la vez.
-	local content = Instance.new("Frame")
-	content.Name = "Content"
-	content.Size = UDim2.fromScale(1, 1)
-	content.BackgroundTransparency = 1
-	content.Parent = billboard
-
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0
-	scale.Parent = content
-
-	-- "¡!" rojo a la izquierda de la barra: avisa de que alguien está atrapado.
-	local alert = Instance.new("TextLabel")
-	alert.Name = "Alert"
-	alert.Size = UDim2.fromScale(0.18, 1)
-	alert.BackgroundTransparency = 1
-	alert.TextScaled = true
-	alert.Font = Enum.Font.BuilderSansBold
-	alert.TextColor3 = ALERT_COLOR
-	alert.TextStrokeTransparency = 0.3
-	alert.Text = ALERT_TEXT
-	alert.Parent = content
-
-	local sizeConstraint = Instance.new("UITextSizeConstraint")
-	sizeConstraint.MinTextSize = 12
-	sizeConstraint.Parent = alert
-
-	local bar = ConversionBar.new(content, HEAD_STYLE)
-	barTrove:Add(function()
-		bar:destroy()
-	end)
-
-	billboard.Parent = playerGui
-	TweenService:Create(scale, POP_TWEEN_INFO, { Scale = 1 }):Play()
-
+	watched.bar = HeadBar.new(barTrove, adornee, playerGui)
 	watched.barTrove = barTrove
-	watched.bar = bar
 	watched.barAdornee = adornee
 end
 

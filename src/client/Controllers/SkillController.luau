@@ -40,7 +40,9 @@ local SKILL_ANIMATION: { [string]: Animations.AnimationName } = {
 -- Constantes del botón de habilidad.
 local ACTION_NAME = "Skill"
 local KEY_HINT = "Q"
-local FACE_SIZE = 0.82 -- la cara ocupa esto del botón; el resto es el anillo
+local REACH_TITLE = "¡PÉGALE!" -- en lugar del nombre cuando hay a quién darle
+local WAVE_TWEEN = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
+local FACE_SIZE = 0.86 -- la cara ocupa esto del botón; el resto es el anillo
 -- Transparencias del anillo: 0 = se ve, 1 = no se ve (corte en la mitad del degradado).
 local RIGHT_HALF = NumberSequence.new({
 	NumberSequenceKeypoint.new(0, 0),
@@ -66,6 +68,8 @@ type ButtonRefs = {
 	ringLeft: UIGradient,
 	ringFills: { Frame },
 	bounce: UIScale,
+	keyStroke: UIStroke,
+	wave: UIStroke, -- aro que late cuando hay a quién darle
 }
 
 local SkillController = {}
@@ -78,6 +82,9 @@ local skillRemote: RemoteEvent? = nil
 local visibleTrove: TroveObject? = nil
 local drawnSkill: string? = nil -- habilidad cuyo ícono está dibujado
 local progress = Instance.new("NumberValue") -- 0 = recién usada, 1 = lista
+local accent = Colors.Gray -- color de neón de ahora: el del bando, o gris si no se puede usar
+local hidden = false -- la práctica para nuevos lo esconde: ahí va ¡FORCEJEAR!
+local inReach = false -- hay alguien al alcance (lo avisa BatRangeController)
 local chargingUntil: number? = nil -- SkillReadyAt del tween en marcha
 
 -- Habilidad prestada para practicar en el lobby (nil si ya tienes bando o no hay).
@@ -97,6 +104,9 @@ end
 -- Al practicar en el lobby cuenta el bando de la habilidad prestada. Si no:
 -- Tu bando, solo si ahora toca mostrar el botón (ventaja o ronda, y no atrapado); si no, nil.
 local function getVisibleSide(): SkillRules.Side?
+	if hidden then
+		return nil
+	end
 	local trial = getTrial()
 	if trial then
 		return Config.SKILLS[trial].side
@@ -170,7 +180,9 @@ local function applyProgress(refs: ButtonRefs, value: number)
 	end
 end
 
-local function setRingColor(refs: ButtonRefs, color: Color3)
+-- Anillo del color de tu bando; más apagado mientras recarga.
+local function paintRing(refs: ButtonRefs)
+	local color = if chargingUntil then UiTheme.darken(accent, 0.35) else accent
 	for _, fill in refs.ringFills do
 		if fill.BackgroundColor3 ~= color then
 			fill.BackgroundColor3 = color
@@ -187,7 +199,7 @@ local function startCharging(refs: ButtonRefs, readyAt: number, cooldown: number
 	applyProgress(refs, start)
 	refs.shade.Visible = true
 	refs.countdown.Visible = true
-	setRingColor(refs, Colors.Turquoise)
+	paintRing(refs)
 	local tween = UiTheme.play(
 		progress,
 		TweenInfo.new(math.max(remaining, 0), Enum.EasingStyle.Linear),
@@ -200,7 +212,7 @@ local function startCharging(refs: ButtonRefs, readyAt: number, cooldown: number
 		chargingUntil = nil
 		refs.shade.Visible = false
 		refs.countdown.Visible = false
-		setRingColor(refs, Colors.Yellow)
+		paintRing(refs)
 		UiTheme.bounce(refs.bounce, 1.15) -- ¡lista otra vez!
 	end)
 end
@@ -214,7 +226,6 @@ local function stopCharging(refs: ButtonRefs)
 	applyProgress(refs, 1)
 	refs.shade.Visible = false
 	refs.countdown.Visible = false
-	setRingColor(refs, Colors.Yellow)
 end
 
 -- Cambia ícono y nombre si cambió la habilidad equipada.
@@ -227,7 +238,7 @@ local function drawSkill(refs: ButtonRefs, id: string)
 		child:Destroy()
 	end
 	UiIcons.skill(id).Parent = refs.iconSlot
-	refs.name.Text = Config.SKILLS[id].label
+	refs.name.Text = if inReach then REACH_TITLE else Config.SKILLS[id].label
 end
 
 local function draw(refs: ButtonRefs, side: SkillRules.Side)
@@ -241,10 +252,8 @@ local function draw(refs: ButtonRefs, side: SkillRules.Side)
 	local usable = if trial
 		then SkillRules.canTry(nil, state, trial)
 		else SkillRules.canUse(phase, side, state) == "Ok"
-	local color = if usable then sideColor else Colors.Gray
-	if refs.face.BackgroundColor3 ~= color then
-		refs.face.BackgroundColor3 = color
-	end
+	accent = if usable then sideColor else Colors.Gray
+	refs.name.TextColor3 = if usable then Colors.White else Colors.Muted
 
 	local readyAt = getReadyAt()
 	if readyAt and not SkillRules.isReady(readyAt, workspace:GetServerTimeNow()) then
@@ -258,6 +267,8 @@ local function draw(refs: ButtonRefs, side: SkillRules.Side)
 	else
 		stopCharging(refs)
 	end
+	paintRing(refs)
+	refs.keyStroke.Color = accent
 end
 
 -- Coloca el botón según TouchLayout (a la izquierda del salto, bajo ¡RESCATAR!).
@@ -382,20 +393,16 @@ local function createButton(parent: ScreenGui): ButtonRefs
 	local rightFill, ringRight = ringHalf(root, "RingRight", true)
 	local leftFill, ringLeft = ringHalf(root, "RingLeft", false)
 
-	local face = circle(root, "Face", Colors.Gray, FACE_SIZE)
+	local face = circle(root, "Face", Colors.Panel, FACE_SIZE)
 	face.ZIndex = 3
 	UiTheme.stroke(face, Colors.Outline, UiTheme.STROKE)
 	UiTheme.shade(face)
-	local shine = circle(face, "Shine", Colors.White, 0.7)
-	shine.Position = UDim2.fromScale(0.5, 0.3)
-	shine.Size = UDim2.fromScale(0.7, 0.4)
-	shine.BackgroundTransparency = 0.82
 
 	local iconSlot = Instance.new("Frame")
 	iconSlot.Name = "IconSlot"
 	iconSlot.AnchorPoint = Vector2.new(0.5, 0.5)
-	iconSlot.Position = UDim2.fromScale(0.5, 0.4)
-	iconSlot.Size = UDim2.fromScale(0.52, 0.52)
+	iconSlot.Position = UDim2.fromScale(0.5, 0.38)
+	iconSlot.Size = UDim2.fromScale(0.6, 0.6)
 	iconSlot.BackgroundTransparency = 1
 	iconSlot.Parent = face
 
@@ -420,22 +427,17 @@ local function createButton(parent: ScreenGui): ButtonRefs
 	UiTheme.textOutline(countdown, Colors.Outline, 3)
 	countdown.Parent = face
 
-	-- Tecla Q en una pastilla (solo con teclado).
-	local key = Instance.new("Frame")
-	key.Name = "KeyHint"
-	key.AnchorPoint = Vector2.new(0.5, 0.5)
-	key.Position = UDim2.fromScale(0.14, 0.14)
-	key.Size = UDim2.fromScale(0.3, 0.3)
-	key.BackgroundColor3 = Colors.White
-	key.BorderSizePixel = 0
-	key.ZIndex = 4
+	-- Tecla Q en una bolita (solo con teclado), igual que en los demás botones.
+	local key = UiTheme.label("KeyHint", KEY_HINT, Colors.White, 48)
 	key.Visible = UserInputService.KeyboardEnabled
-	UiTheme.corner(key, UiTheme.Radius.Small)
-	UiTheme.stroke(key, Colors.Outline, 2)
+	local keyStroke = UiTheme.keyBubble(key, Colors.Human)
 	key.Parent = root
-	local keyText = UiTheme.label("Text", KEY_HINT, Colors.DarkText, 22)
-	keyText.Size = UDim2.fromScale(1, 1)
-	keyText.Parent = key
+
+	local waveFrame = circle(root, "Wave", Colors.Orange, 1.12)
+	waveFrame.BackgroundTransparency = 1
+	waveFrame.ZIndex = 1
+	local wave = UiTheme.stroke(waveFrame, Colors.Orange, 5)
+	wave.Transparency = 1
 
 	root.Parent = parent
 	return {
@@ -449,7 +451,49 @@ local function createButton(parent: ScreenGui): ButtonRefs
 		ringLeft = ringLeft,
 		ringFills = { rightFill, leftFill },
 		bounce = bounce,
+		keyStroke = keyStroke,
+		wave = wave,
 	}
+end
+
+-- La habilidad que usarías ahora mismo si tocas el botón; nil si no puedes o está recargando.
+function SkillController.usableSkill(): string?
+	local side = getVisibleSide()
+	if not side or not SkillRules.isReady(getReadyAt(), workspace:GetServerTimeNow()) then
+		return nil
+	end
+	local trial = getTrial()
+	local state = Players.LocalPlayer:GetAttribute(Attributes.STATE) :: string?
+	local phase = ReplicatedStorage:GetAttribute(Attributes.PHASE) :: string?
+	local usable = if trial
+		then SkillRules.canTry(nil, state, trial)
+		else SkillRules.canUse(phase, side, state) == "Ok"
+	return if usable then getEquipped(side) else nil
+end
+
+-- Esconde el botón mientras dura el agarre de práctica (lo usa TutorialController).
+function SkillController.setHidden(on: boolean)
+	hidden = on
+	refresh()
+end
+
+-- Avisa en el botón que hay alguien al alcance: cambia el texto y late un aro.
+function SkillController.setInReach(on: boolean)
+	local refs = button
+	if inReach == on or not refs then
+		return
+	end
+	inReach = on
+	local id = drawnSkill
+	if id then
+		refs.name.Text = if on then REACH_TITLE else Config.SKILLS[id].label
+	end
+	if on then
+		refs.wave.Transparency = 0
+		UiTheme.play(refs.wave, WAVE_TWEEN, { Transparency = 0.7 })
+	else
+		UiTheme.play(refs.wave, UiTheme.Tweens.Fast, { Transparency = 1 })
+	end
 end
 
 function SkillController.Init()

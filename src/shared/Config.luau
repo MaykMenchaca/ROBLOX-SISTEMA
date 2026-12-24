@@ -191,6 +191,7 @@ return table.freeze({
 	AIM_RAY_LENGTH = 300, -- largo del rayo de la cruz (studs)
 	WATER_COOLDOWN = WATER_COOLDOWN, -- recarga del agua (segundos)
 	PUSHER_RANGE = 11, -- alcance del bate (studs; el zombie agarra a 6, así da tiempo de reaccionar)
+	PUSHER_LAG_SLACK = 1.5, -- alcance extra que perdona el servidor por la latencia: si la zona se ve naranja, le das (studs)
 	PUSHER_PUSH = 18, -- distancia que empuja el empujador (studs)
 	PUSHER_CONE = 120, -- apertura del cono del empujador (grados)
 	PUSHER_COOLDOWN = PUSHER_COOLDOWN, -- recarga del empujador (segundos)
@@ -227,6 +228,18 @@ return table.freeze({
 	TRAINING_COOLDOWN = 2, -- recarga de las habilidades al practicar (segundos)
 	TRAINING_HIT_ANGLE = 60, -- cuánto se dobla el muñeco con un golpe (grados)
 	TRAINING_ROAR_ANGLE = 25, -- cuánto se dobla el muñeco con el rugido (grados)
+
+	-- Práctica para jugadores nuevos (5.5): todo ocurre en la pantalla de quien practica
+	TUTORIAL_START_DELAY = 1.5, -- espera en el lobby antes de empezar sola (segundos)
+	TUTORIAL_DISTANCE = 16, -- a qué distancia aparecen los muñecos (studs)
+	TUTORIAL_ZOMBIE_SPEED = 26, -- velocidad del zombie de práctica: más que correr (studs/s)
+	TUTORIAL_FRIEND_SPEED = 26, -- velocidad del amigo que llega a salvarte (studs/s)
+	TUTORIAL_CHASE_TIME = 5, -- persecución máxima antes de atraparte (segundos)
+	TUTORIAL_TAPS = 8, -- toques de forcejeo para que llegue tu amigo (toques)
+	TUTORIAL_TRAPPED_TIME = 8, -- si no forcejeas, tu amigo llega igual (segundos)
+	TUTORIAL_READ_TIME = 2.6, -- pausa para leer entre pasos (segundos)
+	TUTORIAL_END_TIME = 4, -- cuánto se ve el mensaje final (segundos)
+	RESCUE_TIPS = 2, -- avisos de "rescátalo" por visita, para quien apenas aprende (veces)
 
 	-- Power-ups (más emoción; propuesta hasta el playtest)
 	BUFFS = BUFFS, -- catálogo de power-ups (quién puede tomarlos)

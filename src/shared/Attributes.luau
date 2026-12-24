@@ -30,6 +30,9 @@ return table.freeze({
 	OWNED = "Owned",
 	HUMAN_SKIN = "HumanSkin",
 	ZOMBIE_SKIN = "ZombieSkin",
+	-- ¿Ya hizo o saltó la práctica para nuevos? nil hasta que cargan los datos.
+	-- Solo lo escribe DataService.
+	TUTORIAL_DONE = "TutorialDone",
 	-- true si el jugador es el dueño del juego o su amigo (ve los artículos de prueba).
 	-- Solo lo escribe FriendAccessService.
 	FRIEND_ACCESS = "FriendAccess",
