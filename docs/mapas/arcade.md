@@ -31,7 +31,19 @@ Los pisos que se apagan parpadean en blanco 0.9 s antes. **Caer a un hoyo no con
 
 ## Reglas de los cruces (propuesta hasta el playtest)
 
-4 cruces de 38, 35, 32 y 29 segundos, y 6 monedas por cruce (en total, lo mismo que 8 cruces de 3). Medido en Studio con un robot que casi no esquivaba: 29 a 36 s caminando y 20 s a 22 studs/s.
+4 cruces de 54, 51, 48 y 45 segundos, y 6 monedas por cruce (en total, lo mismo que 8 cruces de 3).
+
+Antes eran 38, 35, 32 y 29 s y no alcanzaban. Medido en Studio el 2026-12-24 con jugadores simulados que cruzan sin zombies:
+
+| Estilo | Tiempo |
+|---|---|
+| Solo caminar, derecho y sin esquivar | 37 a 43 s |
+| Correr derecho sin esquivar | 30 a 35 s |
+| Correr por el puente seguro | 27 a 34 s |
+| Correr por los botones | 30 a 31 s |
+| Esperar los pisos que se apagan | 40 a 55 s |
+
+La regla: quien solo camina alcanza a llegar si nadie lo atrapa, y quien corre alcanza aunque lo atrapen y lo rescaten una vez. Si se alarga o se acorta la pista, hay que volver a medir.
 
 ## Qué revisar jugando
 

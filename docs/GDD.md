@@ -245,7 +245,7 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 - Si los datos no cargaron, esas monedas se pierden (no se guardan).
 
 ## 11. Modo Estampida (entra al MVP: D-18; números *(propuesta)* hasta el playtest)
-**Mapa (D-22):** la pista [Dentro del arcade](mapas/arcade.md), de 360 studs entre zonas, con sus propios tiempos: 4 cruces de 38, 35, 32 y 29 s y 6 monedas por cruce (`src/shared/Maps.luau`). La tabla de abajo es la del patio, que solo se usa para Estampida si falta la pista.
+**Mapa (D-22):** la pista [Dentro del arcade](mapas/arcade.md), de 360 studs entre zonas, con sus propios tiempos: 4 cruces de 54, 51, 48 y 45 s y 6 monedas por cruce (`src/shared/Maps.luau`). La tabla de abajo es la del patio, que solo se usa para Estampida si falta la pista.
 
 **Reglas**
 1. Los humanos empiezan en `ZonaA`; los zombies (mismo número que D-09), en la franja. Hay `HEAD_START_TIME` para ubicarse.

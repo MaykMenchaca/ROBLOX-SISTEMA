@@ -72,7 +72,7 @@ local LIST: { [string]: MapInfo } = {
 		name = "DENTRO DEL ARCADE",
 		modes = { "Stampede" },
 		color = Color3.fromRGB(240, 90, 220),
-		cross = { first = 38, step = 3, minimum = 28, count = 4, coins = 6 },
+		cross = { first = 54, step = 3, minimum = 45, count = 4, coins = 6 },
 		mood = {
 			clockTime = 14, -- de noche Roblox apaga el cielo pintado
 			brightness = 1.2,
