@@ -74,15 +74,24 @@ local LIST: { [string]: MapInfo } = {
 		color = Color3.fromRGB(240, 90, 220),
 		cross = { first = 38, step = 3, minimum = 28, count = 4, coins = 6 },
 		mood = {
-			clockTime = 0,
+			clockTime = 14, -- de noche Roblox apaga el cielo pintado
 			brightness = 1.2,
 			exposure = 0.15,
-			ambient = Color3.fromRGB(128, 110, 176),
-			outdoorAmbient = Color3.fromRGB(132, 116, 186),
-			airColor = Color3.fromRGB(54, 30, 96),
-			airDecay = Color3.fromRGB(28, 14, 60),
-			airDensity = 0.24,
-			airHaze = 1,
+			ambient = Color3.fromRGB(150, 132, 200),
+			outdoorAmbient = Color3.fromRGB(160, 140, 210),
+			airColor = Color3.fromRGB(190, 70, 190),
+			airDecay = Color3.fromRGB(90, 30, 130),
+			airDensity = 0.2,
+			airHaze = 0,
+			-- Pintado con scripts/arte/cielos/arcade.py.
+			sky = {
+				Ft = "rbxassetid://131500831644345",
+				Bk = "rbxassetid://76737479991300",
+				Lf = "rbxassetid://122925310778609",
+				Rt = "rbxassetid://96891918560329",
+				Up = "rbxassetid://124058264804710",
+				Dn = "rbxassetid://116041940037263",
+			},
 		},
 	},
 }
