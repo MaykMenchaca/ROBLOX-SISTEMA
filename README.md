@@ -63,29 +63,49 @@ Agrega tu nombre a la tabla de roles de [docs/PLAN.md](docs/PLAN.md) siguiendo [
 
 ```text
 ROBLOX-SISTEMA/
+├── src/                   # EL CÓDIGO DEL JUEGO
+│   ├── server/            #   lo que decide el servidor (Services/)
+│   ├── client/            #   lo que ve cada jugador: botones, cámara, efectos (Controllers/)
+│   └── shared/            #   reglas y números que usan los dos (Config.luau)
+├── scripts/               # HERRAMIENTAS
+│   ├── map/               #   arman los mapas y el lobby en Studio
+│   ├── arte/              #   crean skins, cielos, efectos, sonidos y animaciones
+│   ├── dev/               #   empacan el código para pasarlo a Studio
+│   └── tablero/           #   mueven las tarjetas del tablero de GitHub
+├── docs/                  # DOCUMENTOS
+│   ├── CONCEPTO.md        #   qué juego hacemos
+│   ├── GDD.md             #   las reglas y los números, con detalle
+│   ├── PLAN.md            #   fases, roles, ritmo y metas
+│   ├── plan/SUBFASES.md   #   las 55 subfases (de aquí salen los issues)
+│   ├── DECISIONES.md      #   decisiones tomadas y pendientes
+│   ├── IDEAS.md           #   ideas por evaluar
+│   ├── ARQUITECTURA.md    #   cómo está organizado el código
+│   ├── ENTORNO.md         #   programas, versiones y cómo pasar el código a Studio
+│   ├── AGENTES.md         #   cómo trabajar con el orquestador
+│   ├── SKINS.md           #   cómo hacer skins (y SKINS-DESDE-DIBUJO.md)
+│   ├── PREGUNTAS.md       #   preguntas de investigación
+│   ├── mapas/             #   una ficha por mapa
+│   ├── pruebas/           #   guiones para probar el juego con personas
+│   ├── aprendizaje/       #   lecciones para el equipo
+│   ├── investigacion/     #   lo que se investigó, con fuentes
+│   └── superpowers/       #   diseños aprobados (specs/) y planes en curso (plans/)
+├── .claude/               # Agentes, skills y reglas de seguridad de Claude
+├── .github/               # Plantillas de issues y pull requests
 ├── CLAUDE.md              # Reglas compartidas para Claude
 ├── CONTRIBUTING.md        # Flujo de trabajo en equipo
-├── CHANGELOG.md           # Historial de cambios
-├── .claude/
-│   ├── settings.json      # Plugins del proyecto y reglas de seguridad
-│   ├── agents/            # Los 9 agentes (investigador, arquitecto, tutor…)
-│   └── skills/            # /orquestador + skills de diseño (roblox-brain, MIT)
-├── .mcp.json              # Conexión con Roblox Studio
-├── .github/               # Plantillas de issues y pull requests
-├── scripts/tablero/       # Scripts del tablero (estado, mover, crear issues)
-└── docs/
-    ├── CONCEPTO.md        # El juego
-    ├── PLAN.md            # Fases, roles, ritmo y metas
-    ├── plan/SUBFASES.md   # Las 55 subfases (de aquí salen los issues)
-    ├── AGENTES.md         # Cómo trabajar con el orquestador
-    ├── DECISIONES.md      # Decisiones tomadas y pendientes
-    ├── IDEAS.md           # Ideas por evaluar
-    ├── PREGUNTAS.md       # Banco de preguntas de investigación
-    ├── investigacion/     # Respuestas de los cuadernos de NotebookLM
-    └── aprendizaje/       # Lecciones para el equipo
+└── CHANGELOG.md           # Historial de cambios
 ```
 
-El código del juego (`src/`) se agregará en la **Fase 1** con Rojo.
+Los demás archivos sueltos de la raíz (`default.project.json`, `wally.toml`, `selene.toml`…) son la configuración de los programas: tienen que estar ahí.
+
+**Carpetas que solo existen en tu computadora** (no se suben a GitHub):
+
+| Carpeta | Qué es | ¿Se puede borrar? |
+|---|---|---|
+| `Packages/` y `ServerPackages/` | Librerías que baja `wally install` | Sí, se vuelven a bajar |
+| `build/` | Archivos que arma Rojo | Sí, lo de adentro |
+| `modelos-3d/` | Modelos y dibujos de las skins | **No:** no hay otra copia |
+| `.superpowers/` | Notas de trabajo de Claude | Mejor no: ahí recuerda qué falta |
 
 ## Créditos de terceros
 

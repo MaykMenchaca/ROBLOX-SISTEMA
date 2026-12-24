@@ -1,13 +1,14 @@
 # Investigación — 30 personajes populares de Roblox y sus habilidades
 
-> Consultado el **2026-12-24**. Sirve para dos cosas: tener ideas para las skins de zombie y decidir si cambiamos nuestras habilidades. **Nada de esto está aprobado ni programado.**
+> Consultado el **2026-12-24**. Sirve para decidir si cambiamos nuestras habilidades. **Nada de esto está aprobado ni programado.**
+>
+> **Como skins, esta lista quedó descartada** (Mayk, 2026-12-24): los personajes no van con el juego y sus imágenes se borraron.
 
 ## Antes de usar esta lista
 
 - **No existe una lista oficial de "los personajes más usados por creadores".** Se eligieron por lo popular que es su juego, por cuántos juegos llevan su nombre y por tener un modelo que se pueda copiar a un dibujo.
 - **Todos tienen dueño.** Sirven como referencia y para pruebas privadas. En el juego público van personajes **originales** (idea 22 de [IDEAS.md](../IDEAS.md)). Por eso la tabla trae una "versión original" de cada uno.
 - Caso real: *Steal a Brainrot* quitó a **Tung Tung Tung Sahur** por un reclamo de derechos de su creador ([ficha](https://stealabrainrot.fandom.com/wiki/Tung_Tung_Tung_Sahur)).
-- **Las imágenes no se suben al repo** (es público). Están solo en la computadora de Mayk, en `personajes-referencia/`.
 - Los números de habilidades salen de wikis hechas por fans: pueden cambiar con cada actualización.
 
 ## Qué tan populares son sus juegos

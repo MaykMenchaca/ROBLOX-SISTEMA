@@ -59,7 +59,8 @@ Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). Resumen:
 - **Compuertas:** el equipo aprueba el **diseño** y el **plan técnico**; después el orquestador implementa, prueba y abre el PR. **Fusionar, aprobar PRs, publicar en Roblox, crear pases o productos y gastar Robux lo hace siempre una persona.**
 - **Agentes** (`.claude/agents/`): `investigador`, `disenador-juego`, `arquitecto` (opus), `programador-luau`, `probador`, `auditor-mundo`, `documentador` (haiku), `growth-liveops`, `tutor`; más `roblox-dev:roblox-reviewer` para revisar. Al despacharlos, pasa siempre el `model`.
 - **Estas convenciones mandan sobre las plantillas de los plugins:** si `roblox-dev` (por ejemplo `setup` o `new-system`) propone `Systems/` u otra estructura, se adapta a `Services/` con `Init()/Start()`.
-- **Planes de implementación:** en `docs/superpowers/plans/`, con encabezados exactos `### Task N:`; specs de diseño en `docs/superpowers/specs/`. Los ledgers de trabajo van en `.superpowers/` (no se versionan).
+- **Planes de implementación:** en `docs/superpowers/plans/`, con encabezados exactos `### Task N:`; specs de diseño en `docs/superpowers/specs/`. Los ledgers de trabajo van en `.superpowers/` (no se versionan). Cuando una subfase queda fusionada, su plan se borra (sigue en el historial de Git) y su spec se queda.
+- **Sin acumular archivos:** lo temporal va fuera del repo o en `build/`; los modelos 3D y dibujos de skins, en `modelos-3d/` (no se versiona). Para cargar código o un módulo en Studio: `bash scripts/dev/empaquetar.sh`, que borra su versión anterior.
 - Tablero: `bash scripts/tablero/estado.sh`, `mover.sh` y `crear-issues.sh` (ver `.claude/skills/orquestador/references/tablero.md`).
 
 ## Skills y plugins del proyecto
