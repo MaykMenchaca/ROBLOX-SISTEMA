@@ -204,4 +204,21 @@ local function copa()
 	return mesh
 end
 
-return { Casa = casa, Copa = copa }
+-- Deja el modelo centrado en (0, 0, 0). Sin esto, Roblox lo puede dibujar corrido de su pieza.
+local function centered(build: () -> EditableMesh): () -> EditableMesh
+	return function()
+		local mesh = build()
+		local low, high = Vector3.one * math.huge, -Vector3.one * math.huge
+		for _, vertex in mesh:GetVertices() do
+			local position = mesh:GetPosition(vertex)
+			low, high = low:Min(position), high:Max(position)
+		end
+		local middle = (low + high) / 2
+		for _, vertex in mesh:GetVertices() do
+			mesh:SetPosition(vertex, mesh:GetPosition(vertex) - middle)
+		end
+		return mesh
+	end
+end
+
+return { Casa = centered(casa), Copa = centered(copa) }

@@ -43,13 +43,11 @@ end
 local NEON = Enum.Material.Neon
 local INVISIBLE = look(255, 255, 255, nil, 1)
 local NEGRO = look(22, 20, 34)
-local BLANCO = look(236, 236, 246)
 local ROSA = look(240, 70, 190, NEON)
 local CIAN = look(50, 210, 240, NEON)
 local AMARILLO = look(250, 205, 60, NEON)
 local MORADO = look(140, 80, 240, NEON)
 local VERDE = look(90, 230, 110, NEON)
-local ROJO = look(240, 60, 80, NEON)
 -- El mismo color más apagado: las piezas grandes de neón deslumbran.
 local function dim(source: Look, factor: number, material: Enum.Material?): Look
 	local c = source.color
@@ -65,13 +63,17 @@ local NEONES = { ROSA, CIAN, AMARILLO, MORADO, VERDE }
 -- 2. Funciones para fabricar piezas
 ----------------------------------------------------------------------------------------------
 
+type Picture = { id: string, studs: number, color: Color3 }
+type Image = { id: string, offset: Vector2, size: Vector2 } -- recorte en pixeles
+type Model3D = { id: string, size: Vector3, center: Vector3 } -- modelo subido y sus medidas
+
 type Piece = {
 	name: string,
 	size: Vector3,
 	position: Vector3,
 	look: Look,
 	kind: string, -- Solid (choca), Deco (adorno), Ghost (no choca, se mueve), Spawn, Zone, Buff
-	shape: string, -- Block, Pole, Ball, Wedge, Mesh
+	shape: string, -- Block, Pole, Tube, Ball, Wedge, Mesh
 	yaw: number, -- giro en grados
 	pitch: number, -- inclinación en grados
 	text: string?,
@@ -81,6 +83,8 @@ type Piece = {
 	attributes: { [string]: any }?,
 	mesh: string?, -- modelo 3D (MeshId) si shape es Mesh
 	spray: boolean?, -- chorro de vapor (géiser)
+	picture: Picture?, -- dibujo que se repite en la cara de arriba
+	image: Image?, -- pantalla encendida en la cara del frente
 }
 
 local pieces: { Piece } = {}
@@ -146,6 +150,46 @@ local function pole(
 		kind
 	)
 	piece.shape = "Pole"
+	return piece
+end
+
+-- Cilindro acostado a lo largo de X (solo adorno).
+local function tube(
+	name: string,
+	diameter: number,
+	x1: number,
+	x2: number,
+	y: number,
+	z: number,
+	appearance: Look
+): Piece
+	local piece = add(
+		name,
+		Vector3.new(x2 - x1, diameter, diameter),
+		Vector3.new((x1 + x2) / 2, y, z),
+		appearance,
+		"Deco"
+	)
+	piece.shape = "Tube"
+	return piece
+end
+
+-- Modelo 3D: `base` es el punto (0, 0, 0) del modelo y `scale` cuánto se agranda.
+local function model3D(
+	name: string,
+	source: Model3D,
+	scale: Vector3,
+	base: Vector3,
+	appearance: Look,
+	kind: string,
+	yaw: number?
+): Piece
+	local turn = CFrame.Angles(0, math.rad(yaw or 0), 0)
+	local piece =
+		add(name, source.size * scale, base + turn * (source.center * scale), appearance, kind)
+	piece.shape = "Mesh"
+	piece.mesh = source.id
+	piece.yaw = yaw or 0
 	return piece
 end
 
@@ -223,149 +267,213 @@ local function finish(
 end
 
 ----------------------------------------------------------------------------------------------
--- 3. Dentro del arcade: pista de 360 de largo por 70 de ancho entre las dos zonas
+-- 3. Dentro del arcade: eres del tamaño de un juguete y corres entre maquinitas gigantes.
+--    Pista de 360 de largo por 70 de ancho entre las dos zonas.
 ----------------------------------------------------------------------------------------------
 
 do
-	local PISO = look(38, 33, 62)
-	local PISO_CLARO = look(54, 46, 88)
-	local PARED = look(28, 24, 48)
-	local PLASTICO = look(66, 56, 108)
-	local AZUL = look(44, 110, 190)
-	local NARANJA = look(214, 126, 44)
+	-- Modelos de modelos-arcade.luau ya subidos: id, medidas y centro.
+	local MAQUINA: Model3D = {
+		id = "rbxassetid://76824914322596",
+		size = Vector3.new(0.5, 1, 0.71),
+		center = Vector3.new(0, 0.5, -0.055),
+	}
+	local MAQUINA_NEON: Model3D = {
+		id = "rbxassetid://105253471180775",
+		size = Vector3.new(0.508, 1.0124, 0.7212),
+		center = Vector3.new(0, 0.5016, -0.0564),
+	}
+	local MONSTRUO: Model3D = {
+		id = "rbxassetid://109797075347872",
+		size = Vector3.new(14, 12, 6),
+		center = Vector3.new(0, 6, 0),
+	}
+	local MONSTRUO_CARA: Model3D = {
+		id = "rbxassetid://92042763656754",
+		size = Vector3.new(12, 6, 6.6),
+		center = Vector3.new(0, 5, 0),
+	}
+	local LOSETA: Model3D = {
+		id = "rbxassetid://85985912740511",
+		size = Vector3.new(9.4, 1, 11.2),
+		center = Vector3.new(0, 0.5, 0),
+	}
+	local BOTON: Model3D = {
+		id = "rbxassetid://127329703916031",
+		size = Vector3.new(9.8, 3.1, 9.8),
+		center = Vector3.new(0, 1.55, 0),
+	}
+	local PALANCA: Model3D = {
+		id = "rbxassetid://95111497067111",
+		size = Vector3.new(13.2, 24.6, 13.2),
+		center = Vector3.new(0, 12.3, 0),
+	}
+	local BARRA: Model3D = {
+		id = "rbxassetid://82073159744608",
+		size = Vector3.new(22, 1.6, 1.6),
+		center = Vector3.zero,
+	}
+	local ICONOS: { Model3D } = {
+		{
+			id = "rbxassetid://114291047675685", -- moneda
+			size = Vector3.new(9, 9, 2),
+			center = Vector3.zero,
+		},
+		{
+			id = "rbxassetid://132551199294506", -- corazón
+			size = Vector3.new(9, 8, 2),
+			center = Vector3.zero,
+		},
+		{
+			id = "rbxassetid://101854794724365", -- estrella
+			size = Vector3.new(9, 9, 2),
+			center = Vector3.zero,
+		},
+	}
+	-- Imágenes de scripts/arte/arcade/pintar.py. Las pantallas van de 4 en 4.
+	local PANTALLAS = { "rbxassetid://136368028962992", "rbxassetid://78223743744945" }
+	local LETREROS = "rbxassetid://114641500479519"
+	local ALFOMBRA = "rbxassetid://127001156570281"
+	local CUADRICULA = "rbxassetid://122688941938746"
+
+	local PISO = look(24, 16, 58)
+	local PARED = look(40, 30, 84)
+	local CASCO = look(30, 22, 62)
+	local MODELO = look(255, 255, 255)
+	local AZUL = look(24, 66, 150)
+	local NARANJA = look(176, 78, 30)
 	local HALF = 35 -- medio ancho de la pista
 	local LARGO = 180 -- del centro al borde de cada zona
 	local FONDO = 24 -- fondo de cada zona
-	local PIT = -26 -- fondo de los hoyos
-
-	-- Piso firme con borde de neón y líneas de cuadrícula.
-	local function floor(
-		x1: number,
-		x2: number,
-		z1: number,
-		z2: number,
-		appearance: Look,
-		edge: Look
-	)
-		box("Piso", x1, x2, -3, 1, z1, z2, appearance)
-		box("Borde", x1, x1 + 0.5, 0.96, 1.08, z1, z2, edge, "Deco")
-		box("Borde", x2 - 0.5, x2, 0.96, 1.08, z1, z2, edge, "Deco")
-	end
-	local function grid(x1: number, x2: number)
-		for x = x1 + 10, x2 - 5, 10 do
-			box("Linea", x - 0.12, x + 0.12, 0.96, 1.04, -HALF, HALF, PISO_CLARO, "Deco")
-		end
-		for z = -25, 25, 10 do
-			box("Linea", x1, x2, 0.96, 1.04, z - 0.12, z + 0.12, PISO_CLARO, "Deco")
-		end
-	end
-
-	floor(-LARGO - FONDO, -LARGO, -HALF, HALF, AZUL, CIAN)
-	floor(LARGO, LARGO + FONDO, -HALF, HALF, NARANJA, AMARILLO)
-	floor(-LARGO, -70, -HALF, HALF, PISO, ROSA)
-	floor(-10, 10, -HALF, HALF, PISO, CIAN)
-	floor(70, LARGO, -HALF, HALF, PISO, ROSA)
-	grid(-LARGO, -70)
-	grid(70, LARGO)
-	box("ZonaA", -LARGO - FONDO, -LARGO, 1, 13, -HALF, HALF, INVISIBLE, "Zone")
-	box("ZonaB", LARGO, LARGO + FONDO, 1, 13, -HALF, HALF, INVISIBLE, "Zone")
-
-	-- Paredes bajas (dejan ver) con una barrera invisible encima para que nadie salga volando.
 	local END = LARGO + FONDO
-	for _, side in { -1, 1 } do
-		box("Pared", -END - 2, END + 2, PIT, 7, side * HALF, side * (HALF + 2), PARED)
-		box(
-			"Neon",
-			-END,
-			END,
-			6.6,
-			7.3,
-			side * HALF,
-			side * (HALF + 0.6),
-			if side < 0 then CIAN else ROSA,
-			"Deco"
-		)
-		box(
-			"Barrera",
-			-END - 2,
-			END + 2,
-			7,
-			40,
-			side * HALF,
-			side * (HALF + 2),
-			INVISIBLE,
-			"Barrier"
-		)
-		box("Pared", side * END, side * (END + 2), PIT, 7, -HALF, HALF, PARED)
-		box("Barrera", side * END, side * (END + 2), 7, 40, -HALF, HALF, INVISIBLE, "Barrier")
+	local SALA = -30 -- piso de la sala gigante, debajo de la pista
+
+	-- El color dice dónde estás: cian en la zona azul, rosa en medio y naranja al final.
+	local function hue(x: number): Look
+		local t = math.clamp(x / END, -1, 1)
+		local middle = Color3.fromRGB(240, 60, 200)
+		local edge = if t < 0 then Color3.fromRGB(40, 200, 250) else Color3.fromRGB(255, 140, 40)
+		local c = middle:Lerp(edge, math.abs(t))
+		return { color = c, material = NEON, transparency = 0 }
 	end
 
-	-- Fondo de los hoyos: circuito de luz.
-	for _, side in { -1, 1 } do
-		box("Fondo", side * 10, side * 70, PIT, PIT + 1, -HALF, HALF, NEGRO, "Deco")
-		for index = 0, 5 do
-			local x = side * (15 + index * 10)
-			box("Circuito", x - 0.3, x + 0.3, PIT + 1, PIT + 1.2, -HALF, HALF, MORADO, "Deco")
+	-- Piso firme con dibujo arriba y borde de neón.
+	local function floor(x1: number, x2: number, base: Look, picture: Picture)
+		local slab = box("Piso", x1, x2, -3, 1, -HALF, HALF, base)
+		slab.picture = picture
+		for _, x in { x1 + 0.3, x2 - 0.3 } do
+			box("Borde", x - 0.3, x + 0.3, 0.96, 1.1, -HALF, HALF, hue(x), "Deco")
 		end
-		for z = -30, 30, 12 do
+	end
+	local rug: Picture = { id = ALFOMBRA, studs = 40, color = Color3.new(1, 1, 1) }
+	local function lines(color: Color3): Picture
+		return { id = CUADRICULA, studs = 8, color = color }
+	end
+	floor(-END, -LARGO, AZUL, lines(Color3.fromRGB(90, 230, 255)))
+	floor(LARGO, END, NARANJA, lines(Color3.fromRGB(255, 210, 90)))
+	floor(-LARGO, -70, PISO, rug)
+	floor(-10, 10, PISO, rug)
+	floor(70, LARGO, PISO, rug)
+	box("ZonaA", -END, -LARGO, 1, 13, -HALF, HALF, INVISIBLE, "Zone")
+	box("ZonaB", LARGO, END, 1, 13, -HALF, HALF, INVISIBLE, "Zone")
+
+	-- Orillas: pared baja y tubo inflable, con una barrera invisible encima.
+	for _, side in { -1, 1 } do
+		local z1, z2 = side * HALF, side * (HALF + 2)
+		box("Pared", -END - 2, END + 2, -3, 5, z1, z2, PARED)
+		box("Barrera", -END - 2, END + 2, 5, 40, z1, z2, INVISIBLE, "Barrier")
+		for index = 0, 16 do
+			local x = -192 + index * 24
+			local tone = if index % 2 == 0 then 0.75 else 0.32
+			tube(
+				"Tubo",
+				3,
+				x - 12,
+				x + 12,
+				5.2,
+				side * (HALF + 1),
+				dim(hue(x), tone, Enum.Material.SmoothPlastic)
+			)
 			box(
-				"Circuito",
-				side * 10,
-				side * 70,
-				PIT + 1,
-				PIT + 1.2,
-				z - 0.3,
-				z + 0.3,
-				CIAN,
+				"Neon",
+				x - 12,
+				x + 12,
+				2.6,
+				3,
+				side * (HALF - 0.1),
+				side * (HALF + 0.1),
+				hue(x),
 				"Deco"
 			)
+		end
+		local x1, x2 = side * END, side * (END + 2)
+		box("Pared", x1, x2, -3, 9, -HALF, HALF, PARED)
+		box("Barrera", x1, x2, 9, 40, -HALF, HALF, INVISIBLE, "Barrier")
+	end
+
+	-- Sala gigante: cuadrícula de luz hasta el horizonte y columnas que sostienen la pista.
+	local hall = box("Sala", -900, 900, SALA - 2, SALA, -420, 420, look(20, 10, 48), "Deco")
+	hall.picture = { id = CUADRICULA, studs = 30, color = Color3.fromRGB(255, 70, 220) }
+	for _, x in { -192, -125, -76, 76, 125, 192 } do
+		for _, z in { -24, 24 } do
+			pole("Columna", 5, x, SALA, -3, z, CASCO, "Deco")
+			pole("ColumnaLuz", 5.4, x, -6, -5.2, z, hue(x), "Deco")
 		end
 	end
 
-	-- Maquinita de arcade: sirve para taparse. `turn` = hacia dónde mira (1 = este, -1 = oeste).
-	local function cabinet(x: number, z: number, turn: number, neon: Look)
-		box("Maquinita", x - 2.5, x + 2.5, 1, 10, z - 3, z + 3, PLASTICO)
-		local side = dim(neon, 0.5, Enum.Material.SmoothPlastic)
-		for _, edge in { -3, 3 } do
-			box(
-				"MaquinitaLado",
-				x - 2.7,
-				x + 2.7,
-				1,
-				10.4,
-				z + edge - 0.2,
-				z + edge + 0.2,
-				side,
+	-- Maquinita de `h` studs de alto con su pantalla y su letrero. El frente mira a -Z sin girar.
+	local function machine(x: number, y: number, z: number, h: number, yaw: number, game: number)
+		local base = Vector3.new(x, y, z)
+		local turn = CFrame.Angles(0, math.rad(yaw), 0)
+		model3D("Maquinita", MAQUINA, Vector3.one * h, base, MODELO, "Deco", yaw)
+		model3D("MaquinitaLuz", MAQUINA_NEON, Vector3.one * h, base, hue(x), "Deco", yaw)
+		local function panel(
+			name: string,
+			width: number,
+			height: number,
+			at: Vector3,
+			pitch: number
+		): Piece
+			local piece = add(
+				name,
+				Vector3.new(width * h, height * h, 0.1),
+				base + turn * (at * h),
+				NEGRO,
 				"Deco"
 			)
-			local rim = x + turn * 2.75
-			box(
-				"MaquinitaFilo",
-				rim - 0.12,
-				rim + 0.12,
-				1,
-				10.4,
-				z + edge - 0.22,
-				z + edge + 0.22,
-				neon,
-				"Deco"
-			)
+			piece.yaw, piece.pitch = yaw, pitch
+			return piece
 		end
-		local front = x + turn * 2.55
-		box("Pantalla", front - 0.1, front + 0.1, 5.2, 8.4, z - 2.3, z + 2.3, NEGRO, "Deco")
-		box("Pantalla", front - 0.16, front + 0.16, 6.2, 6.8, z - 1.6, z + 0.4, neon, "Deco")
-		box("Pantalla", front - 0.16, front + 0.16, 7.2, 7.8, z - 0.2, z + 1.6, AMARILLO, "Deco")
-		box("Tablero", x + turn * 2.5, x + turn * 4, 3.6, 4.2, z - 2.6, z + 2.6, PARED, "Deco")
-		ball("Palanca", 0.9, x + turn * 3.4, 4.9, z - 1.3, ROJO)
-		ball("Boton", 0.7, x + turn * 3.4, 4.3, z + 0.6, CIAN)
-		ball("Boton", 0.7, x + turn * 3.4, 4.3, z + 1.6, VERDE)
+		local spot = (game - 1) % 4
+		panel("Pantalla", 0.41, 0.3, Vector3.new(0, 0.654, -0.105), 23.3).image = {
+			id = PANTALLAS[(game - 1) // 4 + 1],
+			offset = Vector2.new(spot % 2 * 512, spot // 2 * 448),
+			size = Vector2.new(512, 448),
+		}
+		panel("Letrero", 0.42, 0.14, Vector3.new(0, 0.9, -0.2285), 6.5).image = {
+			id = LETREROS,
+			offset = Vector2.new((game - 1) % 2 * 512, (game - 1) // 2 * 160),
+			size = Vector2.new(512, 160),
+		}
+	end
+	-- Dos filas de maquinitas gigantes, una a cada lado.
+	for index = 0, 9 do
+		local x = -189 + index * 42
+		machine(x, SALA, -76, 72, 180, index % 8 + 1)
+		machine(x, SALA, 76, 72, 0, (index + 4) % 8 + 1)
+	end
+	-- Maquinitas chicas para taparse. `turn` = hacia dónde miran (1 = este, -1 = oeste).
+	local function cover(x: number, z: number, turn: number, game: number)
+		box("MaquinitaChoque", x - 3, x + 3, 1, 12, z - 2.8, z + 2.8, INVISIBLE)
+		machine(x - turn * 0.6, 1, z, 11, turn * -90, game)
 	end
 	for side = -1, 1, 2 do
-		cabinet(side * 164, -20, side, ROSA)
-		cabinet(side * 164, 20, side, CIAN)
-		cabinet(side * 156, 0, side, MORADO)
-		cabinet(side * 79, -14, side, VERDE)
-		cabinet(side * 79, 14, side, AMARILLO)
+		local first = if side < 0 then 0 else 4
+		cover(side * 164, -20, side, first + 1)
+		cover(side * 164, 20, side, first + 2)
+		cover(side * 156, 0, side, first + 4)
+		cover(side * 79, -14, side, first + 3)
+		cover(side * 79, 14, side, first + 2)
 	end
 
 	-- Tramo 1 (oeste): barras que giran. Se saltan o se rodean.
@@ -377,23 +485,33 @@ do
 		phase: number,
 		neon: Look
 	)
-		pole("Eje", 3, x, 1, 5, z, PLASTICO)
-		pole("EjeLuz", 3.3, x, 4.9, 5.3, z, neon, "Deco")
-		local pivot = Vector3.new(x + CENTER_X, 2.6, z)
-		local function attributes(knock: number): { [string]: any }
-			return { Kind = "Spin", Pivot = pivot, Speed = speed, Phase = phase, Knock = knock }
-		end
-		moving(
-			box("Barra", x - length / 2, x + length / 2, 1.9, 3.3, z - 0.8, z + 0.8, neon, "Ghost"),
-			attributes(46)
+		pole("Eje", 3.4, x, 1, 4.4, z, CASCO)
+		pole("EjeLuz", 3.8, x, 1, 1.5, z, neon, "Deco")
+		model3D(
+			"EjeBoton",
+			BOTON,
+			Vector3.new(0.42, 0.6, 0.42),
+			Vector3.new(x, 3.9, z),
+			dim(neon, 0.9, Enum.Material.SmoothPlastic),
+			"Deco"
 		)
-		for _, tip in { -1, 1 } do
-			local tipX = x + tip * length / 2
-			moving(
-				box("Punta", tipX - 0.7, tipX + 0.7, 1.7, 3.5, z - 1, z + 1, BLANCO, "Ghost"),
-				attributes(0)
-			)
-		end
+		moving(
+			model3D(
+				"Barra",
+				BARRA,
+				Vector3.new(length / BARRA.size.X, 1, 1),
+				Vector3.new(x, 2.6, z),
+				MODELO,
+				"Ghost"
+			),
+			{
+				Kind = "Spin",
+				Pivot = Vector3.new(x + CENTER_X, 2.6, z),
+				Speed = speed,
+				Phase = phase,
+				Knock = 46,
+			}
+		)
 	end
 	spinner(-134, -22, 22, 1.5, 0, ROSA)
 	spinner(-134, 0, 22, -1.5, 0.8, CIAN)
@@ -405,18 +523,26 @@ do
 	-- apagan (centro) y botones para saltar (el otro lado).
 	local function pit(side: number, safe: number)
 		local x1, x2 = side * 10, side * 70
-		box("Puente", x1, x2, -1, 1, safe * 25, safe * 34, PLASTICO)
-		box("PuenteBorde", x1, x2, 0.96, 1.1, safe * 25, safe * 25.5, VERDE, "Deco")
-		box("PuenteBorde", x1, x2, 0.96, 1.1, safe * 33.5, safe * 34, VERDE, "Deco")
+		local bridge = box("Puente", x1, x2, -1, 1, safe * 25, safe * 34, look(22, 74, 62))
+		bridge.picture = lines(Color3.fromRGB(110, 255, 150))
+		box("PuenteBorde", x1, x2, 0.96, 1.14, safe * 25, safe * 25.5, VERDE, "Deco")
+		box("PuenteBorde", x1, x2, 0.96, 1.14, safe * 33.5, safe * 34, VERDE, "Deco")
 		for _, x in { 28, 52 } do
-			box("Escalon", side * x - 2, side * x + 2, 1, 3.6, safe * 25, safe * 34, MORADO)
+			local left, right = side * x - 2, side * x + 2
+			box("Escalon", left, right, 1, 3.4, safe * 25, safe * 34, CASCO)
+			box("EscalonLuz", left, right, 3.4, 3.6, safe * 25, safe * 34, dim(VERDE, 0.7))
 		end
 		for column = 0, 5 do
 			for row = -1, 1 do
-				local x, z = side * (15 + column * 10), row * 12
 				local neon = NEONES[(column + row + 5) % #NEONES + 1]
-				local tile =
-					box("PisoLuz", x - 4.7, x + 4.7, 0, 1, z - 5.6, z + 5.6, dim(neon, 0.45))
+				local tile = model3D(
+					"PisoLuz",
+					LOSETA,
+					Vector3.one,
+					Vector3.new(side * (15 + column * 10), 0, row * 12),
+					dim(neon, 0.6),
+					"Solid"
+				)
 				moving(tile, {
 					Kind = "Blink",
 					Period = 6,
@@ -427,124 +553,146 @@ do
 			end
 		end
 		for index = 0, 3 do
-			local x = side * (18 + index * 14.7)
-			pole("BotonBase", 9, x, -2, 0.4, -safe * 28, NEGRO)
-			pole("BotonSalto", 7.6, x, 0.4, 1, -safe * 28, NEONES[index + 1])
+			local x, z = side * (18 + index * 14.7), -safe * 28
+			pole("BotonBase", 9, x, -2, 0.4, z, INVISIBLE)
+			pole("BotonSalto", 7.6, x, 0.4, 1, z, INVISIBLE)
+			local neon = NEONES[index + 1]
+			model3D(
+				"Boton",
+				BOTON,
+				Vector3.new(0.94, 1, 0.94),
+				Vector3.new(x, -2.05, z),
+				dim(neon, 0.75),
+				"Deco"
+			)
+			pole("BotonTallo", 3, x, SALA, -2, z, CASCO, "Deco")
+			pole("BotonAro", 3.6, x, -9, -8.4, z, neon, "Deco")
 		end
 	end
 	pit(-1, -1)
 	pit(1, 1)
 
 	-- Centro: palanca gigante.
-	pole("BasePalanca", 11, 0, 1, 2.6, 0, PLASTICO)
-	pole("BaseLuz", 11.4, 0, 2.4, 2.8, 0, CIAN, "Deco")
-	pole("Palo", 2.4, 0, 2.6, 17, 0, look(170, 172, 190, Enum.Material.Metal))
-	local knob = ball("Bola", 9, 0, 20, 0, ROJO)
-	knob.light = 40
+	pole("PalancaChoque", 12, 0, 1, 2.6, 0, INVISIBLE)
+	pole("PaloChoque", 2.4, 0, 2.6, 17, 0, INVISIBLE)
+	model3D("Palanca", PALANCA, Vector3.one, Vector3.new(0, 1, 0), MODELO, "Deco")
+	pole("PalancaLuz", 14.4, 0, 1, 1.2, 0, CIAN, "Deco")
 
-	-- Tramo 4 (este): bloques que van y vienen, con ojos.
+	-- Tramo 4 (este): monstruos de pixeles que van y vienen.
 	local function pusher(x: number, period: number, phase: number, neon: Look)
-		local offset = Vector3.new(0, 0, 21)
 		local function attributes(knock: number): { [string]: any }
-			return { Kind = "Slide", Offset = offset, Period = period, Phase = phase, Knock = knock }
+			return {
+				Kind = "Slide",
+				Offset = Vector3.new(0, 0, 21),
+				Period = period,
+				Phase = phase,
+				Knock = knock,
+			}
 		end
+		local scale = Vector3.new(0.86, 0.66, 0.84)
+		local base = Vector3.new(x, 1.1, 0)
 		moving(
-			box("Bloque", x - 2.5, x + 2.5, 1.2, 7.2, -6, 6, dim(neon, 0.55), "Ghost"),
+			model3D("Monstruo", MONSTRUO, scale, base, dim(neon, 0.8), "Ghost", 90),
 			attributes(40)
 		)
-		for _, sideX in { -1, 1 } do
-			for _, eyeZ in { -2.6, 2.6 } do
-				local eyeX = x + sideX * 2.55
-				moving(
-					box(
-						"Ojo",
-						eyeX - 0.1,
-						eyeX + 0.1,
-						3.8,
-						6,
-						eyeZ - 1.1,
-						eyeZ + 1.1,
-						BLANCO,
-						"Ghost"
-					),
-					attributes(0)
-				)
-				moving(
-					box(
-						"Pupila",
-						eyeX - 0.2,
-						eyeX + 0.2,
-						4,
-						5,
-						eyeZ - 0.5,
-						eyeZ + 0.5,
-						NEGRO,
-						"Ghost"
-					),
-					attributes(0)
-				)
-			end
-		end
-		box("Riel", x - 0.4, x + 0.4, 0.96, 1.08, -28, 28, neon, "Deco")
+		moving(
+			model3D("MonstruoCara", MONSTRUO_CARA, scale, base, MODELO, "Ghost", 90),
+			attributes(0)
+		)
+		box("Riel", x - 0.9, x + 0.9, 0.96, 1.06, -28.4, 28.4, CASCO, "Deco")
+		box("Riel", x - 0.3, x + 0.3, 0.96, 1.12, -28, 28, neon, "Deco")
 	end
 	pusher(96, 4.4, 0, VERDE)
 	pusher(110, 3.8, 0.3, ROSA)
 	pusher(124, 4.2, 0.6, CIAN)
 	pusher(138, 3.6, 0.15, AMARILLO)
 
-	-- Arcos de luz para ubicarse.
-	for index, x in { -180, -90, 0, 90, 180 } do
-		local neon = if x == -180 then CIAN elseif x == 180 then AMARILLO else NEONES[index]
-		for _, side in { -1, 1 } do
-			box("Arco", x - 0.35, x + 0.35, 7, 27, side * 36.2, side * 37, neon, "Deco")
-		end
-		local top = box("Arco", x - 0.35, x + 0.35, 26.4, 27.2, -37, 37, neon, "Deco")
-		top.light = 45
+	-- Túnel de luces: arcos con esquinas cortadas a lo largo de toda la pista.
+	local function strip(
+		x: number,
+		wide: number,
+		thick: number,
+		from: Vector2,
+		to: Vector2,
+		paint: Look
+	): Piece
+		local along = to - from -- X es el ancho de la pista (Z) y Y la altura
+		local piece = add(
+			"Arco",
+			Vector3.new(wide, along.Magnitude + thick * 0.4, thick),
+			Vector3.new(x, (from.Y + to.Y) / 2, (from.X + to.X) / 2),
+			paint,
+			"Deco"
+		)
+		piece.pitch = math.deg(math.atan2(along.X, along.Y))
+		return piece
 	end
-	for _, side in { -1, 1 } do
-		local board = box("Letrero", side * 203.4, side * 204, 12, 24, -24, 24, NEGRO, "Deco")
-		board.text = if side < 0 then "ZONA AZUL" else "ZONA NARANJA"
-		board.face = if side < 0 then Enum.NormalId.Right else Enum.NormalId.Left
-	end
-
-	-- Dibujos de pixeles gigantes a los lados (hechos por nosotros).
-	local ART = {
-		{ "0110110", "1111111", "1111111", "0111110", "0011100", "0001000" }, -- corazón
-		{ "0001000", "0011100", "1111111", "0111110", "0110110", "1100011" }, -- estrella
-		{ "0011100", "0111110", "1101011", "1111111", "0100010", "1000001" }, -- bicho
-		{ "0011100", "0111110", "0110110", "0110110", "0111110", "0011100" }, -- moneda
+	local CORNERS = {
+		Vector2.new(-38.4, -3),
+		Vector2.new(-38.4, 25),
+		Vector2.new(-29, 34),
+		Vector2.new(29, 34),
+		Vector2.new(38.4, 25),
+		Vector2.new(38.4, -3),
 	}
-	for index = 0, 7 do
-		for _, side in { -1, 1 } do
-			local art = ART[(index + (if side > 0 then 2 else 0)) % #ART + 1]
-			local neon = NEONES[(index + (if side > 0 then 1 else 0)) % #NEONES + 1]
-			local centerX = -175 + index * 50
-			for row, text in art do
-				-- Los pixeles seguidos se unen en una sola pieza.
-				local column = 1
-				while column <= #text do
-					local last = column
-					if string.sub(text, column, column) == "1" then
-						while string.sub(text, last + 1, last + 1) == "1" do
-							last += 1
-						end
-						local y = 34 - row * 2.6
-						box(
-							"Pixel",
-							centerX + (column - 4.5) * 2.6,
-							centerX + (last - 3.5) * 2.6,
-							y,
-							y + 2.4,
-							side * 50,
-							side * 51,
-							dim(neon, 0.55),
-							"Deco"
-						)
-					end
-					column = last + 1
-				end
+	for index = 0, 8 do
+		local x = -180 + index * 45
+		for corner = 1, #CORNERS - 1 do
+			strip(x, 2.4, 1.8, CORNERS[corner], CORNERS[corner + 1], CASCO)
+			local light = strip(x, 2.8, 0.7, CORNERS[corner], CORNERS[corner + 1], hue(x))
+			if corner == 3 then
+				light.light = 55
 			end
 		end
+	end
+	for _, side in { -1, 1 } do
+		local x = side * (END + 1)
+		local board = box("Letrero", x - 0.4, x + 0.4, 11, 25, -25, 25, NEGRO, "Deco")
+		board.text = if side < 0 then "ZONA AZUL" else "ZONA NARANJA"
+		board.face = if side < 0 then Enum.NormalId.Right else Enum.NormalId.Left
+		for _, line in
+			{
+				{ 10.6, 11.4, -25.4, 25.4 },
+				{ 24.6, 25.4, -25.4, 25.4 },
+				{ 11, 25, -25.4, -24.6 },
+				{ 11, 25, 24.6, 25.4 },
+			}
+		do
+			box("Marco", x - 0.8, x + 0.8, line[1], line[2], line[3], line[4], hue(x), "Deco")
+		end
+	end
+
+	-- Monedas, corazones y estrellas que giran sobre la pista.
+	for index, spot in
+		{
+			{ -157, -26 },
+			{ -120, 0 },
+			{ -90, 18 },
+			{ -22, 0 },
+			{ 22, 0 },
+			{ 90, -18 },
+			{ 117, 0 },
+			{ 157, 26 },
+		}
+	do
+		local x, z = spot[1], spot[2]
+		moving(
+			model3D(
+				"Icono",
+				ICONOS[index % #ICONOS + 1],
+				Vector3.one * 0.55,
+				Vector3.new(x, 18, z),
+				MODELO,
+				"Ghost"
+			),
+			{
+				Kind = "Spin",
+				Pivot = Vector3.new(x + CENTER_X, 18, z),
+				Speed = 1.4,
+				Phase = index,
+				Knock = 0,
+			}
+		)
 	end
 
 	-- Apariciones: 6 en las zonas y 10 en los pisos firmes de la franja.
@@ -582,7 +730,7 @@ do
 	do
 		buffAt(spot[1], 1, spot[2])
 	end
-	finish("Arcade", "arcade-1", -8, Vector3.new(0, 6, 20))
+	finish("Arcade", "arcade-2", -8, Vector3.new(0, 6, 20))
 end
 
 ----------------------------------------------------------------------------------------------
@@ -591,8 +739,8 @@ end
 
 do
 	-- Modelos de modelos-esmeralda.luau ya subidos, y lo que miden por cada stud de ancho.
-	local CASA, CASA_SIZE = "rbxassetid://134834610211930", Vector3.new(1.0066, 0.9101, 1.075)
-	local COPA, COPA_SIZE = "rbxassetid://105820863258292", Vector3.new(0.9701, 1.0009, 0.9649)
+	local CASA, CASA_SIZE = "rbxassetid://85471944476958", Vector3.new(1.0066, 0.9101, 1.075)
+	local COPA, COPA_SIZE = "rbxassetid://118444067838319", Vector3.new(0.9701, 1.0009, 0.9649)
 
 	-- Materiales propios del terreno (espacios 23 en adelante; ver custom-terrain-materials).
 	local PASTO, PASTO_HONDO, ARENA, ROSA_ROCA, CAFE_ROCA, CLARA_ROCA = 23, 24, 25, 26, 27, 28
@@ -988,7 +1136,7 @@ do
 		table.insert(clearings, { x = spot.x, z = spot.z, r = 5 })
 		buffAt(spot.x, LOOKOUT_Y, spot.z)
 	end
-	finish("Esmeralda", "esmeralda-2", -3.2, Vector3.new(16, 6, 14), {
+	finish("Esmeralda", "esmeralda-3", -3.2, Vector3.new(16, 6, 14), {
 		half = 480,
 		bottom = -24,
 		top = 104,
@@ -1063,6 +1211,8 @@ local function build(piece: Piece): BasePart
 			-- El eje largo del cilindro es X: se gira para ponerlo de pie.
 			size = Vector3.new(size.Y, size.X, size.Z)
 			rotation *= CFrame.Angles(0, 0, math.rad(90))
+		elseif piece.shape == "Tube" then
+			basic.Shape = Enum.PartType.Cylinder
 		elseif piece.shape == "Ball" then
 			basic.Shape = Enum.PartType.Ball
 		end
@@ -1109,6 +1259,31 @@ local function build(piece: Piece): BasePart
 		-- El cilindro está acostado y girado: su cara de arriba es Right.
 		spray.EmissionDirection = Enum.NormalId.Right
 		spray.Parent = part
+	end
+	if piece.picture then
+		local texture = Instance.new("Texture")
+		texture.Texture = piece.picture.id
+		texture.Face = Enum.NormalId.Top
+		texture.StudsPerTileU = piece.picture.studs
+		texture.StudsPerTileV = piece.picture.studs
+		texture.Color3 = piece.picture.color
+		texture.Parent = part
+	end
+	if piece.image then
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.CanvasSize = piece.image.size / 2
+		gui.LightInfluence = 0
+		gui.Brightness = 1.4
+		local picture = Instance.new("ImageLabel")
+		picture.Size = UDim2.fromScale(1, 1)
+		picture.BorderSizePixel = 0
+		picture.BackgroundTransparency = 1
+		picture.Image = piece.image.id
+		picture.ImageRectOffset = piece.image.offset
+		picture.ImageRectSize = piece.image.size
+		picture.Parent = gui
+		gui.Parent = part
 	end
 	if piece.light then
 		local light = Instance.new("PointLight")

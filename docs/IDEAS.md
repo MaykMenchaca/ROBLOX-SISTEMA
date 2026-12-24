@@ -30,6 +30,7 @@ Cualquier idea es bienvenida: **anótala aquí sin miedo**. En la llamada semana
 | 23 | Más mapas de Infección: Plaza de noche, Mercado neón, Feria abandonada (y el panteón de la idea 3) | Claude | Mapa | Por revisar | De la propuesta de 10 mapas; se eligieron 2 (D-22) |
 | 24 | Más pistas de Estampida: Avenida de medianoche, Río Esmeralda, Obra en construcción, Templo perdido | Claude | Mapa | Por revisar | De la misma propuesta; reutilizan los obstáculos del arcade |
 | 25 | Votación de mapa en el lobby | Claude | Modo de juego | Por revisar | Cuando haya 3 o más mapas por modo |
+| 26 | Cerrar el cruce de Estampida antes si ya llegaron todos los humanos (para no esperar el reloj) | Claude | Modo de juego | Por revisar | Los cruces del arcade ahora duran 45 a 54 s y quien corre llega en unos 30 s |
 |   |  |  |  |  |  |
 
 **Áreas:** modo de juego · habilidad · skin · mapa · evento · UI · sonido · monetización · marketing · otro

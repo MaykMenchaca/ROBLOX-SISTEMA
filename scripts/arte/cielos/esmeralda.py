@@ -7,10 +7,10 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+
+from caras import guardar
 
 W, H = 8192, 4096  # panorama; luego se recorta en 6 caras
-FACE = 1024
 rng = np.random.default_rng(7)
 
 # Color según la altura sobre el horizonte (grados)
@@ -87,30 +87,4 @@ for i in range(11):
 for i in range(5):
     cloud(i * 72 + 20 + rng.uniform(-12, 12), rng.uniform(44, 54), rng.uniform(22, 34))
 
-# Caras: hacia dónde mira cada una, su derecha y su arriba (comprobado en Studio).
-FACES = {
-    "Ft": ((0, 0, -1), (1, 0, 0), (0, 1, 0)),
-    "Bk": ((0, 0, 1), (-1, 0, 0), (0, 1, 0)),
-    "Lf": ((1, 0, 0), (0, 0, 1), (0, 1, 0)),
-    "Rt": ((-1, 0, 0), (0, 0, -1), (0, 1, 0)),
-    "Up": ((0, 1, 0), (0, 0, 1), (-1, 0, 0)),
-    "Dn": ((0, -1, 0), (0, 0, 1), (1, 0, 0)),
-}
-out = Path(sys.argv[1])
-out.mkdir(parents=True, exist_ok=True)
-t = (np.arange(FACE) + 0.5) / FACE * 2 - 1
-U, V = np.meshgrid(t, -t)
-for name, (f, r, u) in FACES.items():
-    d = np.array(f)[None, None] + U[..., None] * np.array(r) + V[..., None] * np.array(u)
-    d = d / np.linalg.norm(d, axis=2, keepdims=True)
-    lon = np.degrees(np.arctan2(d[..., 0], -d[..., 2])) % 360
-    lat = np.degrees(np.arcsin(d[..., 1]))
-    fx, fy = lon / 360 * W - 0.5, (90 - lat) / 180 * H - 0.5
-    x0, y0 = np.floor(fx).astype(int), np.clip(np.floor(fy).astype(int), 0, H - 2)
-    ax, ay = (fx - x0)[..., None], np.clip(fy - y0, 0, 1)[..., None]
-    x1 = (x0 + 1) % W
-    x0 = x0 % W
-    face = (pano[y0, x0] * (1 - ax) + pano[y0, x1] * ax) * (1 - ay)
-    face += (pano[y0 + 1, x0] * (1 - ax) + pano[y0 + 1, x1] * ax) * ay
-    Image.fromarray(np.clip(face, 0, 255).astype(np.uint8)).save(out / f"cielo_{name}.png")
-Image.fromarray(np.clip(pano, 0, 255).astype(np.uint8)).resize((1600, 800)).save(out / "panorama.png")
+guardar(pano, Path(sys.argv[1]))

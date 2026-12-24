@@ -2,7 +2,7 @@
 
 Islas de pasto azul y arena sobre un mar verde, con cielo verde, casas blancas redondas con cuernos, riscos rosas y árboles altísimos de una sola copa. Decisión: [D-22](../DECISIONES.md).
 
-- **Versión:** `esmeralda-2`, 270 piezas más terreno de Roblox. Constructor: [construir-mapas-extra.luau](../../scripts/map/construir-mapas-extra.luau).
+- **Versión:** `esmeralda-3`, 270 piezas más terreno de Roblox. Constructor: [construir-mapas-extra.luau](../../scripts/map/construir-mapas-extra.luau).
 - **Inspiración:** el ambiente de los planetas verdes del anime. La versión 2 se rehízo para parecerse mucho más, a pedido del equipo. No lleva nombres, personajes, naves ni objetos de ninguna serie, y todo está hecho con nuestro propio código.
 - **Ojo con los derechos de autor:** entre más se parece, más riesgo hay de un reclamo. Antes del lanzamiento conviene decidir si se queda así o se le cambian colores y casas.
 
