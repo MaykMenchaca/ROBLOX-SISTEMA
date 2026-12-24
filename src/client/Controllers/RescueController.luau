@@ -28,6 +28,10 @@ local BUTTON_TITLE = "¡RESCATAR!"
 local KEY_HINT = "E"
 local BUTTON_SCREEN_FRACTION = 0.18 -- lado del botón = fracción del alto de la pantalla
 
+-- Práctica (5.5): un muñeco atrapado que solo existe en esta pantalla. Mientras esté puesta,
+-- el botón rescata al muñeco y no se le pide nada al servidor.
+export type Practice = { character: Model, onRescue: () -> () }
+
 local RescueController = {}
 
 local hud: ScreenGui? = nil
@@ -38,11 +42,11 @@ local fx: ActionButtonFx.ActionButtonFx? = nil
 local rescueRemote: RemoteEvent? = nil
 -- Trove de lo que existe solo mientras el botón se ve; nil = está oculto.
 local visibleTrove: TroveObject? = nil
--- Aro amarillo: a quién marca ahora y el Trove que lo borra.
-local ringTarget: Player? = nil
-local ringCharacter: Model? = nil -- personaje que lleva el aro (cambia si reaparece)
+-- Aro amarillo: a qué personaje marca ahora y el Trove que lo borra.
+local ringCharacter: Model? = nil
 local ringTrove: TroveObject? = nil
 local RING_COLOR = UiTheme.Colors.Yellow
+local practice: Practice? = nil
 
 -- Devuelve la raíz (HumanoidRootPart) de un personaje, o nil si no existe.
 local function getRoot(character: Model?): BasePart?
@@ -56,11 +60,24 @@ local function getRoot(character: Model?): BasePart?
 	return nil
 end
 
--- ¿A quién rescataría? Devuelve el atrapado más cercano en rango, o nil (sin botón).
+-- ¿Está el muñeco de práctica al alcance? (la misma distancia que en la partida)
+local function practiceInRange(target: Practice): boolean
+	local myRoot = getRoot(Players.LocalPlayer.Character)
+	local root = getRoot(target.character)
+	return myRoot ~= nil
+		and root ~= nil
+		and (myRoot.Position - root.Position).Magnitude <= Config.RESCUE_DISTANCE
+end
+
+-- ¿A quién rescataría? Devuelve el personaje del atrapado más cercano en rango, o nil (sin botón).
 -- Solo lee atributos que pone el servidor y posiciones. No decide nada: si el
 -- servidor dice que no, el toque simplemente no hace nada.
-local function findTarget(): Player?
+local function findTarget(): Model?
 	local localPlayer = Players.LocalPlayer
+	local practicing = practice
+	if practicing then
+		return if practiceInRange(practicing) then practicing.character else nil
+	end
 	if localPlayer:GetAttribute(Attributes.ROL) ~= "Humano" then
 		return nil
 	end
@@ -107,19 +124,17 @@ local function findTarget(): Player?
 	if index == nil then
 		return nil
 	end
-	return targets[index]
+	return targets[index].Character
 end
 
--- Pone el aro amarillo sobre `target` (o lo quita con nil). Solo rehace el aro si
--- el objetivo (o su personaje) cambia. Es el ÚNICO Highlight que crea el cliente.
-local function setRing(target: Player?)
-	local character = if target then target.Character else nil
-	if target == ringTarget and character == ringCharacter then
+-- Pone el aro amarillo sobre `character` (o lo quita con nil). Solo rehace el aro si
+-- el personaje cambia. Es el ÚNICO Highlight que crea el cliente.
+local function setRing(character: Model?)
+	if character == ringCharacter then
 		return
 	end
 	local oldTrove = ringTrove
 	ringTrove = nil
-	ringTarget = target
 	ringCharacter = character
 	if oldTrove then
 		oldTrove:Destroy()
@@ -149,7 +164,10 @@ local function sendRescue()
 	if effects then
 		effects.press()
 	end
-	if remote then
+	local practicing = practice
+	if practicing then
+		practicing.onRescue()
+	elseif remote then
 		-- Sin argumentos: el servidor elige a quién rescatar con sus propias posiciones.
 		remote:FireServer()
 	end
@@ -195,6 +213,11 @@ local function hide()
 		visibleTrove = nil
 		trove:Clean()
 	end
+end
+
+-- Pone o quita (nil) el muñeco de práctica. Lo usa TutorialController.
+function RescueController.setPractice(target: Practice?)
+	practice = target
 end
 
 function RescueController.Init()

@@ -8,7 +8,14 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 -- Botón con sombra: `root` recibe los toques, `face` es la parte de color.
-export type Button = { root: TextButton, face: Frame, label: TextLabel, scale: UIScale }
+export type Button = {
+	root: TextButton,
+	face: Frame,
+	label: TextLabel,
+	scale: UIScale,
+	stroke: UIStroke,
+	textStroke: UIStroke,
+}
 -- Panel con sombra: se mueve `root`; el contenido va dentro de `face`.
 export type Panel = { root: Frame, face: Frame }
 
@@ -264,13 +271,30 @@ function UiTheme.bindPress(button: GuiButton, scale: UIScale)
 	end)
 end
 
--- Botón tipo píldora: color con brillo arriba, borde oscuro, sombra y texto con contorno.
+-- Pinta un botón. Relleno = la acción principal; `outlined` = fondo oscuro con borde de neón
+-- (cerrar, cancelar, saltar y todo lo secundario).
+function UiTheme.setButtonColor(
+	button: Button,
+	color: Color3,
+	textColor: Color3?,
+	outlined: boolean?
+)
+	local finalText = textColor or UiTheme.Colors.White
+	button.face.BackgroundColor3 = if outlined then UiTheme.Colors.Panel else color
+	button.stroke.Color = if outlined then color else UiTheme.lighten(color, 0.45)
+	button.label.TextColor3 = finalText
+	-- El texto oscuro va sin contorno: con él se empasta y no se lee.
+	button.textStroke.Enabled = finalText ~= UiTheme.Colors.DarkText
+end
+
+-- Botón tipo píldora: borde de neón, sombra y texto con contorno.
 function UiTheme.pillButton(
 	name: string,
 	text: string,
 	color: Color3,
 	textColor: Color3?,
-	maxText: number?
+	maxText: number?,
+	outlined: boolean?
 ): Button
 	local root = Instance.new("TextButton")
 	root.Name = name
@@ -288,49 +312,51 @@ function UiTheme.pillButton(
 	local face = Instance.new("Frame")
 	face.Name = "Face"
 	face.Size = UDim2.fromScale(1, 1)
-	face.BackgroundColor3 = color
 	face.BorderSizePixel = 0
 	face.ZIndex = 1
 	UiTheme.corner(face, UiTheme.Radius.Pill)
-	UiTheme.stroke(face)
+	local stroke = UiTheme.stroke(face)
 	UiTheme.shade(face)
 	face.Parent = root
 
-	-- Franja de brillo en la mitad de arriba.
-	local shine = Instance.new("Frame")
-	shine.Name = "Shine"
-	shine.AnchorPoint = Vector2.new(0.5, 0)
-	shine.Position = UDim2.fromScale(0.5, 0.08)
-	shine.Size = UDim2.fromScale(0.86, 0.38)
-	shine.BackgroundColor3 = Color3.new(1, 1, 1)
-	shine.BackgroundTransparency = 0.8
-	shine.BorderSizePixel = 0
-	UiTheme.corner(shine, UiTheme.Radius.Pill)
-	shine.Parent = face
-
-	local finalTextColor = textColor or UiTheme.Colors.White
-	local label = UiTheme.label("Label", text, finalTextColor, maxText or 30)
+	local label = UiTheme.label("Label", text, UiTheme.Colors.White, maxText or 30)
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Position = UDim2.fromScale(0.5, 0.5)
 	label.Size = UDim2.fromScale(0.86, 0.72)
-	if finalTextColor ~= UiTheme.Colors.DarkText then
-		UiTheme.textOutline(label)
-	end
+	local textStroke = UiTheme.textOutline(label)
 	label.Parent = face
 
 	UiTheme.bindPress(root, scale)
-	return { root = root, face = face, label = label, scale = scale }
+	local button: Button = {
+		root = root,
+		face = face,
+		label = label,
+		scale = scale,
+		stroke = stroke,
+		textStroke = textStroke,
+	}
+	UiTheme.setButtonColor(button, color, textColor, outlined)
+	return button
 end
 
--- Cambia el color de un botón ya creado (por ejemplo, desactivado = gris).
-function UiTheme.setButtonColor(button: Button, color: Color3, textColor: Color3?)
-	if button.face.BackgroundColor3 ~= color then
-		button.face.BackgroundColor3 = color
-	end
-	local finalText = textColor or UiTheme.Colors.White
-	if button.label.TextColor3 ~= finalText then
-		button.label.TextColor3 = finalText
-	end
+-- Bolita oscura con la tecla (PC), en la esquina de un botón redondo. Si el nombre es largo
+-- (ESPACIO) es una pastilla centrada arriba.
+function UiTheme.keyBubble(label: TextLabel, accent: Color3): UIStroke
+	local long = #label.Text > 1
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(if long then 0.5 else 0.12, if long then 0.02 else 0.12)
+	label.Size = UDim2.fromScale(if long then 0.6 else 0.26, if long then 0.22 else 0.26)
+	label.BackgroundColor3 = UiTheme.Colors.Outline
+	label.BackgroundTransparency = 0
+	label.BorderSizePixel = 0
+	label.ZIndex = 6
+	UiTheme.corner(label, UiTheme.Radius.Pill)
+	local stroke = UiTheme.stroke(label, accent, 2)
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0.18, 0)
+	padding.PaddingBottom = UDim.new(0.18, 0)
+	padding.Parent = label
+	return stroke
 end
 
 -- Fila con un ícono cuadrado a la izquierda y un texto (precio, conteos).

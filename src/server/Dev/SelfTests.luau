@@ -46,6 +46,8 @@ local StickRules = require(ReplicatedStorage.Shared.StickRules)
 
 local MomentRules = require(ReplicatedStorage.Shared.MomentRules)
 
+local TutorialRules = require(ReplicatedStorage.Shared.TutorialRules)
+
 local SkinLooks = require(script.Parent.Parent.SkinLooks)
 
 local SelfTests = {}
@@ -1091,6 +1093,8 @@ function SelfTests.run(): (number, number)
 	checkField("Coins sobre el tope", "Coins", 2e9, 1e9)
 	checkField("RoundsWon infinito", "RoundsWon", math.huge, 0)
 	checkField("WelcomeClaimed texto", "WelcomeClaimed", "si", false)
+	checkField("TutorialDone texto", "TutorialDone", "si", false)
+	checkField("TutorialDone hecho", "TutorialDone", true, true)
 	checkField("SchemaVersion vieja", "SchemaVersion", 0, 1)
 	local skills = sanitized(function(d)
 		d.EquippedSkill.Humano = "Roar"
@@ -1967,6 +1971,49 @@ function SelfTests.run(): (number, number)
 		check("mira al practicar", aims("Lobby", nil, "Water", "Libre", "Water"))
 		check("mira con otra", not aims("Lobby", nil, "Water", "Libre", "Pusher"))
 		check("mira jugando", not aims("Lobby", "Humano", "Water", "Libre", "Water"))
+	end
+
+	-- Práctica para jugadores nuevos (5.5)
+	do
+		local function starts(done: unknown, rol: unknown, phase: unknown, alive: boolean): boolean
+			return TutorialRules.shouldAutoStart({
+				done = done,
+				rol = rol,
+				phase = phase,
+				alive = alive,
+			})
+		end
+		check("tutorial nuevo", starts(false, nil, "Lobby", true))
+		check("tutorial a media ronda en el lobby", starts(false, nil, "Round", true))
+		check("tutorial ya hecho", not starts(true, nil, "Lobby", true))
+		check("tutorial sin datos", not starts(nil, nil, "Lobby", true))
+		check("tutorial jugando", not starts(false, "Humano", "Round", true))
+		check("tutorial con premios", not starts(false, nil, "Results", true))
+		check("tutorial sin personaje", not starts(false, nil, "Lobby", false))
+		check(
+			"tutorial repetir ya hecho",
+			TutorialRules.canPractice({ done = true, rol = nil, phase = "Lobby", alive = true })
+		)
+
+		check("tutorial barra con tiempo", TutorialRules.keepAlive(12, 10, 0.15, 3) == 12)
+		check("tutorial barra casi llena", TutorialRules.keepAlive(10.1, 10, 0.15, 3) == 13)
+		check("tutorial barra vencida", TutorialRules.keepAlive(9, 10, 0.15, 3) == 13)
+		check("tutorial amigo por toques", TutorialRules.friendArrives(8, 1, 8, 8))
+		check("tutorial amigo por tiempo", TutorialRules.friendArrives(0, 8, 8, 8))
+		check("tutorial amigo aún no", not TutorialRules.friendArrives(7, 7.9, 8, 8))
+
+		local steps: { TutorialRules.Step } =
+			{ "Rescue", "Rescued", "Coming", "Trapped", "Saved", "Done" }
+		local inputs: { TutorialRules.InputKind } = { "Touch", "Keyboard", "Gamepad" }
+		for _, step in steps do
+			for _, kind in inputs do
+				local title, hint = TutorialRules.text(step, kind)
+				check(`tutorial texto {step} {kind}`, title ~= "" and hint ~= "")
+			end
+		end
+		check("tutorial parte 1", TutorialRules.partOf("Rescued") == 1)
+		check("tutorial parte 2", TutorialRules.partOf("Coming") == 2)
+		check("tutorial final", TutorialRules.partOf("Done") == nil)
 	end
 
 	if passed == total then

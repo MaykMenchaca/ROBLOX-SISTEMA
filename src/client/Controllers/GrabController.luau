@@ -3,10 +3,11 @@
 -- FORCEJEAR y una barra que se llena hasta la conversión.
 -- El cliente solo PIDE forcejear (RequestStruggle, sin argumentos) y MUESTRA la barra;
 -- quién gana y cuánto atrasa cada toque lo decide el servidor.
--- La barra la dibuja ConversionBar con un tween (sin trabajo cada cuadro).
+-- La barra la dibuja ConversionBar con un tween; el botón late solo mientras estás atrapado.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
@@ -14,8 +15,10 @@ local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
+local ActionButtonFx = require(script.Parent.Parent.ActionButtonFx)
 local AnimationPlayer = require(script.Parent.Parent.AnimationPlayer)
 local ConversionBar = require(script.Parent.Parent.ConversionBar)
+local UiIcons = require(script.Parent.Parent.UiIcons)
 local UiTheme = require(script.Parent.Parent.UiTheme)
 
 type TroveObject = typeof(Trove.new())
@@ -23,8 +26,9 @@ type TroveObject = typeof(Trove.new())
 -- Constantes de la UI del atrapado.
 local ACTION_NAME = "Struggle"
 local BUTTON_TITLE = "¡FORCEJEAR!"
-local HINT_TEXT = "¡Te atraparon! Forcejea"
-local BUTTON_SCREEN_FRACTION = 0.22 -- lado del botón táctil = fracción del alto de la pantalla
+local KEY_HINT = "ESPACIO"
+local HINT_TEXT = "¡Forcejea y aguanta hasta que te rescaten!"
+local BUTTON_SCREEN_FRACTION = 0.22 -- lado del botón = fracción del alto de la pantalla
 
 -- Barra arriba al centro, en píxeles fijos JUSTO debajo de la fila de arriba (fase y
 -- monedas: 6 px de margen + 72 px de alto máximo), para que nunca la tapen en teléfonos bajos.
@@ -36,17 +40,34 @@ local SCREEN_STYLE: ConversionBar.Style = {
 	size = UDim2.new(0.6, 0, 0, BAR_HEIGHT),
 }
 
+-- Práctica (5.5): un agarre de mentira que solo existe en esta pantalla. Mientras esté puesta,
+-- los toques van a `onStruggle` y no se le pide nada al servidor.
+type Practice = { onStruggle: () -> (), endsAt: number }
+
 local GrabController = {}
 
 local hud: ScreenGui? = nil
 local struggleButton: TextButton? = nil
+local fx: ActionButtonFx.ActionButtonFx? = nil -- dibujo y efectos del botón
 -- El remote llega después (lo crea el servidor); mientras sea nil, los toques se ignoran.
 local struggleRemote: RemoteEvent? = nil
 -- Trove de lo que existe solo mientras estás atrapado; nil = no está activo.
 local activeTrove: TroveObject? = nil
+local practice: Practice? = nil
+-- Redibuja la barra mientras está activa (la práctica no tiene atributo que avise).
+local redrawBar: (() -> ())? = nil
 
 -- El ÚNICO sitio que pide forcejear (lo usan el botón táctil y el teclado/mando).
 local function sendStruggle()
+	local effects = fx
+	if effects then
+		effects.press()
+	end
+	local practicing = practice
+	if practicing then
+		practicing.onStruggle()
+		return
+	end
 	local remote = struggleRemote
 	if remote then
 		-- Sin argumentos: el servidor no lee nada de lo que mande el cliente.
@@ -77,6 +98,15 @@ local function activate()
 		)
 	end
 
+	local effects = fx
+	if effects then
+		effects.setLook("glow")
+		trove:Add(effects.reset)
+		trove:Connect(RunService.Heartbeat, function()
+			effects.step(os.clock())
+		end)
+	end
+
 	local gui = hud
 	if gui then
 		gui.Enabled = true
@@ -92,7 +122,10 @@ local function activate()
 
 		-- Solo se actualiza cuando el servidor cambia GrabEndsAt (al agarrar y al forcejear).
 		local function updateBar()
-			local endsAt = Players.LocalPlayer:GetAttribute(Attributes.GRAB_ENDS_AT)
+			local practicing = practice
+			local endsAt = if practicing
+				then practicing.endsAt
+				else Players.LocalPlayer:GetAttribute(Attributes.GRAB_ENDS_AT)
 			if typeof(endsAt) == "number" then
 				bar:update(endsAt)
 			end
@@ -101,6 +134,10 @@ local function activate()
 			Players.LocalPlayer:GetAttributeChangedSignal(Attributes.GRAB_ENDS_AT),
 			updateBar
 		)
+		redrawBar = updateBar
+		trove:Add(function()
+			redrawBar = nil
+		end)
 		-- Llamada inicial: el State puede llegar antes o después que GrabEndsAt.
 		updateBar()
 	end
@@ -108,7 +145,8 @@ end
 
 -- Enciende o apaga el modo "atrapado" según el State que pone el servidor.
 local function refresh()
-	local isTrapped = Players.LocalPlayer:GetAttribute(Attributes.STATE) == "Atrapado"
+	local isTrapped = practice ~= nil
+		or Players.LocalPlayer:GetAttribute(Attributes.STATE) == "Atrapado"
 	local trove = activeTrove
 	if isTrapped and not trove then
 		activate()
@@ -116,6 +154,29 @@ local function refresh()
 		activeTrove = nil
 		trove:Clean()
 	end
+end
+
+-- Práctica: enciende la barra y el botón sin que nadie te haya agarrado de verdad.
+function GrabController.startPractice(endsAt: number, onStruggle: () -> ())
+	practice = { onStruggle = onStruggle, endsAt = endsAt }
+	refresh()
+end
+
+-- Práctica: mueve el final de la barra (como hace el servidor en la partida).
+function GrabController.updatePractice(endsAt: number)
+	local practicing = practice
+	if practicing then
+		practicing.endsAt = endsAt
+	end
+	local redraw = redrawBar
+	if redraw then
+		redraw()
+	end
+end
+
+function GrabController.stopPractice()
+	practice = nil
+	refresh()
 end
 
 function GrabController.Init()
@@ -143,20 +204,27 @@ function GrabController.Init()
 	sizeConstraint.MaxTextSize = 26
 	sizeConstraint.Parent = hint
 
-	-- Botón FORCEJEAR grande y cuadrado abajo a la derecha (móvil primero).
-	-- Solo se ve en pantallas táctiles; con teclado o mando se usa Espacio o A.
+	-- Botón FORCEJEAR grande y redondo abajo a la derecha (móvil primero). En PC también se
+	-- ve, con su tecla: así nadie tiene que adivinar qué presionar.
 	local button = ActionButton.create(screenGui, {
 		name = "StruggleButton",
 		title = BUTTON_TITLE,
-		color = Color3.fromRGB(255, 170, 40),
+		color = UiTheme.Colors.Panel,
 		position = UDim2.fromScale(0.95, 0.9),
 		sizeFraction = BUTTON_SCREEN_FRACTION,
-		touchOnly = true,
+		keyHint = KEY_HINT,
 	})
 
 	screenGui.Parent = playerGui
 	hud = screenGui
 	struggleButton = button
+	local chain, paintChain = UiIcons.brokenChain()
+	fx = ActionButtonFx.create(button, {
+		title = BUTTON_TITLE,
+		accent = UiTheme.Colors.Orange,
+		icon = chain,
+		paintIcon = paintChain,
+	})
 end
 
 function GrabController.Start()

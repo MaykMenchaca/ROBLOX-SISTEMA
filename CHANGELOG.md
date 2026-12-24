@@ -9,6 +9,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Agregado
 
+- Práctica para jugadores nuevos: en el lobby rescatas a un amigo y luego te atrapan a ti, con los mismos botones de la partida. Sale sola la primera vez, se puede saltar y se repite con el botón **?**. Además, las primeras 2 veces que atrapan a alguien en la ronda, un aviso y una línea te llevan a rescatarlo.
+- Zona de golpe del bate: con el bate listo, el piso muestra hasta dónde llega. Azul = nadie al alcance; naranja (y el botón dice ¡PÉGALE!) = si golpeas ahora, le das.
 - Guía y programa para pasar un dibujo de 4 vistas a un modelo 3D de skin, con un personaje de ejemplo ([docs/SKINS-DESDE-DIBUJO.md](docs/SKINS-DESDE-DIBUJO.md)).
 - Skins de cuerpo completo: una skin puede vestir al personaje con un modelo hecho en Blender (una pieza por parte del cuerpo R15, más el pelo). Para probar el método hay una skin gratis "Zombie de prueba" que **solo ven el dueño del juego y sus amigos de Roblox** (en Studio, todos); los demás jugadores no la ven en la tienda ni pueden ponérsela. Su modelo vive en `ServerStorage.SkinModels` del lugar. Su modelo ya tiene volumen de verdad: es un modelo 3D generado con IA a partir de la imagen del personaje y limpiado en Blender (pelo en picos, ropa con relieve, una sola textura ligera para teléfonos).
 - Mapa nuevo "Patio de la escuela" para 12 jugadores: salones de 2 pisos con pasillo y tobogán, comedor con azotea, cancha techada, castillo de juegos con puentes y túneles, jardín con fuente, trampolines y mucho detalle. Zonas seguras en los extremos para Estampida.
@@ -55,6 +57,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Seguir corriendo solo (celular): al subir la palanca hasta el candado y soltar, el personaje corre hacia donde mira la cámara; se quita al tocar la palanca.
 
 ### Cambiado
+- Botones con un solo estilo (fondo oscuro y borde de neón): ¡FORCEJEAR! ahora es redondo, con una cadena que se rompe, y también se ve en PC con su tecla; el botón de habilidad, TIENDA y los de la tienda combinan con los demás; el bate tiene su propio dibujo en lugar de un guante.
+- El bate perdona 1.5 studs de alcance por el retraso de internet (`PUSHER_LAG_SLACK`), para que lo que se ve en naranja sí cuente.
 - En celular se corre subiendo la palanca de moverse; ya no hay botón CORRER.
 - En celular hay que subir más la palanca para correr (95 px; antes 42), así ya no se corre sin querer al caminar; el candado también queda más arriba.
 - El bate ahora es redondo, con aros de luz, y barre de lado a lado.
