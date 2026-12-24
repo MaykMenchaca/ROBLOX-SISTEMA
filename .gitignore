@@ -6,6 +6,9 @@ CLAUDE.local.md
 .superpowers/
 .worktrees/
 
+# --- Modelos 3D y dibujos de las skins: solo en la computadora de quien los hace ---
+modelos-3d/
+
 # --- Secretos ---
 .env
 .env.*
@@ -25,7 +28,9 @@ ServerPackages/
 DevPackages/
 # Lugares generados con `rojo build` y copias locales de lugares
 # (los mapas viven en Roblox: Team Create + historial de versiones)
-build/
+# La carpeta sí va en Git, vacía: `rojo build` falla si no existe.
+build/*
+!build/.gitkeep
 *.rbxl
 *.rbxlx
 
