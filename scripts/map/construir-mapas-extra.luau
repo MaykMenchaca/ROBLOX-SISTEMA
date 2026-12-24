@@ -15,6 +15,7 @@
 	La cara de arriba del suelo está en Y = 1.
 ]]
 
+local AssetService = game:GetService("AssetService")
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
@@ -70,7 +71,7 @@ type Piece = {
 	position: Vector3,
 	look: Look,
 	kind: string, -- Solid (choca), Deco (adorno), Ghost (no choca, se mueve), Spawn, Zone, Buff
-	shape: string, -- Block, Pole, Ball, Wedge
+	shape: string, -- Block, Pole, Ball, Wedge, Mesh
 	yaw: number, -- giro en grados
 	pitch: number, -- inclinación en grados
 	text: string?,
@@ -78,6 +79,8 @@ type Piece = {
 	light: number?,
 	tag: string?,
 	attributes: { [string]: any }?,
+	mesh: string?, -- modelo 3D (MeshId) si shape es Mesh
+	spray: boolean?, -- chorro de vapor (géiser)
 }
 
 local pieces: { Piece } = {}
@@ -181,16 +184,40 @@ local function buffAt(x: number, y: number, z: number)
 	box("BuffSpawn", x - 1, x + 1, y + 1, y + 3, z - 1, z + 1, INVISIBLE, "Buff")
 end
 
-type Plan = { id: string, version: string, fallY: number, fallReturn: Vector3, pieces: { Piece } }
+-- Terreno de un mapa: `height` da la altura del suelo y `slotAt` el material de cada celda.
+type Ground = {
+	half: number, -- medio lado de la zona (studs)
+	bottom: number,
+	top: number,
+	water: number, -- altura del agua
+	height: (x: number, z: number) -> number,
+	slotAt: (x: number, y: number, z: number, height: number, steep: number) -> number,
+}
+
+type Plan = {
+	id: string,
+	version: string,
+	fallY: number,
+	fallReturn: Vector3,
+	pieces: { Piece },
+	ground: Ground?,
+}
 local plans: { Plan } = {}
 
-local function finish(id: string, version: string, fallY: number, fallReturn: Vector3)
+local function finish(
+	id: string,
+	version: string,
+	fallY: number,
+	fallReturn: Vector3,
+	ground: Ground?
+)
 	table.insert(plans, {
 		id = id,
 		version = version,
 		fallY = fallY,
 		fallReturn = fallReturn + Vector3.new(CENTER_X, 0, 0),
 		pieces = pieces,
+		ground = ground,
 	})
 	pieces = {}
 end
@@ -559,23 +586,37 @@ do
 end
 
 ----------------------------------------------------------------------------------------------
--- 4. Planeta Esmeralda: islas unidas por puentes y géiseres
+-- 4. Planeta Esmeralda: islas de terreno con costa irregular, acantilados y casas con cuernos
 ----------------------------------------------------------------------------------------------
 
 do
-	local PASTO = look(52, 104, 190, Enum.Material.Grass)
-	local PASTO_CLARO = look(76, 136, 214, Enum.Material.Grass)
-	local ROCA = look(124, 104, 122, Enum.Material.Slate)
-	local ROCA_CLARA = look(152, 130, 142, Enum.Material.Slate)
-	local AGUA = look(44, 172, 146, Enum.Material.Glass, 0.12)
-	local MARFIL = look(224, 216, 236)
-	local LILA = look(166, 148, 206)
-	local TRONCO = look(196, 176, 160, Enum.Material.Wood)
-	local COPA = look(36, 120, 132, Enum.Material.Grass)
-	local COPA_CLARA = look(58, 156, 150, Enum.Material.Grass)
-	local CRISTAL = look(96, 255, 170, NEON)
-	local ESPUMA = look(206, 255, 240, nil, 0.35)
-	local PIEDRA = look(206, 198, 214, Enum.Material.Slate)
+	-- Modelos de modelos-esmeralda.luau ya subidos, y lo que miden por cada stud de ancho.
+	local CASA, CASA_SIZE = "rbxassetid://134834610211930", Vector3.new(1.0066, 0.9101, 1.075)
+	local COPA, COPA_SIZE = "rbxassetid://105820863258292", Vector3.new(0.9701, 1.0009, 0.9649)
+
+	-- Materiales propios del terreno (espacios 23 en adelante; ver custom-terrain-materials).
+	local PASTO, PASTO_HONDO, ARENA, ROSA_ROCA, CAFE_ROCA, CLARA_ROCA = 23, 24, 25, 26, 27, 28
+	local terrain = Workspace.Terrain
+	local function slot(index: number, material: Enum.Material, r: number, g: number, b: number)
+		terrain:SetMaterialSlot(index, material, "", Color3.fromRGB(r, g, b))
+	end
+	slot(PASTO, Enum.Material.Grass, 38, 118, 226)
+	slot(PASTO_HONDO, Enum.Material.Grass, 24, 88, 186)
+	slot(ARENA, Enum.Material.Sand, 226, 200, 142)
+	slot(ROSA_ROCA, Enum.Material.Rock, 214, 118, 150)
+	slot(CAFE_ROCA, Enum.Material.Rock, 204, 138, 118)
+	slot(CLARA_ROCA, Enum.Material.Rock, 232, 176, 172)
+	terrain.WaterColor = Color3.fromRGB(22, 104, 64)
+	terrain.WaterTransparency = 0.1
+	terrain.WaterReflectance = 0.2
+	terrain.WaterWaveSize = 0.05
+	terrain.WaterWaveSpeed = 6
+
+	local TRONCO = look(134, 98, 92, Enum.Material.Wood)
+	local PIEDRA = look(206, 166, 140, Enum.Material.Slate)
+	local ESPUMA = look(150, 240, 214)
+	local WATER = -6
+	local SEABED = -16
 
 	type Island = { x: number, z: number, r: number }
 	local islands: { [string]: Island } = {
@@ -589,79 +630,228 @@ do
 		O = { x = -106, z = 0, r = 19 },
 		E = { x = 106, z = 0, r = 19 },
 	}
+	local BRIDGES = {
+		{ "NO", "N" },
+		{ "N", "NE" },
+		{ "SO", "S" },
+		{ "S", "SE" },
+		{ "NO", "O" },
+		{ "O", "SO" },
+		{ "NE", "E" },
+		{ "E", "SE" },
+		{ "C", "NO" },
+		{ "C", "SE" },
+		{ "C", "N" },
+		{ "C", "S" },
+	}
 
-	local function rockyIsland(x: number, z: number, r: number, kind: string)
-		pole("Pasto", r * 2, x, -1, 1, z, PASTO, kind)
-		pole("Roca", r * 2 - 1.6, x, -5, -1, z, ROCA_CLARA, kind)
-		pole("Roca", r * 2 - 5, x, -14, -5, z, ROCA, kind)
-	end
+	-- Torres y mesetas de roca: centro, radio y altura. Las de la orilla del área de juego
+	-- salen del agua, así no quitan espacio para correr.
+	type Mesa = { x: number, z: number, r: number, h: number }
+	local mesas: { Mesa } = {
+		{ x = -136, z = -104, r = 17, h = 74 },
+		{ x = -122, z = -126, r = 14, h = 40 },
+		{ x = 142, z = 100, r = 18, h = 62 },
+		{ x = 44, z = -136, r = 13, h = 50 },
+		{ x = -46, z = 128, r = 12, h = 26 },
+		{ x = 146, z = -34, r = 13, h = 46 },
+		{ x = -148, z = 34, r = 14, h = 34 },
+		{ x = 136, z = -118, r = 20, h = 30 },
+		{ x = -138, z = 108, r = 18, h = 44 },
+	}
+	-- Islas bajas: las de juego y las del paisaje lejano (a esas no se llega).
+	local lands: { Island } = {}
 	for _, island in islands do
-		rockyIsland(island.x, island.z, island.r, "Solid")
-		pole("PastoClaro", island.r * 1.25, island.x, 0.98, 1.06, island.z, PASTO_CLARO, "Deco")
+		table.insert(lands, { x = island.x, z = island.z, r = island.r + 3 })
 	end
-
-	box("Agua", -600, 600, -7, -5, -600, 600, AGUA, "Deco")
-	box("FondoAgua", -600, 600, -16, -15, -600, 600, look(18, 92, 90), "Deco")
-
-	-- Unitario de una isla a otra.
-	local function between(a: Island, b: Island): (number, number, number)
-		local dx, dz = b.x - a.x, b.z - a.z
-		local distance = math.sqrt(dx * dx + dz * dz)
-		return dx / distance, dz / distance, distance
-	end
-
-	local function bridge(from: string, to: string)
-		local a, b = islands[from], islands[to]
-		local ux, uz, distance = between(a, b)
-		local start, stop = a.r - 2.5, distance - b.r + 2.5
-		local length, middle = stop - start, (start + stop) / 2
-		local x, z = a.x + ux * middle, a.z + uz * middle
-		local yaw = math.deg(math.atan2(ux, uz))
-		local deck = add("Puente", Vector3.new(14, 1, length), Vector3.new(x, 0.62, z), PIEDRA)
-		deck.yaw = yaw
-		for _, side in { -1, 1 } do
-			local edgeX, edgeZ = x + uz * side * 6.8, z - ux * side * 6.8
-			local rail = add(
-				"Barandal",
-				Vector3.new(0.6, 0.5, length - 4),
-				Vector3.new(edgeX, 1.3, edgeZ),
-				CRISTAL,
-				"Deco"
+	local farTrees: { Vector3 } = {}
+	for index = 0, 21 do
+		local angle = index / 22 * 2 * math.pi + (index % 3) * 0.09
+		local radius = 205 + (index * 71) % 190
+		local x, z = math.cos(angle) * radius, math.sin(angle) * radius
+		if z > 80 and math.abs(x) < 170 then
+			continue -- ahí flota el lobby
+		end
+		local r = 24 + (index * 13) % 26
+		table.insert(lands, { x = x, z = z, r = r * 1.5 })
+		table.insert(mesas, { x = x, z = z, r = r, h = 16 + (index * 29) % 62 })
+		if index % 3 == 0 then
+			table.insert(
+				mesas,
+				{ x = x + r * 1.1, z = z - r * 0.7, r = r * 0.42, h = 60 + (index * 17) % 40 }
 			)
-			rail.yaw = yaw
+		end
+		table.insert(farTrees, Vector3.new(x - r * 1.15, 0, z + r * 0.4))
+		table.insert(farTrees, Vector3.new(x + r * 0.2, 0, z + r * 1.2))
+	end
+
+	local function smooth(t: number): number
+		local k = math.clamp(t, 0, 1)
+		return k * k * (3 - 2 * k)
+	end
+	local function toSegment(x: number, z: number, a: Island, b: Island): number
+		local dx, dz = b.x - a.x, b.z - a.z
+		local t = math.clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1)
+		return math.sqrt((x - a.x - dx * t) ^ 2 + (z - a.z - dz * t) ^ 2)
+	end
+	local function pathDistance(x: number, z: number): number
+		local best = math.huge
+		for _, pair in BRIDGES do
+			best = math.min(best, toSegment(x, z, islands[pair[1]], islands[pair[2]]))
+		end
+		return best
+	end
+
+	-- Miradores: meseta plana con rampa. `side` dice hacia qué lado baja la rampa.
+	local LOOKOUTS = { { x = 95, z = -75, side = 1 }, { x = -95, z = 75, side = -1 } }
+	local LOOKOUT_Y = 10
+
+	local function groundAt(x: number, z: number): number
+		local wobble = math.noise(x / 19, z / 19, 1.7) * 6 + math.noise(x / 7.3, z / 7.3, 4.2) * 1.8
+		local land = -math.huge
+		for _, island in lands do
+			local dx, dz = x - island.x, z - island.z
+			local reach = island.r + 12
+			if math.abs(dx) < reach and math.abs(dz) < reach then
+				land = math.max(land, island.r + wobble - math.sqrt(dx * dx + dz * dz))
+			end
+		end
+		if math.abs(x) < 130 and math.abs(z) < 110 then
+			land = math.max(land, 8.5 + wobble * 0.35 - pathDistance(x, z))
+		end
+		local height = SEABED
+		if land >= 0 then
+			height = 1
+		elseif land > -30 then
+			-- Unas orillas caen como acantilado y otras bajan como playa.
+			local beach = smooth(math.noise(x / 37, z / 37, 8.1) * 3 + 0.2)
+			height = math.max(SEABED, 1 + land * (4 - 3.3 * beach))
+		end
+		for _, mesa in mesas do
+			local dx, dz = x - mesa.x, z - mesa.z
+			local reach = mesa.r * 1.4
+			if math.abs(dx) < reach and math.abs(dz) < reach then
+				local rough = math.noise(x / 9, z / 9, mesa.h) * mesa.r * 0.42
+				local inside = mesa.r + rough - math.sqrt(dx * dx + dz * dz)
+				if inside > 0 then
+					-- Sube en dos escalones, como las rocas del desierto.
+					local rise = smooth(inside / (mesa.r * 0.22)) * 0.62
+						+ smooth((inside - mesa.r * 0.34) / (mesa.r * 0.2)) * 0.38
+					height = math.max(height, SEABED + (mesa.h - SEABED) * rise)
+				end
+			end
+		end
+		for _, spot in LOOKOUTS do
+			local dx, dz = x - spot.x, (z - spot.z) * spot.side
+			local inside = 12 - math.sqrt(dx * dx + dz * dz)
+			if inside > 0 then
+				height = math.max(height, 1 + (LOOKOUT_Y - 1) * math.min(inside / 1.5, 1))
+			end
+			if math.abs(dx) < 6 and dz > 0 and dz < 34 then
+				height = math.max(height, 1 + (LOOKOUT_Y - 1) * math.clamp((32 - dz) / 22, 0, 1))
+			end
+		end
+		return height
+	end
+
+	-- Claros sin pasto: el pasto taparía los géiseres y los power-ups.
+	local clearings: { Island } = {}
+	local function slotAt(x: number, y: number, z: number, height: number, steep: number): number
+		if height - y > 3.2 or steep > 3.5 then
+			-- Capas de roca que ondulan.
+			local band = math.noise(y / 7 + math.noise(x / 40, z / 40) * 1.5, x / 60, z / 60)
+			if band > 0.16 then
+				return CLARA_ROCA
+			end
+			return if band > -0.12 then ROSA_ROCA else CAFE_ROCA
+		end
+		if height < 0.4 then
+			return ARENA
+		end
+		for _, spot in clearings do
+			if (x - spot.x) ^ 2 + (z - spot.z) ^ 2 < spot.r * spot.r then
+				return ARENA
+			end
+		end
+		local patch = math.noise(x / 16, z / 16, 21.3)
+		if height < 2 and math.abs(x) < 140 and math.abs(z) < 120 then
+			if pathDistance(x, z) < 3.4 + patch * 3 then
+				return ARENA
+			end
+		end
+		if patch > 0.42 then
+			return ARENA
+		end
+		return if math.noise(x / 11, z / 11, 5.5) > 0.12 then PASTO_HONDO else PASTO
+	end
+
+	-- El mar sigue más allá del terreno. También pasa por debajo del agua: de lejos, Roblox deja
+	-- de dibujar el agua del terreno y se verían huecos.
+	for _, sideX in { -1, 1 } do
+		for _, sideZ in { -1, 1 } do
+			box("Mar", 0, sideX * 2000, -8, -6.8, 0, sideZ * 2000, look(38, 134, 84), "Deco")
 		end
 	end
-	for _, pair in
-		{
-			{ "NO", "N" },
-			{ "N", "NE" },
-			{ "SO", "S" },
-			{ "S", "SE" },
-			{ "NO", "O" },
-			{ "O", "SO" },
-			{ "NE", "E" },
-			{ "E", "SE" },
-			{ "C", "NO" },
-			{ "C", "SE" },
-			{ "C", "N" },
-			{ "C", "S" },
-		}
-	do
-		bridge(pair[1], pair[2])
+
+	local function mesh(
+		name: string,
+		id: string,
+		size: Vector3,
+		x: number,
+		y: number,
+		z: number
+	): Piece
+		local piece = add(name, size, Vector3.new(x, y, z), look(255, 255, 255), "Deco")
+		piece.shape = "Mesh"
+		piece.mesh = id
+		return piece
+	end
+
+	-- Árbol: tronco altísimo y delgado con una sola bola.
+	local function tree(x: number, z: number, height: number, crown: number)
+		local y = groundAt(x, z)
+		pole("Tronco", 0.8 + height / 34, x, y - 3, y + height, z, TRONCO)
+		local top = mesh("Copa", COPA, COPA_SIZE * crown, x, y + height + crown * 0.3, z)
+		top.yaw = (x * 37 + z * 11) % 360
+	end
+	local function bush(x: number, z: number, size: number)
+		local piece = mesh("Arbusto", COPA, COPA_SIZE * size, x, groundAt(x, z) + size * 0.15, z)
+		piece.yaw = (x * 53 + z * 17) % 360
+	end
+	-- Casa redonda. El choque lo hace una bola invisible; el modelo es solo para verse.
+	local function house(x: number, z: number, diameter: number, lookX: number, lookZ: number)
+		local length = math.sqrt(lookX * lookX + lookZ * lookZ)
+		local ux, uz = lookX / length, lookZ / length
+		ball("CasaChoque", diameter, x, 1 + diameter * 0.18, z, INVISIBLE, "Solid")
+		local shell = mesh(
+			"Casa",
+			CASA,
+			CASA_SIZE * diameter,
+			x + ux * diameter * 0.0375,
+			0.7 + CASA_SIZE.Y * diameter / 2,
+			z + uz * diameter * 0.0375
+		)
+		shell.yaw = math.deg(math.atan2(-ux, -uz)) -- la puerta del modelo mira a -Z
+	end
+	local function rock(x: number, z: number, diameter: number)
+		ball("Piedra", diameter, x, groundAt(x, z) + diameter * 0.12, z, PIEDRA, "Solid")
 	end
 
 	-- Géiser: te lanza de una isla al centro de la otra.
 	local FLIGHT = 1.15
 	local function geyser(from: string, to: string)
 		local a, b = islands[from], islands[to]
-		local ux, uz, distance = between(a, b)
+		local dx, dz = b.x - a.x, b.z - a.z
+		local distance = math.sqrt(dx * dx + dz * dz)
+		local ux, uz = dx / distance, dz / distance
 		local x, z = a.x + ux * (a.r - 7), a.z + uz * (a.r - 7)
 		local landing = distance - b.r + 13 -- 13 studs adentro de la orilla, lejos de su géiser
 		-- El de regreso está en la misma línea: se cae a un lado para no salir disparado otra vez.
 		local side = 8
-		pole("GeiserAro", 11, x, 0.98, 1.3, z, ROCA_CLARA, "Deco")
-		local pad = pole("Geiser", 8, x, 1, 1.4, z, ESPUMA, "Deco")
-		pad.look = look(80, 190, 160, NEON)
+		table.insert(clearings, { x = x, z = z, r = 9 })
+		pole("GeiserAro", 11, x, 0, 1.7, z, PIEDRA, "Deco")
+		local pad = pole("Geiser", 8, x, 0, 1.9, z, ESPUMA, "Deco")
+		pad.spray = true
 		pad.tag = "Launcher"
 		pad.attributes = {
 			Target = Vector3.new(
@@ -671,8 +861,6 @@ do
 			),
 			Flight = FLIGHT,
 		}
-		pole("Chorro", 3, x, 1.4, 11, z, look(110, 200, 180, NEON, 0.6), "Deco")
-		pole("Chorro", 5, x, 1.4, 5, z, look(110, 200, 180, NEON, 0.75), "Deco")
 	end
 	for _, pair in
 		{
@@ -689,156 +877,86 @@ do
 		geyser(pair[1], pair[2])
 	end
 
-	-- Árbol alto de copas redondas.
-	local function tree(x: number, y: number, z: number, height: number)
-		pole("Tronco", 1.8, x, y, y + height, z, TRONCO)
-		ball("Copa", height * 0.62, x, y + height + 1.5, z, COPA)
-		ball("Copa", height * 0.34, x + height * 0.26, y + height * 0.72, z + 1.5, COPA_CLARA)
-	end
-	-- Casa cápsula: domo con anillo de luz, puerta y antena en espiral.
-	local function house(
-		x: number,
-		z: number,
-		diameter: number,
-		lookX: number,
-		lookZ: number,
-		shell: Look
-	)
-		pole("CasaBase", diameter, x, 1, 3, z, LILA)
-		ball("Casa", diameter - 0.6, x, 3, z, shell, "Solid")
-		pole("CasaLuz", diameter + 0.4, x, 2.8, 3.2, z, CRISTAL, "Deco")
-		local length = math.sqrt(lookX * lookX + lookZ * lookZ)
-		local ux, uz = lookX / length, lookZ / length
-		local door = add(
-			"Puerta",
-			Vector3.new(diameter * 0.3, 5, 1.2),
-			Vector3.new(x + ux * diameter * 0.47, 3.5, z + uz * diameter * 0.47),
-			NEGRO,
-			"Deco"
-		)
-		door.yaw = math.deg(math.atan2(ux, uz))
-		local top = 3 + diameter / 2
-		pole("Antena", 0.6, x, top - 1, top + 5, z, MARFIL, "Deco")
-		for step = 1, 3 do
-			pole(
-				"AntenaAro",
-				3 - step * 0.7,
-				x,
-				top + step * 1.4,
-				top + step * 1.4 + 0.35,
-				z,
-				CRISTAL,
-				"Deco"
-			)
-		end
-	end
-	local function crystal(x: number, y: number, z: number, height: number)
-		for index, lean in { -16, 6, 22 } do
-			local tall = height * (1.15 - index * 0.22)
-			local shard = add(
-				"Cristal",
-				Vector3.new(height * 0.2, tall, height * 0.2),
-				Vector3.new(x + (index - 2) * height * 0.2, y + tall * 0.42, z),
-				CRISTAL,
-				"Deco"
-			)
-			shard.pitch = lean
-			shard.yaw = index * 55
-		end
-	end
-	local function rock(x: number, z: number, diameter: number)
-		ball("Piedra", diameter, x, 1 + diameter * 0.15, z, ROCA_CLARA, "Solid")
-	end
+	-- Aldea del centro: casas alrededor de un árbol gigante.
+	tree(0, 0, 44, 17)
+	house(9.5, -22, 15, -0.4, 1)
+	house(-9.5, 22, 15, 0.4, -1)
+	house(-12, -27, 10, 0.3, 1)
+	house(12, 27, 10, -0.3, -1)
+	-- Noroeste y sureste: casa grande con una chica al lado.
+	house(-98, -80, 17, 1, 1)
+	house(98, 80, 17, -1, -1)
+	house(-104, -58, 9, 1, 0.2)
+	house(104, 58, 9, -1, -0.2)
 
-	-- Centro: aldea alrededor de un cristal grande.
-	pole("Pedestal", 9, 0, 1, 2.6, 0, PIEDRA)
-	crystal(0, 2.6, 0, 13)
-	local glow = ball("LuzCristal", 2, 0, 8, 0, CRISTAL)
-	glow.light = 45
-	house(9.5, -22, 12, -0.4, 1, MARFIL)
-	house(-9.5, 22, 12, 0.4, -1, MARFIL)
-	house(-23, 11, 9, 1, -0.4, LILA)
-	house(23, -11, 9, -1, 0.4, LILA)
-
-	-- Noreste y suroeste: mirador de roca con rampa; también se baja saltando.
-	local function lookout(centerX: number, centerZ: number, side: number)
-		local x, z = centerX + side * 11, centerZ - 9 * side
-		pole("Mirador", 22, x, 1, 10, z, ROCA)
-		pole("MiradorPasto", 22.6, x, 9.6, 10.4, z, PASTO_CLARO)
-		-- La rampa sube hacia el mirador por el lado libre de la isla.
-		local ramp =
-			add("Rampa", Vector3.new(10, 9.4, 22), Vector3.new(x, 5.7, z + side * 20), ROCA_CLARA)
-		ramp.shape = "Wedge"
-		ramp.yaw = if side > 0 then 180 else 0
-		tree(x + side * 5, 10.4, z - side * 4, 13)
-		buffAt(x, 10.4, z)
-		crystal(x - side * 7, 10.4, z - side * 3, 5)
-	end
-	lookout(84, -66, 1)
-	lookout(-84, 66, -1)
-
-	-- Noroeste y sureste: arboledas con una casa.
-	house(-98, -80, 14, 1, 1, MARFIL)
-	house(98, 80, 14, -1, -1, MARFIL)
 	for _, spot in
 		{
-			{ -104, -58, 17 },
-			{ -78, -90, 15 },
-			{ -66, -78, 19 },
-			{ 104, 58, 17 },
-			{ 78, 90, 15 },
-			{ 66, 78, 19 },
+			{ -78, -90, 36, 10 },
+			{ -66, -80, 27, 8 },
+			{ 78, 90, 36, 10 },
+			{ 66, 80, 27, 8 },
+			{ -9, -99, 38, 11 },
+			{ 9, 99, 38, 11 },
+			{ -117, 7, 31, 9 },
+			{ 117, -7, 31, 9 },
+			{ 100, -80, 26, 9 },
+			{ -100, 80, 26, 9 },
+			{ 64, -84, 33, 9 },
+			{ -64, 84, 33, 9 },
+			{ 30, 14, 29, 8 },
+			{ -30, -14, 29, 8 },
+			{ 108, -46, 24, 7 },
+			{ -108, 46, 24, 7 },
 		}
 	do
-		tree(spot[1], 1, spot[2], spot[3])
+		tree(spot[1], spot[2], spot[3], spot[4])
 	end
-	-- Islas chicas
-	tree(-9, 1, -98, 18)
-	rock(10, -98, 7)
-	tree(9, 1, 98, 18)
-	rock(-10, 98, 7)
-	tree(-116, 1, 7, 16)
-	rock(-114, -8, 6)
-	tree(116, 1, -7, 16)
-	rock(114, 8, 6)
+	for index, spot in farTrees do
+		tree(spot.X, spot.Z, 24 + (index * 7) % 20, 9 + index % 4)
+	end
+	-- Un arbolito encima de cada torre.
+	for index, mesa in mesas do
+		if mesa.r > 12 then
+			tree(mesa.x + 2, mesa.z - 2, 12 + index % 7, 6 + index % 3)
+			bush(mesa.x - mesa.r * 0.3, mesa.z + 2, 5)
+		end
+	end
 	for _, spot in
 		{
-			{ -72, -48, 5 },
-			{ 72, 48, 5 },
-			{ 60, -80, 5 },
-			{ -60, 80, 5 },
+			{ 10, -99, 7 },
+			{ -10, 99, 7 },
+			{ -114, -9, 6 },
+			{ 114, 9, 6 },
+			{ -60, -52, 5 },
+			{ 60, 52, 5 },
+			{ 62, -52, 5 },
+			{ -62, 52, 5 },
+		}
+	do
+		rock(spot[1], spot[2], spot[3])
+	end
+	for _, spot in
+		{
 			{ -28, -20, 4 },
 			{ 28, 20, 4 },
+			{ -33, 6, 3 },
+			{ 33, -4, 3 },
+			{ -72, -44, 4 },
+			{ 72, 44, 4 },
+			{ -108, -72, 3 },
+			{ 108, 72, 3 },
+			{ 70, -92, 4 },
+			{ -70, 92, 4 },
+			{ 14, -80, 3 },
+			{ -14, 80, 3 },
+			{ -98, 13, 3 },
+			{ 98, -13, 3 },
+			{ 58, -62, 3 },
+			{ -58, 62, 3 },
 		}
 	do
-		crystal(spot[1], 1, spot[2], spot[3])
+		bush(spot[1], spot[2], spot[3])
 	end
-	tree(108, 1, -80, 16)
-	tree(-108, 1, 80, 16)
-
-	-- Paisaje lejano: islotes, agujas de roca y dos lunas. No se puede llegar.
-	for index = 0, 15 do
-		local angle = index / 16 * 2 * math.pi + (index % 3) * 0.09
-		local radius = 200 + (index * 53) % 150
-		local x, z = math.cos(angle) * radius, math.sin(angle) * radius
-		local r = 14 + (index * 7) % 14
-		if z > 100 and math.abs(x) < 130 then
-			continue -- ahí flota el lobby
-		end
-		if index % 2 == 0 then
-			rockyIsland(x, z, r, "Deco")
-			pole("Tronco", 2.4, x, 1, 22, z, TRONCO, "Deco")
-			ball("Copa", 15, x, 25, z, COPA)
-			ball("Copa", 9, x + 6, 18, z + 3, COPA_CLARA)
-		else
-			local tall = 34 + (index * 11) % 40
-			pole("Aguja", r, x, -8, tall, z, ROCA, "Deco")
-			pole("Aguja", r * 1.5, x + 4, -8, tall * 0.5, z + 5, ROCA_CLARA, "Deco")
-			pole("AgujaPasto", r + 1.5, x, tall, tall + 2, z, PASTO, "Deco")
-		end
-	end
-	ball("Luna", 90, -330, 230, -480, look(226, 255, 240, NEON, 0.15))
-	ball("Luna", 44, -230, 290, -500, look(255, 226, 250, NEON, 0.15))
 
 	for _, spot in
 		{
@@ -863,9 +981,21 @@ do
 		spawnAt(spot[1], 1, spot[2])
 	end
 	for _, spot in { { 13, 3 }, { -13, -3 }, { -84, -72 }, { 84, 72 }, { 4, -80 }, { -4, 80 } } do
+		table.insert(clearings, { x = spot[1], z = spot[2], r = 5 })
 		buffAt(spot[1], 1, spot[2])
 	end
-	finish("Esmeralda", "esmeralda-1", -1.5, Vector3.new(16, 6, 14))
+	for _, spot in LOOKOUTS do
+		table.insert(clearings, { x = spot.x, z = spot.z, r = 5 })
+		buffAt(spot.x, LOOKOUT_Y, spot.z)
+	end
+	finish("Esmeralda", "esmeralda-2", -3.2, Vector3.new(16, 6, 14), {
+		half = 480,
+		bottom = -24,
+		top = 104,
+		water = WATER,
+		height = groundAt,
+		slotAt = slotAt,
+	})
 end
 
 ----------------------------------------------------------------------------------------------
@@ -884,7 +1014,10 @@ local function checkSpots(plan: Plan)
 			continue
 		end
 		local floorY = spot.position.Y - spot.size.Y / 2 - (if spot.kind == "Buff" then 1 else 0)
-		local hasFloor = false
+		local ground = plan.ground
+		local hasFloor = ground ~= nil
+			and math.abs(ground.height(spot.position.X - CENTER_X, spot.position.Z) - floorY)
+				< 0.3
 		for _, piece in plan.pieces do
 			if piece.kind ~= "Solid" then
 				continue
@@ -914,11 +1047,16 @@ end
 
 local function build(piece: Piece): BasePart
 	local part: BasePart
+	if piece.shape == "Mesh" then
+		part = AssetService:CreateMeshPartAsync(Content.fromUri(piece.mesh or ""), {
+			CollisionFidelity = Enum.CollisionFidelity.Box,
+		})
+	end
 	local size = piece.size
 	local rotation = rotationOf(piece)
 	if piece.shape == "Wedge" then
 		part = Instance.new("WedgePart")
-	else
+	elseif piece.shape ~= "Mesh" then
 		local basic = Instance.new("Part")
 		if piece.shape == "Pole" then
 			basic.Shape = Enum.PartType.Cylinder
@@ -957,6 +1095,21 @@ local function build(piece: Piece): BasePart
 	for name, value in piece.attributes or {} do
 		part:SetAttribute(name, value)
 	end
+	if piece.spray then
+		local spray = Instance.new("ParticleEmitter")
+		spray.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		spray.Color = ColorSequence.new(piece.look.color)
+		spray.Transparency = NumberSequence.new(0.15, 1)
+		spray.Size = NumberSequence.new(2, 6)
+		spray.Lifetime = NumberRange.new(0.7, 1)
+		spray.Speed = NumberRange.new(16, 20)
+		spray.SpreadAngle = Vector2.new(7, 7)
+		spray.Rate = 20
+		spray.LightEmission = 0.3
+		-- El cilindro está acostado y girado: su cara de arriba es Right.
+		spray.EmissionDirection = Enum.NormalId.Right
+		spray.Parent = part
+	end
 	if piece.light then
 		local light = Instance.new("PointLight")
 		light.Range = piece.light
@@ -988,6 +1141,105 @@ for _, plan in plans do
 	checkSpots(plan)
 end
 
+-- Terreno: se escribe en Workspace.Terrain y se guarda una copia en ServerStorage.MapasTerreno
+-- (MapService la pega al poner el mapa). Solo los mapas usan terreno en este lugar.
+local CELL = 4
+-- Roblox dibuja el suelo 2 studs más arriba de lo que dice la ocupación (medido con rayos).
+local LIFT = 2
+local CHUNK = 32 -- celdas por lado de cada bloque que se escribe de una vez
+
+local function writeGround(ground: Ground)
+	local terrain = Workspace.Terrain
+	-- Alturas cada 2 studs (4 muestras por celda: así las orillas salen suaves).
+	local samples = ground.half -- muestras por lado = 2 * half / 2
+	local grid: { { number } } = table.create(samples + 1)
+	for i = 0, samples do
+		local row: { number } = table.create(samples + 1)
+		local x = -ground.half + i * 2
+		for k = 0, samples do
+			row[k + 1] = ground.height(x, -ground.half + k * 2) - LIFT
+		end
+		grid[i + 1] = row
+		if i % 24 == 0 then
+			task.wait()
+		end
+	end
+	local cells = ground.half * 2 // CELL
+	local layers = (ground.top - ground.bottom) // CELL
+	for cx = 0, cells - 1, CHUNK do
+		for cz = 0, cells - 1, CHUNK do
+			local nx, nz = math.min(CHUNK, cells - cx), math.min(CHUNK, cells - cz)
+			local slots, solids, liquids = {}, {}, {}
+			for i = 1, nx do
+				slots[i], solids[i], liquids[i] = {}, {}, {}
+				for j = 1, layers do
+					slots[i][j] = table.create(nz, 0)
+					solids[i][j] = table.create(nz, 0)
+					liquids[i][j] = table.create(nz, 0)
+				end
+				for k = 1, nz do
+					local gx, gz = (cx + i - 1) * 2 + 1, (cz + k - 1) * 2 + 1
+					local h1, h2 = grid[gx][gz], grid[gx + 1][gz]
+					local h3, h4 = grid[gx][gz + 1], grid[gx + 1][gz + 1]
+					local high, low = math.max(h1, h2, h3, h4), math.min(h1, h2, h3, h4)
+					local x = -ground.half + (cx + i - 0.5) * CELL
+					local z = -ground.half + (cz + k - 0.5) * CELL
+					for j = 1, layers do
+						local y = ground.bottom + (j - 1) * CELL
+						local solid = 0
+						for _, h in { h1, h2, h3, h4 } do
+							solid += math.clamp((h - y) / CELL, 0, 1) / 4
+						end
+						if solid > 0.004 then
+							solids[i][j][k] = solid
+							slots[i][j][k] =
+								ground.slotAt(x, y + CELL / 2, z, high + LIFT, high - low)
+						end
+						if solid < 1 then
+							liquids[i][j][k] = math.clamp((ground.water - y) / CELL, 0, 1)
+						end
+					end
+				end
+			end
+			local corner = Vector3.new(
+				CENTER_X - ground.half + cx * CELL,
+				ground.bottom,
+				-ground.half + cz * CELL
+			)
+			terrain:WriteVoxelChannels(
+				Region3.new(corner, corner + Vector3.new(nx, layers, nz) * CELL),
+				CELL,
+				{ SolidMaterialIndex = slots, SolidOccupancy = solids, LiquidOccupancy = liquids }
+			)
+			task.wait()
+		end
+	end
+end
+
+local function storeGround(id: string, ground: Ground)
+	local folder = ServerStorage:FindFirstChild("MapasTerreno")
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "MapasTerreno"
+		folder.Parent = ServerStorage
+	end
+	local old = (folder :: Instance):FindFirstChild(id)
+	if old then
+		old:Destroy()
+	end
+	local x, z = (CENTER_X - ground.half) // CELL, -ground.half // CELL
+	local y, side = ground.bottom // CELL, ground.half * 2 // CELL
+	local region = Workspace.Terrain:CopyRegion(
+		Region3int16.new(
+			Vector3int16.new(x, y, z),
+			Vector3int16.new(x + side, ground.top // CELL, z + side)
+		)
+	)
+	region.Name = id
+	region:SetAttribute("Corner", Vector3.new(x, y, z)) -- en celdas
+	region.Parent = folder
+end
+
 local storage = ServerStorage:FindFirstChild("Mapas")
 if not storage then
 	storage = Instance.new("Folder")
@@ -1013,6 +1265,17 @@ for _, plan in plans do
 	model:SetAttribute("Version", plan.version)
 	model:SetAttribute("FallY", plan.fallY)
 	model:SetAttribute("FallReturn", plan.fallReturn)
+
+	local ground = plan.ground
+	if ground then
+		Workspace.Terrain:Clear()
+		writeGround(ground)
+		storeGround(plan.id, ground)
+		local current = Workspace:FindFirstChild("Mapa")
+		if not current or current:GetAttribute("MapId") ~= plan.id then
+			Workspace.Terrain:Clear()
+		end
+	end
 
 	-- Si ese mapa está puesto en Workspace se cambia ahí mismo; si no, va a la reserva.
 	local placed = Workspace:FindFirstChild("Mapa")

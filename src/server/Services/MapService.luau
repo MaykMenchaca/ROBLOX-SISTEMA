@@ -25,10 +25,14 @@ local MAP_ID_ATTRIBUTE = "MapId" -- id del catálogo (Maps), lo pone el construc
 -- del lugar (Workspace.Baseplate), que si no los rellena.
 local FALL_ATTRIBUTE = "FallY"
 local BASE_NAME = "Baseplate"
+-- Terreno de los mapas que lo usan (TerrainRegion con el id del mapa). Lo guarda el constructor.
+local GROUND_NAME = "MapasTerreno"
+local ARRIVAL_WAIT = 1.5 -- segundos entre cambiar de mapa y llevar a alguien: el terreno tarda en llegar
 local STREAM_TIMEOUT = 4 -- espera máxima a que el cliente reciba el mapa (segundos)
 
 local rng = Random.new()
 local visiting: { [Player]: true } = {} -- dueño que está recorriendo el mapa sin ronda
+local loadedAt = -math.huge -- cuándo se cambió de mapa
 local warnedNoBaseplate = false
 
 local MapService = {}
@@ -57,6 +61,27 @@ function MapService.listIds(): { string }
 	return ids
 end
 
+-- Pone el terreno del mapa y quita el del anterior. Solo los mapas usan terreno en este lugar.
+local function loadGround(from: string, to: string)
+	local folder = ServerStorage:FindFirstChild(GROUND_NAME)
+	if not folder then
+		return
+	end
+	if folder:FindFirstChild(from) then
+		Workspace.Terrain:Clear()
+	end
+	local ground = folder:FindFirstChild(to)
+	if not ground or not ground:IsA("TerrainRegion") then
+		return
+	end
+	local corner = ground:GetAttribute("Corner")
+	if typeof(corner) ~= "Vector3" then
+		warn(`[MapService] el terreno de {to} no dice su esquina: no se pone.`)
+		return
+	end
+	Workspace.Terrain:PasteRegion(ground, Vector3int16.new(corner.X, corner.Y, corner.Z), true)
+end
+
 -- Cambia de mapa: guarda el puesto y saca el pedido. Devuelve false si no existe.
 -- Los mapas se mueven, no se copian: así nunca hay dos a la vez.
 function MapService.load(id: string): boolean
@@ -68,6 +93,7 @@ function MapService.load(id: string): boolean
 	if not storage or not nextMap then
 		return false
 	end
+	loadGround(MapService.getCurrentId(), id)
 	local current = Workspace:FindFirstChild("Mapa")
 	if current then
 		current.Name = idOf(current)
@@ -80,6 +106,7 @@ function MapService.load(id: string): boolean
 	end
 	nextMap.Name = "Mapa"
 	nextMap.Parent = Workspace
+	loadedAt = os.clock()
 	ReplicatedStorage:SetAttribute(Attributes.MAP, id)
 	return true
 end
@@ -229,6 +256,7 @@ end
 -- `canArrive` se revisa al final, porque durante la espera pudo empezar una ronda.
 function MapService.visit(player: Player, canArrive: () -> boolean): boolean
 	local target = MapService.getSpawnCFrame()
+	task.wait(math.max(0, loadedAt + ARRIVAL_WAIT - os.clock()))
 	pcall(player.RequestStreamAroundAsync, player, target.Position, STREAM_TIMEOUT)
 	if player.Parent ~= Players or not canArrive() then
 		return false

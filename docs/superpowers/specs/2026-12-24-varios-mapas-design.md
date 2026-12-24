@@ -26,3 +26,9 @@ Aprobado por MaykMenchaca el 2026-12-24 ("Sí, esos dos"), junto con el pedido d
 ## Límite conocido
 
 Como el empujón lo aplica cada cliente, un tramposo podría ignorar los obstáculos. No da monedas ni convierte a nadie; se revisará con el anti-trampas (idea 11).
+
+## Agregado: terreno y cielo por mapa
+
+- Un mapa puede traer terreno: `ServerStorage.MapasTerreno/<id>` (`TerrainRegion` con el atributo `Corner`, en celdas). `MapService.load` borra el del mapa anterior y pega el nuevo. Ninguna otra cosa del lugar puede usar terreno.
+- Un mapa puede traer cielo: `mood.sky` en `Maps`, con las 6 caras. Solo se ve dentro del mapa.
+- Al visitar un mapa se esperan 1.5 s después del cambio, para que el terreno llegue antes que el jugador.

@@ -3,6 +3,7 @@
 -- que trae la suya (Maps.LIST[id].mood). En el lobby y en el patio queda la luz de siempre.
 -- Solo cambia esta pantalla.
 
+local ContentProvider = game:GetService("ContentProvider")
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +21,43 @@ local MapMoodController = {}
 
 local base: Maps.Mood? = nil -- la luz con la que se guardó el lugar
 local applied = "" -- id del mapa cuya luz está puesta ("" = la de siempre)
+
+local baseSky: Sky? = nil -- el cielo con el que se guardó el lugar
+local skies: { [string]: Sky } = {} -- un cielo por mapa, creado una sola vez
+
+-- Cielo de un mapa (nil si usa el de siempre). Se empieza a descargar desde que se anuncia.
+local function skyFor(id: string): Sky?
+	local info = Maps.get(id)
+	local faces = info and info.mood and info.mood.sky
+	if not faces or skies[id] then
+		return skies[id]
+	end
+	local sky = Instance.new("Sky")
+	sky.Name = id
+	sky.CelestialBodiesShown = false -- los soles ya vienen pintados
+	sky.SkyboxFt, sky.SkyboxBk = faces.Ft, faces.Bk
+	sky.SkyboxLf, sky.SkyboxRt = faces.Lf, faces.Rt
+	sky.SkyboxUp, sky.SkyboxDn = faces.Up, faces.Dn
+	skies[id] = sky
+	task.spawn(function()
+		ContentProvider:PreloadAsync({ sky })
+	end)
+	return sky
+end
+
+local function applySky(sky: Sky?)
+	local normal = baseSky or Lighting:FindFirstChildOfClass("Sky")
+	baseSky = normal
+	local wanted = sky or normal
+	for _, child in Lighting:GetChildren() do
+		if child:IsA("Sky") and child ~= wanted then
+			child.Parent = nil
+		end
+	end
+	if wanted then
+		wanted.Parent = Lighting
+	end
+end
 
 local function readBase(air: Atmosphere): Maps.Mood
 	return {
@@ -62,6 +100,9 @@ local function update()
 
 	local id = ReplicatedStorage:GetAttribute(Attributes.MAP)
 	local info = Maps.get(id)
+	if info then
+		skyFor(id :: string)
+	end
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	local inMap = root and root:IsA("BasePart") and root.Position.Y < Config.LOBBY_MIN_Y
@@ -70,6 +111,7 @@ local function update()
 		return
 	end
 	applied = wanted
+	applySky(skyFor(wanted))
 	apply(if wanted ~= "" and info and info.mood then info.mood else normal, air)
 end
 

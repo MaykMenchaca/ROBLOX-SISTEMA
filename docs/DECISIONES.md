@@ -89,7 +89,7 @@ El rugido deja sin energía a los humanos dentro de `ROAR_RADIUS` (30 studs): no
 
 ### D-22 · 2026-12-24 · Dos mapas más: Planeta Esmeralda y Dentro del arcade
 El MVP pasa de 1 a 3 mapas. **Planeta Esmeralda** es para Infección y **Dentro del arcade** es una pista larga con obstáculos para Estampida. Cambia de D-18 el "se juega en el mismo patio": el patio queda para Infección y su Estampida solo se usa si falta la pista. El modo se sigue alternando; el mapa sale al azar entre los de ese modo. Diseños en [mapas/esmeralda.md](mapas/esmeralda.md) y [mapas/arcade.md](mapas/arcade.md).
-**Por qué:** un solo mapa cansa pronto, y correr en un cuadrado no luce la Estampida. El planeta toma solo el ambiente de un anime, sin nombres, personajes ni objetos (derechos de autor). Decidió: MaykMenchaca (pedido el 2026-12-24).
+**Por qué:** un solo mapa cansa pronto, y correr en un cuadrado no luce la Estampida. El planeta toma solo el ambiente de un anime, sin nombres, personajes ni objetos (derechos de autor). Decidió: MaykMenchaca (pedido el 2026-12-24). El mismo día pidió que el planeta se pareciera mucho más: la versión 2 copia de cerca el ambiente, sigue sin nombres, personajes, naves ni objetos, y el riesgo de derechos de autor se revisa antes del lanzamiento.
 
 ---
 

@@ -26,6 +26,7 @@ export type Mood = {
 	airDecay: Color3,
 	airDensity: number,
 	airHaze: number,
+	sky: { [string]: string }?, -- imágenes del cielo por cara (Ft, Bk, Lf, Rt, Up, Dn)
 }
 
 export type MapInfo = {
@@ -47,15 +48,24 @@ local LIST: { [string]: MapInfo } = {
 		modes = { "Infection" },
 		color = Color3.fromRGB(60, 230, 160),
 		mood = {
-			clockTime = 16.6,
-			brightness = 2.1,
+			clockTime = 14.5,
+			brightness = 2.4,
 			exposure = 0.05,
-			ambient = Color3.fromRGB(96, 140, 124),
-			outdoorAmbient = Color3.fromRGB(120, 176, 150),
-			airColor = Color3.fromRGB(96, 214, 150),
-			airDecay = Color3.fromRGB(38, 140, 104),
-			airDensity = 0.3,
-			airHaze = 2.3,
+			ambient = Color3.fromRGB(120, 128, 130),
+			outdoorAmbient = Color3.fromRGB(150, 160, 150),
+			airColor = Color3.fromRGB(226, 236, 150),
+			airDecay = Color3.fromRGB(150, 200, 110),
+			airDensity = 0.22,
+			airHaze = 0.6,
+			-- Pintado con scripts/arte/cielos/esmeralda.py.
+			sky = {
+				Ft = "rbxassetid://103873817478823",
+				Bk = "rbxassetid://118070464884847",
+				Lf = "rbxassetid://102488824418980",
+				Rt = "rbxassetid://99861452477226",
+				Up = "rbxassetid://105082010524743",
+				Dn = "rbxassetid://140460172575666",
+			},
 		},
 	},
 	Arcade = {
