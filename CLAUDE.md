@@ -71,6 +71,7 @@ Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). Resumen:
 | Lluvia de ideas, planes, ejecutar planes, depurar, verificar | **Superpowers** (`brainstorming`, `writing-plans`, `subagent-driven-development`, `systematic-debugging`, `verification-before-completion`) |
 | Código Luau: arquitectura, seguridad, DataStores, UI, pruebas, crear sistemas | **roblox-dev** (`/roblox-dev:setup`, `/roblox-dev:new-system`, agente `roblox-reviewer`) |
 | Diseño del juego, crecimiento, monetización, live ops, analítica, psicología del jugador | Skills de `.claude/skills/` (de roblox-brain): `roblox-game-design`, `roblox-growth-design`, `roblox-monetization`, `roblox-liveops`, `roblox-analytics`, `roblox-player-psychology` |
+| Cabellos, peinados y accesorios de cabeza 3D para vender en Roblox (aparte del juego) | Skill **`cabellos-ugc`**: se activa sola con «hazme este peinado» y una imagen, o con `/cabellos-ugc` |
 | Revisar un PR o los cambios actuales | **code-review** (`/code-review`) |
 | Investigar con fuentes | Cuadernos de NotebookLM (skill personal `notebooklm`, opcional); preguntas en [docs/PREGUNTAS.md](docs/PREGUNTAS.md) |
 

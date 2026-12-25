@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Taller de cabellos</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sala:#5478d6;--bg:light-dark(#ffffff,#12151f);--ink:light-dark(#141826,#f3f4f8);--sua:light-dark(#e9edf8,#242a3d);--gris:light-dark(#525a70,#a9b1c7);--si:light-dark(#141826,#ffffff);--sino:light-dark(#ffffff,#12151f);--ojo:#ff6b5e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Gabarito,"Trebuchet MS",system-ui,sans-serif;overflow-x:clip}
+#sala{position:relative;background:var(--sala);color:#fff}
+#sala header{position:absolute;inset:0 0 auto;padding:16px 18px;max-width:1240px;margin:auto;pointer-events:none}
+h1{margin:0;font-weight:800;font-size:clamp(26px,6vw,40px);line-height:1.05;color:#0d1330}
+#aviso{margin:4px 0 0;color:#0d1330;font-weight:600}
+canvas{display:block;width:100%;height:min(66vh,760px);touch-action:none;cursor:grab}
+main{max-width:1240px;margin:auto;padding:14px 18px 40px;display:grid;gap:18px}
+h2{margin:0 0 8px;font-size:18px;font-weight:800}
+.fila{display:flex;flex-wrap:wrap;gap:8px}
+button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--sua);color:inherit;font:600 16px Gabarito,"Trebuchet MS",sans-serif;cursor:pointer}
+button[aria-pressed=true]{background:var(--si);color:var(--sino)}
+button:focus-visible{outline:3px solid var(--ojo);outline-offset:2px}
+.muestra{width:58px;padding:0;height:58px;border-radius:50%;border:4px solid var(--bg);box-shadow:0 0 0 2px var(--sua)}
+.muestra[aria-pressed=true]{box-shadow:0 0 0 4px var(--ojo)}
+#colores p{margin:8px 0 0;color:var(--gris)}
+#datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 26px;margin:0}
+#datos dt{color:var(--gris)}#datos dd{margin:0;font-size:26px;font-weight:800;line-height:1.15}
+.barra{height:10px;border-radius:5px;background:var(--sua);margin-top:6px;overflow:hidden}.barra i{display:block;height:100%;background:var(--ojo)}
+#nota{margin:10px 0 0;max-width:70ch}
+@media(min-width:900px){main{grid-template-columns:1fr 1fr;column-gap:48px}}
+</style></head><body>
+<section id="sala"><header><h1 id="nombre">Taller de cabellos</h1><p id="aviso">Cargando el modelo…</p></header><canvas id="c" aria-label="Cabello en 3D: arrastra para girarlo"></canvas></section>
+<main>
+<section id="colores"><h2>Color</h2><div class="fila" id="lc"></div><p id="ncolor"></p></section>
+<section><h2>Vista</h2><div class="fila"><button id="girar" aria-pressed="true">Girar solo</button><button id="lineas" aria-pressed="false">Líneas</button><button id="maniqui" aria-pressed="true">Maniquí</button><button data-v="0.0">Frente</button><button data-v="1.5708">Lado</button><button data-v="3.1416">Atrás</button><button data-v="arriba">Arriba</button></div></section>
+<section><h2>Versiones</h2><div class="fila" id="lv"></div><p id="nota"></p></section>
+<section><h2>Medidas</h2><dl id="datos"></dl></section>
+<section id="otros" hidden><h2>Otros cabellos</h2><div class="fila" id="lp"></div></section>
+</main>
+<script>{
+const $=q=>document.querySelector(q),cv=$('#c'),aviso=$('#aviso'),gl=cv.getContext('webgl',{antialias:true});
+const NOM={castano:'castaño',menta:'blanco con menta'},nom=c=>{const t=NOM[c]||c.replaceAll('_',' ');return t[0].toUpperCase()+t.slice(1)};
+const quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lista=[],E={p:'',v:0,color:'',az:.5,el:.12,dist:8,girar:!quieto,lineas:false,maniqui:true},actual=null,cuerpo=null,pr,pl,L,U,aniso,turno=0;
+const guarda=new Map;
+const mul=(a,b)=>{const r=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(let k=0;k<4;k++)r[j*4+i]+=a[k*4+i]*b[j*4+k];return r};
+const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1])};
+const ry=a=>{const c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1])};
+const tr=(x,y,z)=>new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,x,y,z,1]);
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+const prog=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);return p};
+const buf=(t,a)=>{const b=gl.createBuffer();gl.bindBuffer(t,b);gl.bufferData(t,a,gl.STATIC_DRAW);return b};
+const malla=q=>({n:q.i.length,nl:(q.l||[]).length,p:buf(gl.ARRAY_BUFFER,new Float32Array(q.p)),m:buf(gl.ARRAY_BUFFER,new Float32Array(q.n)),u:buf(gl.ARRAY_BUFFER,new Float32Array(q.u||new Array(q.p.length/3*2).fill(0))),i:buf(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(q.i)),l:buf(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(q.l||[0,0]))});
+const json=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()});
+const foto=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u});
+const una=(k,f)=>{if(!guarda.has(k))guarda.set(k,f().catch(e=>{guarda.delete(k);throw e}));return guarda.get(k)};
+const textura=im=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,8);return t};
+const pei=()=>lista.find(q=>q.id===E.p),ver=()=>pei().versiones.find(q=>q.v===E.v);
+const boton=(t,on,f,c)=>{const b=document.createElement('button');if(c){b.className='muestra';b.style.background=`linear-gradient(160deg,${c[2]} 15%,${c[1]} 55%,${c[0]})`;b.ariaLabel=t}else b.textContent=t;b.setAttribute('aria-pressed',on);b.onclick=f;return b};
+function panel(){
+  const p=pei(),v=ver();$('#nombre').textContent=p.nombre;
+  $('#lc').replaceChildren(...v.colores.map(c=>boton(nom(c.id),c.id===E.color,()=>{E.color=c.id;pon()},c.muestra)));
+  $('#ncolor').textContent=nom(E.color);
+  $('#lv').replaceChildren(...p.versiones.map(q=>boton('Versión '+q.v,q.v===E.v,()=>{E.v=q.v;pon()})));
+  $('#nota').textContent=`${v.hora}. ${v.nota}`;
+  const dt=[['Triángulos',v.triangulos.toLocaleString('es-MX')+' de 4,000',v.triangulos/40],['Ancho, fondo y alto',v.medidas.map(x=>x.toFixed(1)).join(' × ')+' studs'],['Orillas abiertas',v.abiertas?String(v.abiertas):'Ninguna']];
+  $('#datos').replaceChildren(...dt.map(([a,b,c])=>{const d=document.createElement('div'),t=document.createElement('dt'),e=document.createElement('dd');t.textContent=a;e.textContent=b;d.append(t,e);if(c){const r=document.createElement('div');r.className='barra';const i=document.createElement('i');i.style.width=Math.min(100,c)+'%';r.append(i);d.append(r)}return d}));
+  $('#otros').hidden=lista.length<2;$('#lp').replaceChildren(...lista.map(q=>boton(q.nombre,q.id===E.p,()=>{E.p=q.id;E.v=q.versiones.at(-1).v;pon()})));
+  for(const k of['girar','lineas','maniqui'])$('#'+k).setAttribute('aria-pressed',E[k])}
+async function pon(){
+  const p=pei();if(!p.versiones.some(q=>q.v===E.v))E.v=p.versiones.at(-1).v;
+  const v=ver();if(!v.colores.some(c=>c.id===E.color))E.color=v.colores[0].id;
+  panel();const n=++turno,r=`${p.id}/v${v.v}/`;aviso.textContent='Cargando el modelo…';
+  try{const[g,t]=await Promise.all([una(r,()=>json(r+'modelo.json').then(malla)),una(r+E.color,()=>foto(r+E.color+'.webp').then(textura))]);
+    if(n!==turno)return;actual={g,t};aviso.textContent='Arrastra para girarlo; con la rueda del mouse te acercas'}
+  catch{if(n===turno)aviso.textContent='No se pudo cargar. Recarga la página.'}}
+function dibuja(q,t,color){
+  gl.useProgram(pr);for(const[k,n]of[['p',3],['m',3],['u',2]]){gl.bindBuffer(gl.ARRAY_BUFFER,q[k]);gl.enableVertexAttribArray(L[k]);gl.vertexAttribPointer(L[k],n,gl.FLOAT,false,0,0)}
+  gl.uniform4fv(U.c,color||[0,0,0,0]);if(t)gl.bindTexture(gl.TEXTURE_2D,t);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,q.i);gl.drawElements(gl.TRIANGLES,q.n,gl.UNSIGNED_SHORT,0)}
+let antes=0;
+function cuadro(t){
+  const dt=Math.min(.05,(t-antes)/1000);antes=t;if(E.girar)E.az+=dt*.5;
+  const r=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  gl.viewport(0,0,w,h);gl.clearColor(84/255,120/255,214/255,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const a=w/h,f=1/Math.tan(.26),ff=Math.min(f,f*a*1.15),z0=.5,z1=60;
+  const P=new Float32Array([ff/a,0,0,0,0,ff,0,0,0,0,(z1+z0)/(z0-z1),-1,0,0,2*z1*z0/(z0-z1),0]);
+  const V=mul(tr(0,0,-E.dist),mul(rx(E.el),mul(ry(-E.az),tr(0,.22,0))));
+  gl.useProgram(pr);gl.uniformMatrix4fv(U.P,false,P);gl.uniformMatrix4fv(U.V,false,V);
+  if(cuerpo&&E.maniqui)for(const q of cuerpo)dibuja(q.g,null,q.c);
+  if(actual){
+    if(E.lineas){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.5,1.5);dibuja(actual.g,null,[.09,.1,.14,1]);gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.useProgram(pl);gl.uniformMatrix4fv(U.LP,false,P);gl.uniformMatrix4fv(U.LV,false,V);gl.bindBuffer(gl.ARRAY_BUFFER,actual.g.p);gl.enableVertexAttribArray(L.lp);gl.vertexAttribPointer(L.lp,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,actual.g.l);gl.drawElements(gl.LINES,actual.g.nl,gl.UNSIGNED_SHORT,0)}
+    else dibuja(actual.g,actual.t)}
+  requestAnimationFrame(cuadro)}
+async function inicio(){
+  if(!gl){aviso.textContent='Este navegador no puede mostrar 3D.';return}
+  pr=prog('attribute vec3 p,m;attribute vec2 u;uniform mat4 P,V;varying vec2 t;varying vec3 n;void main(){t=u;n=m;gl_Position=P*V*vec4(p.x,p.z,-p.y,1.);}','precision mediump float;uniform sampler2D s;uniform vec4 c;varying vec2 t;varying vec3 n;void main(){vec3 q=normalize(n);float l=max(dot(q,normalize(vec3(-.35,-.6,.72))),0.);vec3 b=c.a>0.?c.rgb:texture2D(s,t).rgb;gl_FragColor=vec4(b*(.72+.10*q.z+.30*l),1.);}');
+  pl=prog('attribute vec3 p;uniform mat4 P,V;void main(){gl_Position=P*V*vec4(p.x,p.z,-p.y,1.);}','precision mediump float;void main(){gl_FragColor=vec4(1.,.66,.25,1.);}');
+  L={p:gl.getAttribLocation(pr,'p'),m:gl.getAttribLocation(pr,'m'),u:gl.getAttribLocation(pr,'u'),lp:gl.getAttribLocation(pl,'p')};
+  U={P:gl.getUniformLocation(pr,'P'),V:gl.getUniformLocation(pr,'V'),c:gl.getUniformLocation(pr,'c'),LP:gl.getUniformLocation(pl,'P'),LV:gl.getUniformLocation(pl,'V')};
+  aniso=gl.getExtension('EXT_texture_filter_anisotropic');gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);
+  await revisa();setInterval(()=>revisa().catch(()=>{}),2500);
+  json('maniqui.json').then(q=>{cuerpo=q.map(k=>({g:malla(k),c:k.c}))}).catch(()=>{});
+  requestAnimationFrame(cuadro)}
+let visto='';
+async function revisa(){                          // cada 2.5 s: si Claude terminó otra versión, la abre con la misma vista
+  const t=await fetch('lista.json?'+Date.now()).then(r=>r.text());if(t===visto)return;visto=t;
+  const q=JSON.parse(t);lista=q.peinados;const u=lista.find(k=>k.id===q.ultimo)||lista.at(-1);E.p=u.id;E.v=u.versiones.at(-1).v;await pon()}
+for(const k of['girar','lineas','maniqui'])$('#'+k).onclick=()=>{E[k]=!E[k];panel()};
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{E.girar=false;const u=b.dataset.v==='arriba';E.az=u?.3:+b.dataset.v;E.el=u?1:.06;panel()});
+const dedos=new Map;let pin=0;
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);dedos.set(e.pointerId,[e.clientX,e.clientY]);if(E.girar){E.girar=false;panel()}pin=0};
+cv.onpointermove=e=>{const o=dedos.get(e.pointerId);if(!o)return;if(dedos.size===1){E.az-=(e.clientX-o[0])*.01;E.el=Math.max(-1.2,Math.min(1.45,E.el+(e.clientY-o[1])*.01))}dedos.set(e.pointerId,[e.clientX,e.clientY]);
+  if(dedos.size===2){const[a,b]=[...dedos.values()],s=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin)E.dist=Math.max(3.5,Math.min(20,E.dist*pin/s));pin=s}};
+cv.onpointerup=cv.onpointercancel=e=>{dedos.delete(e.pointerId);pin=0};
+cv.addEventListener('wheel',e=>{e.preventDefault();E.dist=Math.max(3.5,Math.min(20,E.dist*Math.exp(e.deltaY*.001)))},{passive:false});
+inicio().catch(()=>{aviso.textContent='No se pudo cargar. Recarga la página.'});
+}</script></body></html>
