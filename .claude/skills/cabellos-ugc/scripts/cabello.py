@@ -71,6 +71,15 @@ def forma_de(texto):
     return {k: v for k, v in json.loads(texto).items() if k != "colores"}
 
 
+def colores_de(c):
+    """Los colores del diseño, completos; se detiene si alguno no existe o le faltan tonos."""
+    todos = {k: dict(pintar.COLORES.get(k, {}), **v) for k, v in (c["colores"] or pintar.COLORES).items()}
+    raros = [k for k, v in todos.items() if len(v.get("pelo", [])) != 4 or len(v.get("acentos", [])) != 2]
+    if raros:
+        sys.exit(f"No conozco estos colores: {raros}. Hay {list(pintar.COLORES)}; uno propio lleva pelo=[4 tonos] y acentos=[2 tonos].")
+    return todos
+
+
 def disena(carpeta, solo_color=False):
     """Corre diseno.py, revisa medidas y escribe mechones.json."""
     ruta = os.path.join(carpeta, "diseno.py")
@@ -87,12 +96,17 @@ def disena(carpeta, solo_color=False):
     print("MÁS PESADOS", dict(sorted(cuenta.items(), key=lambda q: -q[1])[:6]))
     if malo:
         sys.exit("ARREGLA ESTO ANTES DE SEGUIR:\n - " + "\n - ".join(malo))
+    colores_de(c)  # antes de escribir nada: una vuelta que falla no debe dejar anotada una forma que no se armó
     guardado, nuevo = os.path.join(carpeta, "mechones.json"), peinado.texto(c) + "\n"
     if solo_color:
         if not all(os.path.exists(os.path.join(carpeta, n)) for n in ("mechones.json", "hoja.json", "horno.npz")):
             sys.exit("Todavía no hay sombras que pintar: corre primero `completo`.")
         if forma_de(open(guardado, encoding="utf-8").read()) != forma_de(nuevo):
             sys.exit("También cambió la forma, y `color` solo pinta: corre `completo`.")
+    else:  # lo que salió de la forma anterior ya no vale; `completo` lo vuelve a hacer
+        for n in ("horno.npz", "roblox.json", "cabello.glb"):
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(os.path.join(carpeta, n))
     open(guardado, "w", encoding="utf-8").write(nuevo)
     return c
 
@@ -222,10 +236,7 @@ def main():
         nonlocal t
         tiempos[k], t = round(time.time() - t, 1), time.time()
     c = disena(carpeta, modo == "color")
-    todos = {k: dict(pintar.COLORES.get(k, {}), **v) for k, v in (c["colores"] or pintar.COLORES).items()}
-    raros = [k for k, v in todos.items() if len(v.get("pelo", [])) != 4 or len(v.get("acentos", [])) != 2]
-    if raros:
-        sys.exit(f"No conozco estos colores: {raros}. Hay {list(pintar.COLORES)}; uno propio lleva pelo=[4 tonos] y acentos=[2 tonos].")
+    todos = colores_de(c)
     limpia_colores(carpeta, todos)
     colores = dict(list(todos.items())[:1]) if modo == "rapido" else todos
     if modo != "color":

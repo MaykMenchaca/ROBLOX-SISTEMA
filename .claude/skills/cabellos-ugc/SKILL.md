@@ -73,7 +73,7 @@ En la primera vuelta que salga bien, enséñasela a la persona: manda la foto (`
 python $C completo $D "versión final"
 ```
 
-Agrega sombras, todos los colores y `cabello.glb`. Mira `revision.jpg` y `colores.jpg`, y pasa la [lista de revisión](#lista-de-revisión).
+Agrega sombras, todos los colores y `cabello.glb` (cada `rapido` borra el anterior, para que nadie suba una forma vieja). Mira `revision.jpg` y `colores.jpg`, y pasa la [lista de revisión](#lista-de-revisión).
 
 ### 5. Pruébalo puesto en un personaje (1 minuto)
 

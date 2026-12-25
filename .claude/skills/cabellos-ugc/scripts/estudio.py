@@ -9,8 +9,8 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 
 def carpeta_de_studio():
     """La del Studio que está abierto; si no hay ninguno, la versión más nueva."""
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", "(Get-Process RobloxStudioBeta -ErrorAction SilentlyContinue | Select-Object -First 1).Path"],
-                       capture_output=True, text=True).stdout.strip()
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", "[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false; (Get-Process RobloxStudioBeta -ErrorAction SilentlyContinue | Select-Object -First 1).Path"],
+                       capture_output=True, encoding="utf-8").stdout.strip()  # en UTF-8, por si el usuario de Windows lleva acento
     if not r:
         todos = glob.glob(os.path.join(os.environ["LOCALAPPDATA"], "Roblox", "Versions", "*", "RobloxStudioBeta.exe"))
         if not todos: sys.exit("No encontré Roblox Studio en esta computadora.")
@@ -20,8 +20,8 @@ def carpeta_de_studio():
 
 def preparar(carpetas):
     for c in carpetas:
-        modelo, punto = (os.path.join(c, n) for n in ("modelo.json", "roblox.json"))
-        if not os.path.exists(modelo) or not os.path.exists(punto) or os.path.getmtime(punto) < os.path.getmtime(modelo):
+        diseno, modelo, punto = (os.path.join(c, n) for n in ("diseno.py", "modelo.json", "roblox.json"))
+        if not all(map(os.path.exists, (diseno, modelo, punto))) or os.path.getmtime(punto) < max(map(os.path.getmtime, (diseno, modelo))):
             sys.exit(f"La forma de {os.path.basename(c)} cambió o no está terminada: corre primero `completo`.")
     destino, marca = carpeta_de_studio(), time.strftime("%Y%m%d%H%M%S")
     for v in glob.glob(os.path.join(destino, "cabellos__*")): os.remove(v)
