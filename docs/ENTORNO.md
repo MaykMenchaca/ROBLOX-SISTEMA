@@ -98,7 +98,7 @@ Audio en Roblox ([reglas oficiales](https://create.roblox.com/docs/en-us/audio/a
 | Video TikTok | [Clipchamp](https://clipchamp.com/en/pricing/) | Plan gratis: exporta hasta 1080p sin marca de agua si no usas material premium (según [Microsoft](https://support.microsoft.com/en-us/clipchamp/what-clipchamp-products-are-there-and-what-s-their-cost), página con ~2 años: confirmar) | Sí (viene en Windows 11) |
 | Video TikTok | [CapCut](https://www.capcut.com/) | "Prueba gratis"; planes, marca de agua y límites: *(sin verificar)* | Versión de escritorio *(Windows sin verificar)* |
 
-Modelado: **Blender 5.3** (gratis), usado para las skins con los pasos de [SKINS.md](SKINS.md). Los programas de [SKINS-DESDE-DIBUJO.md](SKINS-DESDE-DIBUJO.md) piden además Python con `numpy` y `Pillow`. Photopea y otros editores de texturas: *(sin verificar)*.
+Modelado: **Blender 5.3** (gratis), usado para las skins con los pasos de [SKINS.md](SKINS.md). Los programas de [SKINS-DESDE-DIBUJO.md](SKINS-DESDE-DIBUJO.md) y la skill `cabellos-ugc` piden además Python con `numpy` y `Pillow`. Photopea y otros editores de texturas: *(sin verificar)*.
 
 ## 8. Ruta de aprendizaje corta (H-34)
 
