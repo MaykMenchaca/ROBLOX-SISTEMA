@@ -1,4 +1,6 @@
-# Concepto del juego — "El Zombie" (nombre provisional)
+# Concepto del juego — "Atrapa al Humano"
+
+> Antes se llamaba "El Zombie" ([D-23](DECISIONES.md)).
 
 > Versión 0, borrador. Se basa en el juego que inventaste en la primaria y se irá ajustando con lo que digan los cuadernos de NotebookLM y las pruebas con jugadores.
 
@@ -128,6 +130,8 @@ Estilo **caricatura / low poly**, de tamaño mediano y con rutas de escape en fo
 **Entra en el MVP:**
 - Modo Infección con agarre, forcejeo y rescate.
 - 3 mapas: el patio de la escuela y Planeta Esmeralda (Infección) y Dentro del arcade (Estampida) ([D-22](DECISIONES.md)).
+- Zombies coleccionables: atrapas o rescatas humanos del mapa y ganas un zombie que se queda contigo ([D-24](DECISIONES.md)).
+- Un evento grande por mapa y el lobby nuevo ([D-25](DECISIONES.md)).
 - 2 habilidades por bando.
 - Monedas, guardado de datos y una tienda con 6 a 10 skins.
 - Controles e interfaz para celular.
@@ -138,6 +142,8 @@ Estilo **caricatura / low poly**, de tamaño mediano y con rutas de escape en fo
 **Después del lanzamiento:** más mapas, mascotas, eventos, modo noche y zombie jefe.
 
 ### Plan tentativo por mes
+
+*(Es el plan original. El vigente está en [PLAN.md](PLAN.md).)*
 
 | Mes | Meta |
 |---|---|
@@ -152,7 +158,7 @@ Estilo **caricatura / low poly**, de tamaño mediano y con rutas de escape en fo
 
 ## Decisiones abiertas
 
-- [ ] Nombre del juego en español e inglés. Ideas: *El Zombie*, *Recreo Zombie / Zombie Recess*. Hay que revisar que no exista uno igual en Roblox.
+- [x] Nombre del juego: *Atrapa al Humano* ([D-23](DECISIONES.md)).
 - [ ] Duración del agarre (¿3 s?) y cuánto ayuda forcejear.
 - [ ] ¿Los zombies convertidos son más lentos que el Paciente Cero?
 - [ ] ¿Pistola de agua, empujador inflable o ambos?

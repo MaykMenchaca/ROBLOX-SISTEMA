@@ -1,9 +1,46 @@
-# Plan del proyecto — "El Zombie"
+# Plan del proyecto — "Atrapa al Humano"
 
-> **Fase actual: 4 — Contenido y progresión** · Inicio: 30 nov 2026 · Meta del MVP: junio 2027
-> **Avance al 22 dic 2026:** el código va adelantado al calendario, pero las fases 0 a 3 **no están cerradas**: faltan los pendientes del equipo (0.1–0.5, 0.7, 1.1, 1.7), la CI (1.5), los lugares de Roblox (1.6), los ejercicios de las lecciones (2.5, 3.7) y los playtests (2.6, 3.8). Lo que le falta a las tareas ya empezadas está anotado en su issue.
-> **v3 (29 nov 2026):** plan por **fases y subfases** con agentes y orquestador. El detalle de cada subfase (objetivo, entregables, agentes, criterio de salida) está en **[plan/SUBFASES.md](plan/SUBFASES.md)**, y cada subfase es un issue del [tablero](https://github.com/users/MaykMenchaca/projects/1).
-> Cómo trabajar una subfase con Claude: `/orquestador tarea #N` (ver [AGENTES.md](AGENTES.md)). Los cambios a este plan se registran en [DECISIONES.md](DECISIONES.md).
+> **Fase actual: 4 — Contenido, gancho y mundo vivo** · Inicio: 30 nov 2026 · Meta: abrir a mayores de 16 a finales de marzo de 2027 y a todos en abril o mayo *(propuesta)*
+> **v4 (26 dic 2026):** nombre nuevo, zombies coleccionables, mapas vivos, lobby nuevo y apertura en dos pasos ([D-23 a D-26](DECISIONES.md)). El porqué está en [competencia-y-lanzamiento.md](investigacion/competencia-y-lanzamiento.md).
+> **Lo que sigue abierto de antes:** pendientes del equipo (0.1–0.5, 0.7, 1.1, 1.7), la CI (1.5), los lugares de Roblox (1.6), ejercicios (2.5, 3.7) y los playtests 2.6 y 3.8, que se hacen dentro de la gran prueba (4.9).
+> El detalle de cada subfase está en **[plan/SUBFASES.md](plan/SUBFASES.md)** y cada una es una tarjeta del [tablero](https://github.com/users/MaykMenchaca/projects/1). Para trabajar una con Claude: `/orquestador tarea #N` ([AGENTES.md](AGENTES.md)).
+
+## El plan en una página
+
+| Orden | Bloque | Qué logra | No se avanza hasta que… |
+|---|---|---|---|
+| 1 | **4A · Identidad** | Nombre nuevo y boceto de la miniatura | 3 personas ven la imagen y dicen qué se hace |
+| 2 | **4B · Zombies coleccionables** | Atrapas a un humano y se vuelve un zombie que te quedas: el motivo para volver mañana | Un jugador nuevo consigue el primero en menos de 60 segundos |
+| 3 | **4C · Mapas vivos** | Cada mapa cambia a media ronda | Los eventos corren 20 veces sin fallar |
+| 4 | **4D · Lobby "El Laboratorio"** | Presumir, votar y no aburrirse esperando | Todo queda a menos de 10 segundos caminando |
+| 5 | **4E · Gran prueba con amigos** | Saber si divierte | La mayoría pide otra ronda sin que se la ofrezcas |
+| 6 | **Fase 5 · Tienda y beta** | Cobrar bien, medir y dos idiomas | 2 semanas sin errores graves |
+| 7 | **Fase 6 · Apertura en dos pasos** | Primero mayores de 16, luego todos | Roblox acepta las 100 partidas |
+| 8 | **Fase 7 · Mantenerlo vivo** | Algo nuevo cada semana | No termina |
+
+**Si falta tiempo**, se recorta en este orden: 4.28 (tabla y ronda en vivo) → 4.27 (minijuego) → 4.23 (arcade vivo) → 6.3 (códigos). **No se recortan** 4B, 4.21 ni 5.11: son lo que nos separa de Duck Duck.
+
+## Con qué se hace cada diseño 3D
+
+| Qué | Herramienta | Por qué |
+|---|---|---|
+| Maquetas de mapas y del lobby para aprobar | **Blender** | Foto desde arriba y desde los ojos del jugador, en minutos |
+| Los 10 zombies, los humanos del mapa, plantas y formas redondas | **Blender** | Control de triángulos, colores y textura |
+| Piezas duras con partes que se mueven: garra, palancas, cápsulas, puertas, campana | **3D Builds** para la forma y **Blender** para aligerarla y pintarla | 3D Builds arma bien piezas mecánicas, pero no está pensado para juegos: da colores lisos y puede salir muy pesado (un cabello salió de 244,544 triángulos) |
+| Personajes desde un dibujo de 4 vistas | Programa propio + Blender | Ya funciona: [SKINS-DESDE-DIBUJO.md](SKINS-DESDE-DIBUJO.md) |
+| Paredes, pisos, casas y rampas | **Piezas de Studio** con un constructor en `scripts/map/` | Ligeras, con buen choque y fáciles de cambiar |
+
+**Los 5 pasos de siempre:** boceto → una muestra → foto y visto bueno → el resto → prueba en Studio y en teléfono.
+**Reglas:** todo original; nada de armas; los archivos 3D van en `modelos-3d/`, que no se sube a GitHub; máximo 20,000 triángulos por malla según [Roblox](https://create.roblox.com/docs/art/modeling/specifications), y nosotros nos quedamos muy por debajo.
+
+## Qué le toca a cada quien
+
+| Claude | Mayk (nadie más puede hacerlo) |
+|---|---|
+| Diseño, código, modelos, mapas, pruebas en Studio, documentos y PRs | Escoger entre muestras de estilo (4.11, 4.13, 4.20, 4.25) |
+| Guiones y capturas para clips | Comprobar su edad y activar la verificación en dos pasos (5.10) |
+| Leer el panel y proponer el arreglo de la semana | Pagar o suscribirse, publicar y crear los pases |
+| Avisar si algo no cumple su condición | Juntar a 6–12 amigos para la gran prueba y grabar clips |
 
 ## Equipo y roles
 
@@ -41,7 +78,7 @@ Regla de oro: **tareas pequeñas**. Si una subfase crece más de 8 tareas, el or
 ## Lo que nos dijo la investigación
 
 1. **Retención antes que monetización:** el algoritmo de Roblox mide días jugados (D1, D2–7, D8–28), tiempo de juego y **días jugando con amigos**.
-2. **El MVP es pequeño:** lobby, 3 mapas ([D-22](DECISIONES.md)), agarre de 3 s con forcejeo y rescate, guardado de monedas.
+2. **El MVP:** lobby, 3 mapas ([D-22](DECISIONES.md)), agarre de 3 s con forcejeo y rescate, guardado de monedas y zombies coleccionables ([D-24](DECISIONES.md)).
 3. **Móvil primero:** más del 70 % juega en celular.
 4. **Arquitectura simple:** ModuleScripts sin Knit, arranque único con `Services/`, el servidor decide todo.
 5. **Rojo para el código, Team Create para los mapas**, y nunca mezclarlos.
@@ -55,9 +92,9 @@ Respuestas completas en [investigacion/](investigacion/). Las cifras *(propuesta
 | Meta | Valor | Nota |
 |---|---|---|
 | Duración media de la visita | > 15–20 min | *(propuesta)* |
-| Para cobrar DevEx | 30,000 Robux **ganados** (≈ 43,000 en ventas, Roblox se queda el 30 %) | Tasa ≈ $0.0035–0.0038 por Robux: se verifica en 5.1 |
+| Para cobrar DevEx | 30,000 Robux **ganados** (≈ 43,000 en ventas, Roblox se queda el 30 %) | 0.0038 USD por Robux: 30,000 son unos 114 USD. [Verificado el 26 dic 2026](https://create.roblox.com/docs/production/monetization/developer-exchange) |
 | Tráfico aproximado para 30,000 Robux/mes | ≈ 1,000 visitas diarias, 15–30 jugadores simultáneos | *(propuesta, sin cita)* |
-| Requisitos de DevEx | 13+ años, identidad verificada, cuenta en buen estado | Se verifica en 5.1 y 6.2 |
+| Requisitos de DevEx | 13 años o más, nombre legal, correo verificado y formulario de impuestos | Mismo enlace |
 
 ---
 
@@ -108,44 +145,80 @@ Cada línea es una subfase: **ID · título** (semanas). Detalle en [plan/SUBFAS
 - 3.7 · Lecciones: validar remotes y low poly (S13–S14)
 - 3.8 · Playtest 2 (S16)
 
-### Fase 4 — Contenido y progresión · S17–S21 (22 mar – 25 abr 2027) → v0.4.0
-**Salida:** un jugador gana monedas, compra una skin, sale y la encuentra al volver.
-- 4.1 · Diseño de progresión (S17)
-- 4.2 · Patio: layout y construcción (S17–S19)
-- 4.3 · Patio: arte y optimización (S19–S21)
-- 4.4 · DataService con ProfileStore (S17–S18)
-- 4.5 · Monedas, HUD y bono de grupo (S18–S19)
-- 4.6 · Tienda y equipar skins (S19–S20)
-- 4.7 · Arte de 6–10 skins (S17–S20) — **antes de empezar, leer [SKINS.md](SKINS.md)**
-- 4.8 · SkillService: habilidades con recarga (S20–S21)
-- 4.9 · Playtest 3 (S21)
+### Fase 4 — Contenido, gancho y mundo vivo · hasta el 21 feb 2027 → v0.4.0
+**Salida:** en la gran prueba, la mayoría pide otra ronda y lo que atraparon sigue ahí al volver.
 
-### Fase 5 — Pulido, monetización y beta · S22–S26 (26 abr – 30 may 2027) → v0.5.0
-**Salida:** 2 semanas de beta sin errores graves y D1 medido.
-- 5.1 · Diseño de monetización y verificación de DevEx (S22)
-- 5.2 · Modo Estampida *(si P5 = sí)* (S22–S23)
-- 5.3 · Mapa de Estampida *(si P5 = sí)* (S22–S24)
-- 5.4 · Game Passes y Developer Products (S23–S24)
-- 5.5 · Primer minuto: zona de práctica y bienvenida (S23–S24)
-- 5.6 · Traducción EN/ES (S24–S25)
-- 5.7 · Auditoría antes de la beta (S24–S25)
-- 5.8 · Analítica y lección del Dashboard (S25)
-- 5.9 · Beta cerrada y redes (S25–S26)
+**Ya programado; falta probarlo jugando:** 4.1 · Progresión ✔ — 4.2 y 4.3 · Patio — 4.4 · Guardado — 4.5 · Monedas — 4.6 · Tienda — 4.7 · Skins ([SKINS.md](SKINS.md)) — 4.8 · Habilidades. También 5.2, 5.3 y 5.5.
 
-### Fase 6 — Lanzamiento · S27–S30 (31 may – 27 jun 2027) → v1.0.0
-**Salida:** juego público y estable.
-- 6.1 · Ícono y miniaturas (S27–S28)
-- 6.2 · Página del juego (S27)
-- 6.3 · Códigos para creadores y servidores VIP (S28)
-- 6.4 · Clips para TikTok y Shorts (S28–S29)
-- 6.5 · Lanzamiento y 3 días de arreglos (S30)
+**4A · Identidad**
+- 4.10 · Cambiar el nombre a "Atrapa al Humano" (S5)
+- 4.11 · Boceto de ícono y miniatura (S5–S6)
 
-### Fase 7 — Live ops · S31+ (desde el 28 jun 2027)
-- 7.1 · Rutina semanal de métricas
-- 7.2 · Ciclo de actualizaciones de 14 días
+**4B · Zombies coleccionables**
+- 4.12 · Diseño: rarezas, reglas y economía (S5–S6)
+- 4.13 · Modelos 3D de los 10 zombies (S6–S7)
+- 4.14 · Humanos del juego dentro de la ronda (S6–S7)
+- 4.18 · Bots de prueba (S7)
+- 4.15 · Colección guardada y monedas mientras no estás (S7–S8)
+- 4.16 · Tu espacio y el álbum (S8)
+- 4.17 · Primera captura en el primer minuto (S8)
+
+**4C · Mapas vivos**
+- 4.19 · Sistema de eventos de mapa (S8–S9)
+- 4.20 · Piezas 3D de los mapas (S8–S9)
+- 4.21 · Patio vivo: campana y apagón (S9)
+- 4.24 · Votación de mapa (S9)
+- 4.22 · Esmeralda viva: marea, y con aspecto propio (S10)
+- 4.23 · Arcade vivo: la garra gigante (S10–S11)
+
+**4D · Lobby "El Laboratorio"**
+- 4.25 · Diseño con 2 maquetas para escoger (S8)
+- 4.26 · Construirlo (S9–S10)
+- 4.27 · Minijuego de espera (S10–S11)
+- 4.28 · Mejores de la semana y ronda en vivo (S11)
+
+**4E · Probar todo junto**
+- 4.29 · Revisión en teléfono (S12)
+- 4.9 · Gran prueba con amigos (S12)
+
+### Fase 5 — Tienda, medición y beta · S12–S16 (15 feb – 21 mar 2027) → v0.5.0
+**Salida:** 2 semanas de beta con amigos sin errores graves.
+- 5.10 · Requisitos de la cuenta para publicar (S12–S13)
+- 5.1 · Qué vender y a cuánto (S12–S13)
+- 5.4 · Pases y productos (S13)
+- 5.6 · Inglés y español (S13–S14)
+- 5.8 · Medir dónde se va la gente (S14)
+- 5.11 · Reserva de 4 semanas de contenido (S14–S16)
+- 5.7 · Auditoría antes de la beta (S15)
+- 5.9 · Beta cerrada y redes (S15–S16)
+
+### Fase 6 — Apertura en dos pasos · S14–S25 (1 mar – 23 may 2027) → v1.0.0
+**Salida:** el juego está abierto a todas las edades y es estable.
+- 6.1 · Ícono y miniaturas finales (S14–S15)
+- 6.2 · Página del juego (S15)
+- 6.3 · Códigos y servidores VIP (S16)
+- 6.4 · Clips para TikTok y Shorts (S16)
+- 6.6 · **Apertura para mayores de 16** (S17–S20)
+- 6.5 · **Lanzamiento para todos**, en cuanto Roblox lo apruebe (S20–S25)
+
+### Fase 7 — Mantenerlo vivo · desde S17
+- 7.1 · Revisar los números cada semana
+- 7.4 · Primera actualización: Humano Dorado (S18–S19)
+- 7.2 · Actualizaciones: zombies nuevos cada semana y un cambio grande cada 14 días
 - 7.3 · Evento de temporada
 
-**Si nos atrasamos**, pasan a la Fase 7 en este orden: 5.2 y 5.3 (Estampida) → 6.3 → 4.8 se reduce a 1 habilidad por bando.
+## Riesgos y qué haremos
+
+| Riesgo | Señal | Qué hacemos |
+|---|---|---|
+| Lanzar y que no haya con quién jugar | Rondas con 1 o 2 personas | Los humanos del juego llenan el mapa (4.14); cruces y premios pensados para poca gente |
+| Que entren y se vayan rápido | Se van antes de 60 segundos | Arreglar el primer minuto (4.17) antes de hacer más contenido |
+| Que no regresen al día siguiente | Regresan menos que en juegos parecidos, según el panel de Roblox | Revisar rarezas y monedas (4.12), no agregar mapas |
+| No juntar las 100 partidas en 60 días | Menos de 25 a las 2 semanas *(propuesta)* | Clips, amigos y mejor miniatura; el conteo sigue |
+| Quedarnos sin contenido | La reserva baja de 2 semanas | Parar funciones nuevas y rellenar la reserva |
+| Que alguien reclame parecido con otra obra | Dudas al comparar | Rehacerlo antes de publicar (4.22) |
+
+**Sin promesas:** el plan mejora las probabilidades, no asegura ganancias.
 
 ---
 

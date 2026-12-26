@@ -91,13 +91,29 @@ El rugido deja sin energía a los humanos dentro de `ROAR_RADIUS` (30 studs): no
 El MVP pasa de 1 a 3 mapas. **Planeta Esmeralda** es para Infección y **Dentro del arcade** es una pista larga con obstáculos para Estampida. Cambia de D-18 el "se juega en el mismo patio": el patio queda para Infección y su Estampida solo se usa si falta la pista. El modo se sigue alternando; el mapa sale al azar entre los de ese modo. Diseños en [mapas/esmeralda.md](mapas/esmeralda.md) y [mapas/arcade.md](mapas/arcade.md).
 **Por qué:** un solo mapa cansa pronto, y correr en un cuadrado no luce la Estampida. El planeta toma solo el ambiente de un anime, sin nombres, personajes ni objetos (derechos de autor). Decidió: MaykMenchaca (pedido el 2026-12-24). El mismo día pidió que el planeta se pareciera mucho más: la versión 2 copia de cerca el ambiente, sigue sin nombres, personajes, naves ni objetos, y el riesgo de derechos de autor se revisa antes del lanzamiento.
 
+### D-23 · 2026-12-26 · El juego se llama "Atrapa al Humano" (P1)
+Reemplaza el nombre provisional "El Zombie". En el buscador de Roblox no apareció otro juego con ese nombre. En inglés no se usa "Catch a Human" porque ya existe; la propuesta es *Grab the Human!*. El cambio se hace en la subfase 4.10.
+**Por qué:** dice lo que haces en 3 palabras, como los juegos más populares. Decidió: MaykMenchaca.
+
+### D-24 · 2026-12-26 · Zombies coleccionables entran al MVP
+Por el mapa andan humanos del juego. Si los atrapas como zombie, **se convierten en un zombie nuevo que te quedas**; si los rescatas como humano, ganas una cápsula que también trae uno. Hay rarezas, viven en tu espacio y dan pocas monedas. No dan ventaja en la ronda y no se venden (D-04). Amplía el alcance de D-05.
+**Por qué:** los juegos de correteadas que solo dan ropa se vacían; los que duran te dejan juntar algo. Los humanos del mapa también lo llenan cuando hay poca gente. La primera propuesta era coleccionar humanos; Mayk propuso que fueran zombies, y queda mejor: usa la conversión, que ya es el corazón del juego, y da la sorpresa de cuál salió. Decidió: MaykMenchaca.
+
+### D-25 · 2026-12-26 · Mapas vivos y lobby nuevo "El Laboratorio"
+Cada uno de los 3 mapas lleva un evento grande, algo que activas y un secreto. El lobby se rehace con los espacios de los jugadores, votación de mapa y un minijuego de espera. Siguen siendo 3 mapas (D-22).
+**Por qué:** en los videos de la competencia no vimos mapas que cambien durante la partida; es donde podemos ser distintos. Decidió: MaykMenchaca.
+
+### D-26 · 2026-12-26 · Apertura en dos pasos
+Primero para mayores de 16 y después para todos, con 4 semanas de contenido listas antes de abrir. Se adelanta la meta de D-05.
+**Por qué:** es la regla de Roblox para juegos nuevos ([Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select)): 100 partidas de jugadores distintos y muy activos en 60 días. La reserva evita quedarnos sin actualizaciones. Las fechas son *(propuesta)*.
+
 ---
 
 ## Pendientes de decidir
 
 El código entre corchetes es el que usan las subfases en [plan/SUBFASES.md](plan/SUBFASES.md) para saber qué decisión las bloquea.
 
-- [ ] **[P1]** Nombre definitivo del juego (ideas: *El Zombie*, *Recreo Zombie / Zombie Recess*). → se decide en 0.7
+- [x] **[P1]** *(decidido en D-23)* Nombre del juego: *Atrapa al Humano*. Falta confirmar el nombre en inglés → 4.10
 - [x] **[P2]** *(decidido en D-11)* Duración del agarre y cuánto ayuda forcejear. *Investigación: 3 s, con un toque válido cada 0.2–0.25 s.* → 0.7 o 3.1
 - [x] **[P3]** *(decidido en D-12)* ¿Los zombies convertidos son más lentos que el Paciente Cero? → 3.1
 - [x] **[P4]** *(decidido en D-17)* ¿Pistola de agua, empujador inflable o ambos? → 4.1

@@ -4,8 +4,8 @@ Este archivo lo leen las sesiones de Claude de **todo el equipo**. Aquí van sol
 
 ## El proyecto
 
-- Juego de Roblox **"El Zombie"** (nombre provisional): infección por rondas con **agarre y rescate** y modo **Estampida**. Concepto completo: [docs/CONCEPTO.md](docs/CONCEPTO.md).
-- Equipo de 2–3 personas **que están aprendiendo desde cero**, menos de 5 h/semana cada una, presupuesto $0. Meta: viralidad e ingresos (primer hito: cobrar DevEx). MVP ≈ junio 2027.
+- Juego de Roblox **"Atrapa al Humano"** (antes "El Zombie"; el cambio de nombre en todo el repo es la subfase 4.10): infección por rondas con **agarre y rescate** y modo **Estampida**, con zombies coleccionables. Concepto completo: [docs/CONCEPTO.md](docs/CONCEPTO.md).
+- Equipo de 2–3 personas **que están aprendiendo desde cero**, menos de 5 h/semana cada una, presupuesto $0. Meta: viralidad e ingresos (primer hito: cobrar DevEx). Meta: abrir a mayores de 16 en marzo de 2027 (D-26).
 - Plan por fases y fase actual: [docs/PLAN.md](docs/PLAN.md). Subfases (fuente de verdad de los issues): [docs/plan/SUBFASES.md](docs/plan/SUBFASES.md). Decisiones tomadas: [docs/DECISIONES.md](docs/DECISIONES.md).
 - **El repositorio es público:** nada de secretos, correos, teléfonos ni datos personales en archivos, issues o PRs.
 
@@ -79,7 +79,7 @@ Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). Resumen:
 
 - [docs/CONCEPTO.md](docs/CONCEPTO.md) — qué juego hacemos
 - [docs/PLAN.md](docs/PLAN.md) — fases, roles, ritmo de trabajo y metas
-- [docs/plan/SUBFASES.md](docs/plan/SUBFASES.md) — las 55 subfases con agentes y criterios de salida
+- [docs/plan/SUBFASES.md](docs/plan/SUBFASES.md) — las 79 subfases con agentes y criterios de salida
 - [docs/AGENTES.md](docs/AGENTES.md) — cómo trabajar con el orquestador y los agentes
 - [docs/SKINS.md](docs/SKINS.md) — cómo hacer skins bien a la primera: pasos, errores y lista de revisión
 - [docs/SKINS-DESDE-DIBUJO.md](docs/SKINS-DESDE-DIBUJO.md) — pasar un dibujo de 4 vistas a modelo 3D (forma recomendada)

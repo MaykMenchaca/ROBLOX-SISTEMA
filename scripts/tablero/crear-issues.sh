@@ -78,7 +78,7 @@ buscar_issue() {   # id, campo Issue → número o vacío
   local id="$1" campo="$2" n
   n="$(printf '%s' "$campo" | grep -o '[0-9]\+' | head -n1 || true)"
   if [ -n "$n" ]; then echo "$n"; return; fi
-  n="$(awk -F'\t' -v id="$id" '$3 == id { print $1; exit }' "$TMP/existentes.tsv")"
+  n="$(awk -F'\t' -v id="$id" '$3 "" == id "" { print $1; exit }' "$TMP/existentes.tsv")"
   if [ -n "$n" ]; then echo "$n"; return; fi
   awk -F'\t' -v pre="[$id] " 'index($2, pre) == 1 { print $1; exit }' "$TMP/existentes.tsv"
 }
@@ -203,10 +203,10 @@ query($endCursor: String) {
 deps_nuevas=0
 while IFS=$'\t' read -r id titulo fase tipo etiquetas area semanas depende decision agentes skills campo_issue <&3; do
   if [ -n "$SOLO_FASE" ] && [ "$fase" != "$SOLO_FASE" ]; then continue; fi
-  n="$(awk -F'\t' -v id="$id" '$1 == id { print $2; exit }' "$TMP/mapa.tsv")"
+  n="$(awk -F'\t' -v id="$id" '$1 "" == id "" { print $2; exit }' "$TMP/mapa.tsv")"
   [ -z "$n" ] && continue
   for dep in $(printf '%s' "$depende" | grep -o '[0-9]\+\.[0-9]\+' || true); do
-    m="$(awk -F'\t' -v id="$dep" '$1 == id { print $2; exit }' "$TMP/mapa.tsv")"
+    m="$(awk -F'\t' -v id="$dep" '$1 "" == id "" { print $2; exit }' "$TMP/mapa.tsv")"
     if [ -z "$m" ] || [ "$m" = "(nuevo)" ] || [ "$n" = "(nuevo)" ]; then
       echo "  · $id ← $dep (se enlaza al aplicar)"
       continue
