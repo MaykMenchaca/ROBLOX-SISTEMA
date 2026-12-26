@@ -24,14 +24,17 @@ Cualquier idea es bienvenida: **anótala aquí sin miedo**. En la llamada semana
 | 17 | Contador guardado de "veces Héroe" | Claude | Modo de juego | Por revisar | Del diseño 3.6; necesita guardado de datos |
 | 18 | Foto del avatar y baile de victoria en la pantalla de premios | Claude | UI | Por revisar | Del diseño 3.6 |
 | 19 | Riesgo: dos amigos repiten agarre y rescate para inflar sus números | Claude | Modo de juego | Por revisar | Del diseño 3.6; revisar antes de dar monedas |
-| 20 | Bots de prueba en Studio: muñecos que hagan de jugadores para probar agarre, rescate y premios sin abrir varias ventanas | Mayk | Otro | Por revisar | Pedido de Mayk; solo para pruebas (no sale en el juego publicado). Hoy el juego solo cuenta jugadores reales |
+| 20 | Bots de prueba en Studio: muñecos que hagan de jugadores para probar agarre, rescate y premios sin abrir varias ventanas | Mayk | Otro | ✅ Aceptada | Subfase 4.18. Pedido de Mayk; solo para pruebas (no sale en el juego publicado). Hoy el juego solo cuenta jugadores reales |
 | 21 | Disparar con clic izquierdo en modo apuntar (PC) | Claude | UI | Por revisar | Evaluar en el playtest; de la mira de "Más emoción 1b" |
 | 22 | Personajes elegibles: cada personaje = una skin hecha en Blender + su habilidad propia. Se desbloquean jugando, con monedas (como D-04: nunca con dinero real) | Mayk | Modo de juego | ⏳ Post-MVP | Orden: 1) rugido (hecho, D-21); 2) las demás habilidades de CONCEPTO.md (cáscara, humo, olfato, trepar); 3) juntarlas con las skins de Blender. Referencia: Forsaken. Personajes originales, nunca de otras series (derechos de autor) |
 | 23 | Más mapas de Infección: Plaza de noche, Mercado neón, Feria abandonada (y el panteón de la idea 3) | Claude | Mapa | Por revisar | De la propuesta de 10 mapas; se eligieron 2 (D-22) |
 | 24 | Más pistas de Estampida: Avenida de medianoche, Río Esmeralda, Obra en construcción, Templo perdido | Claude | Mapa | Por revisar | De la misma propuesta; reutilizan los obstáculos del arcade |
-| 25 | Votación de mapa en el lobby | Claude | Modo de juego | Por revisar | Cuando haya 3 o más mapas por modo |
-| 26 | Cerrar el cruce de Estampida antes si ya llegaron todos los humanos (para no esperar el reloj) | Claude | Modo de juego | Por revisar | Los cruces del arcade ahora duran 45 a 54 s y quien corre llega en unos 30 s |
+| 25 | Votación de mapa en el lobby | Claude | Modo de juego | ✅ Aceptada | Subfase 4.24. Cuando haya 3 o más mapas por modo |
+| 26 | Cerrar el cruce de Estampida antes si ya llegaron todos los humanos (para no esperar el reloj) | Claude | Modo de juego | ✅ Aceptada | Subfase 4.23. Los cruces del arcade ahora duran 45 a 54 s y quien corre llega en unos 30 s |
 | 27 | Habilidad *Refresco* para humanos: devuelve energía a ti y a los compañeros cercanos | Claude | Habilidad | Por revisar | De comparar 30 personajes populares: ayudar al equipo es lo que más nos falta del lado humano. Ver [personajes-y-habilidades](investigacion/personajes-y-habilidades.md); la misma investigación recomienda hacer primero *Olfato* |
+| 28 | Humano Dorado que todo el servidor persigue, y poder para el último humano en pie | Claude | Evento | ✅ Aceptada | Subfase 7.4, primera actualización |
+| 29 | Intercambiar zombies repetidos entre jugadores | Claude | Modo de juego | ⏳ Post-MVP | Murder Mystery 2 y Duck Duck tienen intercambio; hay que cuidar las estafas |
+| 30 | Usar un zombie de tu colección como tu aspecto cuando te infectan | Claude | Skin | Por revisar | Sale de la idea de Mayk de coleccionar zombies (D-24); se une con la 22 |
 |   |  |  |  |  |  |
 
 **Áreas:** modo de juego · habilidad · skin · mapa · evento · UI · sonido · monetización · marketing · otro

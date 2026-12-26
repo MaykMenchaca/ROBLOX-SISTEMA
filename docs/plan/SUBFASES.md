@@ -1,6 +1,6 @@
 # Subfases del proyecto — fuente de verdad
 
-Este archivo define las **55 subfases** de "El Zombie" y es de donde salen los issues del [tablero](https://github.com/users/MaykMenchaca/projects/1).
+Este archivo define las **79 subfases** de "Atrapa al Humano" y es de donde salen los issues del [tablero](https://github.com/users/MaykMenchaca/projects/1).
 - Para crear o completar issues: `/orquestador tablero` (o `bash scripts/tablero/crear-issues.sh`). El script **no borra ni reescribe** nada: solo crea lo que falta y completa etiquetas, milestone y tablero.
 - Si cambias una subfase, hazlo por PR como cualquier cambio. El resumen por fase está en [../PLAN.md](../PLAN.md).
 
@@ -27,6 +27,8 @@ Después van **Objetivo**, **Entregables** y **Criterio de salida** (casillas).
 
 ## Calendario
 
+**Las semanas desde la 4.10 son *(propuesta)* del plan v4** (26 dic 2026): se mueven si una condición de salida no se cumple.
+
 S1 = semana del 30 nov 2026; cada semana suma 7 días. Referencias: S3 = 14 dic · S8 = 18 ene · S12 = 15 feb · S17 = 22 mar · S22 = 26 abr · S27 = 31 may · S31 = 28 jun 2027.
 Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 
@@ -34,7 +36,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 
 | Código | Decisión | Se decide en | Bloquea |
 |---|---|---|---|
-| P1 | Nombre definitivo | 0.7 | 5.9, 6.1, 6.2 |
+| P1 | Nombre: *Atrapa al Humano* ([D-23](../DECISIONES.md)); falta confirmar el de inglés | 4.10 | 4.10 |
 | P2 | Duración del agarre y efecto del forcejeo | 0.7 o 3.1 | 3.3 |
 | P3 | ¿Los convertidos son más lentos? | 3.1 | 3.2 |
 | P4 | Pistola de agua, empujador o ambos | 4.1 | 4.7, 4.8 |
@@ -848,25 +850,499 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 **Criterio de salida:**
 - [ ] Las habilidades no rompen el agarre y la recarga no se puede saltar
 
-### 4.9 · Playtest 3: progresión
+### 4.9 · Gran prueba con amigos
 - **Fase:** 4
 - **Tipo:** playtest
 - **Etiquetas:** tarea, diseño
 - **Área:** Pruebas y comunidad
-- **Semanas:** S21 (19–25 abr 2027)
-- **Depende de:** 4.3, 4.6, 4.8
+- **Semanas:** S12 (15–21 feb 2027)
+- **Depende de:** 4.3, 4.6, 4.8, 4.18, 4.29
 - **Decisión pendiente:** —
 - **Agentes:** probador, documentador
 - **Skills:** —
 - **Issue:** #39
 
-**Objetivo:** comprobar el ciclo completo de progresión.
+**Objetivo:** probar todo junto con 6 a 12 personas y decidir si el juego divierte. Cubre también lo pendiente de 2.6 y 3.8.
 
 **Entregables:**
 - Guion y resultados en `docs/pruebas/4.9-resultados.md`
 
 **Criterio de salida:**
-- [ ] Ganar monedas → comprar → salir → volver funciona → cerrar la fase como **v0.4.0**
+- [ ] La mayoría pide otra ronda **sin que se la ofrezcas**. Si no pasa, se arregla eso antes de seguir con la Fase 5
+- [ ] Atrapar un humano → recibir tu zombie → salir → volver funciona → cerrar la fase como **v0.4.0**
+
+**Bloque 4A · Identidad**
+
+### 4.10 · Cambiar el nombre a "Atrapa al Humano"
+- **Fase:** 4
+- **Tipo:** código-pequeño
+- **Etiquetas:** tarea, código, ui, docs
+- **Área:** Programación
+- **Semanas:** S5 (28 dic 2026 – 3 ene 2027)
+- **Depende de:** —
+- **Decisión pendiente:** P1 (solo el nombre en inglés)
+- **Agentes:** programador-luau, documentador
+- **Skills:** —
+- **Issue:**
+
+**Objetivo:** que el juego, los letreros y los documentos digan el nombre nuevo.
+
+**Entregables:**
+- El nombre en un solo lugar del código (`Config`), usado por el HUD, la bienvenida y el letrero del lobby
+- Documentos y agentes con el nombre nuevo; el historial (CHANGELOG, decisiones viejas) no se reescribe
+- Nombre en inglés confirmado; propuesta: *Grab the Human!*
+
+**Criterio de salida:**
+- [ ] Buscar "El Zombie" solo encuentra historial o notas de que era el nombre anterior
+- [ ] Buscado en Roblox en español e inglés: no hay otro juego con ese nombre
+
+### 4.11 · Boceto de ícono y miniatura
+- **Fase:** 4
+- **Tipo:** diseño
+- **Etiquetas:** tarea, arte, marketing
+- **Área:** Mundo y arte
+- **Semanas:** S5–S6 (28 dic 2026 – 10 ene 2027)
+- **Depende de:** 4.10
+- **Decisión pendiente:** —
+- **Agentes:** growth-liveops
+- **Skills:** roblox-liveops
+- **Issue:**
+
+**Objetivo:** comprobar que la promesa se entiende **antes** de construir más.
+
+**Entregables:**
+- 2 o 3 bocetos hechos en Blender con personajes propios: un zombie, un humano atrapado y su rescate
+- Una frase de 5 palabras que diga qué se hace
+
+**Criterio de salida:**
+- [ ] 3 personas que no conocen el juego ven la imagen 5 segundos y dicen qué se hace
+- [ ] Se eligió uno; el final se hace en 6.1
+
+**Bloque 4B · Zombies coleccionables (el gancho)**
+
+### 4.12 · Diseño de los zombies coleccionables
+- **Fase:** 4
+- **Tipo:** diseño
+- **Etiquetas:** tarea, diseño
+- **Área:** Programación
+- **Semanas:** S5–S6 (28 dic 2026 – 10 ene 2027)
+- **Depende de:** 4.1
+- **Decisión pendiente:** —
+- **Agentes:** disenador-juego
+- **Skills:** roblox-game-design, roblox-player-psychology
+- **Issue:**
+
+**Objetivo:** reglas claras antes de programar.
+
+**Entregables:**
+- Sección nueva en el GDD: cuántos humanos del juego aparecen, dónde y cómo huyen
+- Los dos caminos: si eres zombie, lo atrapas y **se convierte en un zombie nuevo que te quedas**; si eres humano, lo rescatas y ganas una cápsula que se abre en el Laboratorio y también trae un zombie
+- 10 zombies en 4 rarezas *(propuesta: 4 comunes, 3 raros, 2 épicos, 1 legendario)*, con nombre y personalidad
+- Probabilidades a la vista. Es gratis y no se compra, así que no es una caja pagada (P6)
+- Economía: monedas por hora, tope mientras no estás y cuántos caben *(propuesta: máximo 8 horas guardadas y 25 % de lo que se gana jugando)*
+- Regla de tono: caricatura juvenil, sin sangre ni heridas (D-02)
+
+**Criterio de salida:**
+- [ ] Un jugador de cualquier bando puede llevarse al menos 1 por ronda sin dejar de jugar la ronda
+- [ ] No da ventaja en la ronda ni se vende con Robux (D-04)
+- [ ] Probado con números en papel: ni regala todo en un día ni tarda semanas
+
+### 4.13 · Modelos 3D de los 10 zombies
+- **Fase:** 4
+- **Tipo:** mapa
+- **Etiquetas:** tarea, arte
+- **Área:** Mundo y arte
+- **Semanas:** S6–S7 (4 ene – 17 ene 2027)
+- **Depende de:** 4.12
+- **Decisión pendiente:** —
+- **Agentes:** disenador-juego, auditor-mundo
+- **Skills:** —
+- **Issue:**
+
+**Objetivo:** zombies que den ganas de tenerlos y se reconozcan de lejos por su silueta.
+
+**Entregables:**
+- **Primero 2 de muestra** (uno común y el legendario) para aprobar el estilo; luego los otros 8
+- Un cuerpo base compartido en Blender; cambian cabeza, ropa y un accesorio
+- Los humanos del mapa son sencillos: 1 cuerpo con 3 cambios de ropa
+- Archivo del modelo, foto de los 4 lados y foto dentro de Studio
+
+**Criterio de salida:**
+- [ ] Estilo aprobado con las 2 muestras antes de hacer el resto
+- [ ] Cada uno: máximo 3,000 triángulos *(propuesta)*, 1 textura, sin huecos ni piezas flotando
+- [ ] Todos originales: nada de series, marcas ni personas reales
+
+### 4.14 · Humanos del juego dentro de la ronda
+- **Fase:** 4
+- **Tipo:** código
+- **Etiquetas:** tarea, código
+- **Área:** Programación
+- **Semanas:** S6–S7 (4 ene – 17 ene 2027)
+- **Depende de:** 4.12, 3.4
+- **Decisión pendiente:** —
+- **Agentes:** ruta de código
+- **Skills:** roblox-dev:roblox-security, roblox-dev:roblox-performance
+- **Issue:**
+
+**Objetivo:** humanos que caminan por el mapa, huyen y, al atraparlos o rescatarlos, dan un zombie.
+
+**Entregables:**
+- `HumanNpcService`: los crea, los mueve y los quita al acabar la ronda; todo lo decide el servidor
+- Zombie: los atrapa con el mismo botón AGARRAR y ve la conversión con la sorpresa. Humano: los rescata, lo siguen hasta la zona segura y recibe la cápsula
+- El servidor sortea qué zombie sale
+- Al principio con muñecos simples; los modelos de 4.13 entran después sin tocar el código
+- Límite por ronda y por jugador, para que dos amigos no abusen
+
+**Criterio de salida:**
+- [ ] Una ronda completa en cada mapa sin errores en consola y sin humanos atorados
+- [ ] El cliente no puede inventar una captura (prueba con mensajes falsos)
+- [ ] Con 12 jugadores y todos los humanos a la vez, el servidor sigue fluido
+
+### 4.15 · Colección guardada y monedas mientras no estás
+- **Fase:** 4
+- **Tipo:** código
+- **Etiquetas:** tarea, código
+- **Área:** Programación
+- **Semanas:** S7–S8 (11 ene – 24 ene 2027)
+- **Depende de:** 4.14, 4.4
+- **Decisión pendiente:** —
+- **Agentes:** ruta de código (revisión final en opus)
+- **Skills:** roblox-dev:roblox-datastores
+- **Issue:**
+
+**Objetivo:** que tus zombies se queden contigo y den razón para volver mañana.
+
+**Entregables:**
+- `ZombieCollectionService` sobre `DataService` (así no se confunde con el `CollectionService` de Roblox)
+- Datos nuevos con versión de esquema 2 y migración de los datos viejos
+- Monedas acumuladas calculadas con la hora del servidor, con tope
+
+**Criterio de salida:**
+- [ ] Salir y volver conserva la colección y paga lo correcto
+- [ ] Un jugador con datos viejos entra sin perder nada
+- [ ] Cambiar la hora del teléfono no da monedas
+
+### 4.16 · Tu espacio y el álbum
+- **Fase:** 4
+- **Tipo:** código
+- **Etiquetas:** tarea, código, ui
+- **Área:** Programación
+- **Semanas:** S8 (18–24 ene 2027)
+- **Depende de:** 4.15
+- **Decisión pendiente:** —
+- **Agentes:** ruta de código + disenador-juego
+- **Skills:** roblox-dev:roblox-ui
+- **Issue:**
+
+**Objetivo:** presumir lo que tienes y ver lo que te falta.
+
+**Entregables:**
+- Un espacio por jugador donde se ven sus zombies (primero en el lobby actual; se muda en 4.26)
+- Álbum: los que faltan salen en silueta
+- Aviso grande al conseguir uno, con más fiesta si es raro
+
+**Criterio de salida:**
+- [ ] Otro jugador puede ver tu espacio y tu mejor zombie
+- [ ] Todo se usa bien con el pulgar en un teléfono
+
+### 4.17 · Primera captura en el primer minuto
+- **Fase:** 4
+- **Tipo:** código-pequeño
+- **Etiquetas:** tarea, código, diseño
+- **Área:** Programación
+- **Semanas:** S8 (18–24 ene 2027)
+- **Depende de:** 4.16, 5.5
+- **Decisión pendiente:** —
+- **Agentes:** programador-luau, disenador-juego
+- **Skills:** roblox-player-psychology
+- **Issue:**
+
+**Objetivo:** que nadie se vaya sin haber ganado su primer zombie.
+
+**Entregables:**
+- Un humano fácil para quien entra por primera vez, conectado al tutorial que ya existe
+- Al terminar la ronda: qué ganaste y qué te falta para el siguiente
+
+**Criterio de salida:**
+- [ ] Un jugador nuevo consigue su primer zombie antes de 60 segundos de empezar a moverse
+
+### 4.18 · Bots de prueba
+- **Fase:** 4
+- **Tipo:** código-pequeño
+- **Etiquetas:** tarea, código
+- **Área:** Programación
+- **Semanas:** S7 (11–17 ene 2027)
+- **Depende de:** 4.14
+- **Decisión pendiente:** —
+- **Agentes:** programador-luau
+- **Skills:** roblox-dev:roblox-testing
+- **Issue:**
+
+**Objetivo:** poder probar rondas completas estando solo (idea 20 de Mayk).
+
+**Entregables:**
+- Muñecos que hacen de zombie y de humano en Studio, con el mismo movimiento de 4.14
+- Solo existen en las pruebas: el juego publicado no los puede encender
+
+**Criterio de salida:**
+- [ ] Una ronda completa con 1 persona y 5 bots: agarre, rescate y premios
+
+**Bloque 4C · Mapas vivos**
+
+### 4.19 · Sistema de eventos de mapa
+- **Fase:** 4
+- **Tipo:** código
+- **Etiquetas:** tarea, código
+- **Área:** Programación
+- **Semanas:** S8–S9 (18 ene – 31 ene 2027)
+- **Depende de:** 2.2
+- **Decisión pendiente:** —
+- **Agentes:** ruta de código
+- **Skills:** roblox-dev:roblox-security, roblox-dev:roblox-performance
+- **Issue:**
+
+**Objetivo:** un solo sistema para los eventos, los objetos que se activan y los secretos de todos los mapas.
+
+**Entregables:**
+- `MapEventService`: elige el momento, avisa 3 segundos antes *(propuesta)*, corre el evento y deja todo como estaba
+- Objetos que se activan con etiquetas (palanca, casillero, aspersor), con recarga y validados en el servidor
+- Agregar un evento a un mapa = datos en `Maps.luau` + piezas con etiqueta
+
+**Criterio de salida:**
+- [ ] Un evento de prueba corre 20 veces seguidas sin dejar piezas perdidas ni jugadores atorados
+- [ ] Nadie se vuelve zombie por culpa de un evento
+
+### 4.20 · Piezas 3D de los mapas
+- **Fase:** 4
+- **Tipo:** mapa
+- **Etiquetas:** tarea, arte, mapa
+- **Área:** Mundo y arte
+- **Semanas:** S8–S9 (18 ene – 31 ene 2027)
+- **Depende de:** 4.19
+- **Decisión pendiente:** —
+- **Agentes:** disenador-juego, auditor-mundo
+- **Skills:** roblox-dev:roblox-performance
+- **Issue:**
+
+**Objetivo:** las piezas grandes que hacen memorable cada mapa.
+
+**Entregables:**
+- Escuela: campana, casillero que abre, aspersor. Esmeralda: palanca de puente, cascada. Arcade: garra gigante, palanca que gira
+- Herramienta para cada pieza según la tabla de [PLAN.md](../PLAN.md#con-qué-se-hace-cada-diseño-3d): primero boceto, luego muestra, luego final
+- Choques simples aparte del modelo
+
+**Criterio de salida:**
+- [ ] **Foto de muestra aprobada** de la campana, la garra y la cascada antes de hacer las demás
+- [ ] Máximo 1,500 triángulos por pieza y 5,000 las gigantes *(propuesta; Roblox permite hasta 20,000 por malla)*
+- [ ] Vista en Studio con la luz de su mapa, no solo en Blender
+
+### 4.21 · Patio vivo
+- **Fase:** 4
+- **Tipo:** mapa
+- **Etiquetas:** tarea, mapa
+- **Área:** Mundo y arte
+- **Semanas:** S9 (25–31 ene 2027)
+- **Depende de:** 4.19, 4.20
+- **Decisión pendiente:** —
+- **Agentes:** disenador-juego, auditor-mundo
+- **Skills:** roblox-game-design
+- **Issue:**
+
+**Objetivo:** que la escuela cambie a media ronda.
+
+**Entregables:**
+- Evento: suena la campana, se va la luz y se abren otras puertas
+- Activables: casilleros para esconderse y aspersores que hacen resbalar
+- Secreto: el cuarto del conserje, con un humano que da un zombie raro o mejor
+
+**Criterio de salida:**
+- [ ] Rutas revisadas: ningún rincón sin salida y ningún escondite invencible
+- [ ] Fluido en el teléfono de prueba
+
+### 4.22 · Esmeralda viva y con aspecto propio
+- **Fase:** 4
+- **Tipo:** mapa
+- **Etiquetas:** tarea, mapa, arte
+- **Área:** Mundo y arte
+- **Semanas:** S10 (1–7 feb 2027)
+- **Depende de:** 4.21
+- **Decisión pendiente:** —
+- **Agentes:** disenador-juego, auditor-mundo
+- **Skills:** roblox-game-design
+- **Issue:**
+
+**Objetivo:** que la marea cambie el mapa, y alejarlo de cualquier anime conocido.
+
+**Entregables:**
+- Evento: sube la marea y tapa las islas bajas
+- Activable: palanca que levanta o hunde un puente
+- Secreto: cueva detrás de la cascada
+- Colores y casas cambiados para que sea claramente nuestro
+
+**Criterio de salida:**
+- [ ] Comparado lado a lado con las referencias: no se confunde con ninguna serie
+- [ ] Con la marea arriba siempre quedan 2 rutas de escape
+
+### 4.23 · Arcade vivo
+- **Fase:** 4
+- **Tipo:** mapa
+- **Etiquetas:** tarea, mapa
+- **Área:** Mundo y arte
+- **Semanas:** S10–S11 (1 feb – 14 feb 2027)
+- **Depende de:** 4.21
+- **Decisión pendiente:** —
+- **Agentes:** disenador-juego, auditor-mundo
+- **Skills:** roblox-game-design
+- **Issue:**
+
+**Objetivo:** un momento de clip en cada cruce.
+
+**Entregables:**
+- Evento: baja la garra gigante, levanta a un jugador y lo suelta en otro lado
+- Activable: la palanca gigante cambia por dónde se pasa
+- Secreto: un nivel escondido dentro de una máquina
+- Cerrar el cruce antes si ya llegaron todos (idea 26)
+
+**Criterio de salida:**
+- [ ] La garra nunca hace perder: solo cambia de lugar
+- [ ] Tiempos de cruce medidos otra vez, como en [arcade.md](../mapas/arcade.md)
+
+### 4.24 · Votación de mapa
+- **Fase:** 4
+- **Tipo:** código-pequeño
+- **Etiquetas:** tarea, código, ui
+- **Área:** Programación
+- **Semanas:** S9 (25–31 ene 2027)
+- **Depende de:** 4.19
+- **Decisión pendiente:** —
+- **Agentes:** programador-luau
+- **Skills:** roblox-dev:roblox-ui
+- **Issue:**
+
+**Objetivo:** que los jugadores escojan (idea 25).
+
+**Entregables:**
+- 3 puertas con la foto del mapa y su nombre: te paras en una y ese es tu voto; en el teléfono también con botones
+- Sin votos, sale al azar y no repite el anterior
+
+**Criterio de salida:**
+- [ ] Funciona con 1 y con 12 jugadores, y si alguien se va a media votación
+
+**Bloque 4D · Lobby "El Laboratorio"**
+
+### 4.25 · Diseño del Laboratorio
+- **Fase:** 4
+- **Tipo:** diseño
+- **Etiquetas:** tarea, diseño, mapa
+- **Área:** Mundo y arte
+- **Semanas:** S8 (18–24 ene 2027)
+- **Depende de:** 4.12
+- **Decisión pendiente:** —
+- **Agentes:** disenador-juego
+- **Skills:** roblox-game-design
+- **Issue:**
+
+**Objetivo:** ver y aprobar el lobby antes de construirlo.
+
+**Entregables:**
+- Plano con medidas: espacios de los jugadores al centro, puertas de votación, tienda, álbum, práctica y minijuego
+- **2 maquetas 3D distintas en Blender**, con foto desde arriba y desde los ojos del jugador
+- Estilo juvenil: oscuro con neón, nada aniñado
+
+**Criterio de salida:**
+- [ ] Mayk eligió una de las dos maquetas
+- [ ] Desde donde apareces se ven los 4 lugares importantes y a cada uno se llega en menos de 10 segundos
+
+### 4.26 · Construir el Laboratorio
+- **Fase:** 4
+- **Tipo:** mapa
+- **Etiquetas:** tarea, mapa, arte
+- **Área:** Mundo y arte
+- **Semanas:** S9–S10 (25 ene – 7 feb 2027)
+- **Depende de:** 4.25, 4.16, 4.24
+- **Decisión pendiente:** —
+- **Agentes:** auditor-mundo
+- **Skills:** roblox-dev:roblox-performance
+- **Issue:**
+
+**Objetivo:** el lobby nuevo funcionando.
+
+**Entregables:**
+- Constructor `scripts/map/construir-laboratorio.luau`, repetible sin duplicar
+- Piezas 3D: cápsulas para los zombies, máquina que las abre, puertas gigantes, letrero
+- Se conservan la práctica de habilidades, los power-ups y el regreso si te caes
+
+**Criterio de salida:**
+- [ ] Caben 12 jugadores con su espacio
+- [ ] Máximo 1,200 piezas, como el lobby de hoy, y fluido en el teléfono
+
+### 4.27 · Minijuego de espera
+- **Fase:** 4
+- **Tipo:** código
+- **Etiquetas:** tarea, código
+- **Área:** Programación
+- **Semanas:** S10–S11 (1 feb – 14 feb 2027)
+- **Depende de:** 4.26
+- **Decisión pendiente:** —
+- **Agentes:** ruta de código
+- **Skills:** roblox-dev:roblox-security
+- **Issue:**
+
+**Objetivo:** que nadie se quede parado entre rondas.
+
+**Entregables:**
+- Uno solo y muy simple. Propuesta: pisos que se caen, el último en pie gana unas monedas
+- Se corta solo cuando empieza la ronda
+
+**Criterio de salida:**
+- [ ] Entrar y salir a media partida no rompe nada
+- [ ] Da menos monedas por minuto que jugar la ronda
+
+### 4.28 · Mejores de la semana y ronda en vivo
+- **Fase:** 4
+- **Tipo:** código
+- **Etiquetas:** tarea, código, ui
+- **Área:** Programación
+- **Semanas:** S11 (8–14 feb 2027)
+- **Depende de:** 4.26
+- **Decisión pendiente:** —
+- **Agentes:** ruta de código
+- **Skills:** roblox-dev:roblox-datastores, roblox-dev:roblox-ui
+- **Issue:**
+
+**Objetivo:** metas para presumir y algo que ver mientras esperas.
+
+**Entregables:**
+- Tabla semanal: más rescates y más capturas, con la tabla ordenada de Roblox
+- Botón para ver la ronda desde el lobby
+
+**Criterio de salida:**
+- [ ] La tabla se reinicia sola cada semana
+- [ ] Ver la ronda no deja la cámara atorada al empezar la siguiente
+
+**Bloque 4E · Probar todo junto**
+
+### 4.29 · Revisión en teléfono
+- **Fase:** 4
+- **Tipo:** playtest
+- **Etiquetas:** tarea, código, mapa
+- **Área:** Pruebas y comunidad
+- **Semanas:** S12 (15–21 feb 2027)
+- **Depende de:** 4.17, 4.22, 4.23, 4.27, 4.28
+- **Decisión pendiente:** —
+- **Agentes:** auditor-mundo, probador
+- **Skills:** roblox-dev:roblox-performance
+- **Issue:**
+
+**Objetivo:** que corra bien donde juega la mayoría.
+
+**Entregables:**
+- Medición en cada mapa y en el lobby con el simulador de Studio y con un teléfono de verdad
+- Lista de lo que se tuvo que aligerar
+
+**Criterio de salida:**
+- [ ] 30 cuadros por segundo o más en el teléfono de prueba *(propuesta)*
+- [ ] Todos los botones se alcanzan con el pulgar
 
 ---
 
@@ -877,8 +1353,8 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** diseño
 - **Etiquetas:** tarea, diseño, marketing
 - **Área:** Producción
-- **Semanas:** S22 (26 abr – 2 may 2027)
-- **Depende de:** 4.9, 0.7
+- **Semanas:** S12–S13 (15 feb – 28 feb 2027)
+- **Depende de:** 0.7
 - **Decisión pendiente:** P6, P7, N1
 - **Agentes:** growth-liveops, investigador
 - **Skills:** roblox-monetization, roblox-player-psychology
@@ -887,8 +1363,8 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 **Objetivo:** un catálogo sin pay to win y cifras de DevEx verificadas.
 
 **Entregables:**
-- Catálogo: x2 monedas, VIP cosmético, skins exclusivas, con precios *(propuesta)*
-- Tasa, mínimo y requisitos de DevEx con fuente oficial
+- Catálogo: VIP cosmético, x2 monedas, paquetes de aspecto, gestos y espacio extra para lucir la colección, con precios *(propuesta)*. Los zombies coleccionables no se venden
+- Requisitos para cobrar, ya verificados el 26 dic 2026: 30,000 Robux ganados, 13 años o más y 0.0038 USD por Robux ([DevEx](https://create.roblox.com/docs/production/monetization/developer-exchange))
 - Decisiones P6 y P7 registradas (nada de cajas pagadas en el MVP)
 
 **Criterio de salida:**
@@ -939,7 +1415,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** código
 - **Etiquetas:** tarea, código
 - **Área:** Programación
-- **Semanas:** S23–S24 (3–16 may 2027)
+- **Semanas:** S13 (22–28 feb 2027)
 - **Depende de:** 5.1, 4.4
 - **Decisión pendiente:** —
 - **Agentes:** ruta de código (revisión final en opus)
@@ -980,7 +1456,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** código
 - **Etiquetas:** tarea, código, ui
 - **Área:** Programación
-- **Semanas:** S24–S25 (10–23 may 2027)
+- **Semanas:** S13–S14 (22 feb – 7 mar 2027)
 - **Depende de:** 5.5
 - **Decisión pendiente:** —
 - **Agentes:** ruta de código + investigador (H-38)
@@ -1000,7 +1476,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** playtest
 - **Etiquetas:** tarea, código, mapa
 - **Área:** Pruebas y comunidad
-- **Semanas:** S24–S25 (10–23 may 2027)
+- **Semanas:** S15 (8–14 mar 2027)
 - **Depende de:** 5.4, 5.5, 5.6
 - **Decisión pendiente:** —
 - **Agentes:** auditor-mundo, probador
@@ -1020,8 +1496,8 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** código-pequeño
 - **Etiquetas:** tarea, marketing, aprender
 - **Área:** Producción
-- **Semanas:** S25 (17–23 may 2027)
-- **Depende de:** 4.5
+- **Semanas:** S14 (1–7 mar 2027)
+- **Depende de:** 4.5, 4.17
 - **Decisión pendiente:** —
 - **Agentes:** growth-liveops, programador-luau, tutor
 - **Skills:** roblox-analytics
@@ -1040,9 +1516,9 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** playtest
 - **Etiquetas:** tarea, marketing, diseño
 - **Área:** Pruebas y comunidad
-- **Semanas:** S25–S26 (17–30 may 2027)
+- **Semanas:** S15–S16 (8 mar – 21 mar 2027)
 - **Depende de:** 5.7, 0.7
-- **Decisión pendiente:** P1
+- **Decisión pendiente:** —
 - **Agentes:** probador (`/orquestador hotfix`)
 - **Skills:** —
 - **Issue:** #48
@@ -1056,6 +1532,50 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 **Criterio de salida:**
 - [ ] 2 semanas sin errores graves y D1 medido → cerrar la fase como **v0.5.0**
 
+### 5.10 · Requisitos de la cuenta para publicar
+- **Fase:** 5
+- **Tipo:** personas
+- **Etiquetas:** tarea, entorno, marketing
+- **Área:** Producción
+- **Semanas:** S12–S13 (15 feb – 28 feb 2027)
+- **Depende de:** —
+- **Decisión pendiente:** N1
+- **Agentes:** investigador
+- **Skills:** roblox-monetization
+- **Issue:**
+
+**Objetivo:** que ningún trámite detenga la apertura.
+
+**Entregables:**
+- Edad comprobada y verificación en dos pasos en la cuenta dueña
+- Elegir: 1,000 Robux reembolsables, o Plus/Premium 2 meses seguidos **(si es esta, empezar en enero)**
+- Decidir si el dueño es la cuenta personal o un grupo (N1)
+- Cuestionario de contenido contestado con la verdad
+
+**Criterio de salida:**
+- [ ] El panel de Roblox no marca nada pendiente para publicar
+
+### 5.11 · Reserva de 4 semanas de contenido
+- **Fase:** 5
+- **Tipo:** mapa
+- **Etiquetas:** tarea, arte, diseño
+- **Área:** Mundo y arte
+- **Semanas:** S14–S16 (1 mar – 21 mar 2027)
+- **Depende de:** 4.13, 4.21
+- **Decisión pendiente:** —
+- **Agentes:** disenador-juego, growth-liveops
+- **Skills:** roblox-liveops
+- **Issue:**
+
+**Objetivo:** no quedarnos sin nada que sacar, que es lo que creemos que le pasó a Duck Duck.
+
+**Entregables:**
+- 8 zombies nuevos (2 por semana) y 1 evento nuevo para un mapa que ya existe
+- Todo listo y apagado, para encenderlo cada semana
+
+**Criterio de salida:**
+- [ ] Encender el contenido de una semana toma menos de 10 minutos
+
 ---
 
 ## Fase 6 — Lanzamiento
@@ -1065,9 +1585,9 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** mapa
 - **Etiquetas:** tarea, arte, marketing
 - **Área:** Mundo y arte
-- **Semanas:** S27–S28 (31 may – 13 jun 2027)
-- **Depende de:** 5.9, 0.7
-- **Decisión pendiente:** P1
+- **Semanas:** S14–S15 (1 mar – 14 mar 2027)
+- **Depende de:** 4.11, 4.21, 4.26
+- **Decisión pendiente:** —
 - **Agentes:** growth-liveops
 - **Skills:** roblox-liveops
 - **Issue:** #49
@@ -1085,9 +1605,9 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** diseño
 - **Etiquetas:** tarea, marketing
 - **Área:** Producción
-- **Semanas:** S27 (31 may – 6 jun 2027)
-- **Depende de:** 5.9, 0.7
-- **Decisión pendiente:** P1
+- **Semanas:** S15 (8–14 mar 2027)
+- **Depende de:** 4.10, 5.10
+- **Decisión pendiente:** —
 - **Agentes:** growth-liveops, investigador
 - **Skills:** roblox-liveops
 - **Issue:** #50
@@ -1105,7 +1625,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** código
 - **Etiquetas:** tarea, código
 - **Área:** Programación
-- **Semanas:** S28 (7–13 jun 2027)
+- **Semanas:** S16 (15–21 mar 2027)
 - **Depende de:** 4.5
 - **Decisión pendiente:** —
 - **Agentes:** ruta de código
@@ -1125,7 +1645,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** aprender
 - **Etiquetas:** tarea, marketing, aprender
 - **Área:** Pruebas y comunidad
-- **Semanas:** S28–S29 (7–20 jun 2027)
+- **Semanas:** S16 (15–21 mar 2027)
 - **Depende de:** 6.1
 - **Decisión pendiente:** —
 - **Agentes:** growth-liveops, tutor
@@ -1141,25 +1661,48 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 **Criterio de salida:**
 - [ ] 3 clips listos para publicar
 
-### 6.5 · Lanzamiento
+### 6.5 · Lanzamiento para todos
 - **Fase:** 6
 - **Tipo:** personas
 - **Etiquetas:** tarea, marketing
 - **Área:** Producción
-- **Semanas:** S30 (21–27 jun 2027)
-- **Depende de:** 6.1, 6.2, 6.3, 6.4
+- **Semanas:** S20–S25 (12 abr – 23 may 2027): en cuanto Roblox apruebe 6.6
+- **Depende de:** 6.6, 6.3
 - **Decisión pendiente:** —
 - **Agentes:** probador, auditor-mundo (`/orquestador hotfix` durante 3 días)
 - **Skills:** roblox-liveops
 - **Issue:** #53
 
-**Objetivo:** publicar el juego (lo hace una persona) y arreglar errores los primeros 3 días.
+**Objetivo:** abrir el juego a todas las edades (lo hace una persona) y arreglar errores los primeros 3 días.
 
 **Entregables:**
 - Lista de publicación revisada, publicación y hotfixes
 
 **Criterio de salida:**
 - [ ] Juego público y estable → cerrar la fase como **v1.0.0**
+
+### 6.6 · Apertura para mayores de 16
+- **Fase:** 6
+- **Tipo:** personas
+- **Etiquetas:** tarea, marketing
+- **Área:** Producción
+- **Semanas:** S17–S20 (22 mar – 18 abr 2027)
+- **Depende de:** 5.7, 5.9, 5.10, 5.11, 6.1, 6.2, 6.4
+- **Decisión pendiente:** —
+- **Agentes:** growth-liveops, probador (`/orquestador hotfix`)
+- **Skills:** roblox-growth-design, roblox-liveops
+- **Issue:**
+
+**Objetivo:** juntar las 100 partidas que pide Roblox para abrir el juego a menores.
+
+**Entregables:**
+- Publicar para mayores de 16 (lo hace una persona)
+- Cada semana: 1 actualización que ataque **el peor número** del panel
+- Seguimiento de las 100 partidas en *Publish Settings → Manage Audience*
+
+**Criterio de salida:**
+- [ ] 100 partidas de jugadores distintos y muy activos en 60 días, aceptadas por Roblox
+- [ ] Visita promedio de 12 minutos o más *(propuesta)* y sin errores graves
 
 ---
 
@@ -1170,8 +1713,8 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** investigación
 - **Etiquetas:** tarea, marketing
 - **Área:** Producción
-- **Semanas:** S31+ (desde el 28 jun 2027)
-- **Depende de:** 6.5
+- **Semanas:** S17+ (desde el 22 mar 2027)
+- **Depende de:** 6.6
 - **Decisión pendiente:** —
 - **Agentes:** growth-liveops
 - **Skills:** roblox-growth-design, roblox-analytics
@@ -1190,8 +1733,8 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** diseño
 - **Etiquetas:** tarea, diseño
 - **Área:** Todos
-- **Semanas:** S31–S33 (28 jun – 18 jul 2027)
-- **Depende de:** 6.5
+- **Semanas:** S19+ (desde el 5 abr 2027)
+- **Depende de:** 6.6
 - **Decisión pendiente:** —
 - **Agentes:** growth-liveops, disenador-juego
 - **Skills:** roblox-liveops
@@ -1210,7 +1753,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** diseño
 - **Etiquetas:** tarea, diseño, marketing
 - **Área:** Producción
-- **Semanas:** S34+ (desde el 19 jul 2027)
+- **Semanas:** S26+ (desde el 24 may 2027)
 - **Depende de:** 7.2
 - **Decisión pendiente:** —
 - **Agentes:** growth-liveops
@@ -1224,3 +1767,25 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 
 **Criterio de salida:**
 - [ ] Evento con fechas aprobado
+
+### 7.4 · Primera actualización: Humano Dorado
+- **Fase:** 7
+- **Tipo:** código
+- **Etiquetas:** tarea, código, diseño
+- **Área:** Programación
+- **Semanas:** S18–S19 (29 mar – 11 abr 2027)
+- **Depende de:** 6.6, 4.14
+- **Decisión pendiente:** —
+- **Agentes:** ruta de código + growth-liveops
+- **Skills:** roblox-liveops
+- **Issue:**
+
+**Objetivo:** un momento que todos quieran grabar.
+
+**Entregables:**
+- Humano Dorado: aparece por sorpresa y todo el servidor lo persigue; quien lo consigue gana un zombie épico o mejor
+- Último humano en pie: un poder por unos segundos para intentar la remontada
+- Clip corto de cada uno
+
+**Criterio de salida:**
+- [ ] Pasa al menos una vez por cada 3 rondas *(propuesta)* y se entiende sin leer

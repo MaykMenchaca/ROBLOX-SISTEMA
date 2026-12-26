@@ -1,6 +1,6 @@
 # Competencia, ideas y borrador del plan de lanzamiento
 
-Investigado el 26 de diciembre de 2026. Los números de jugadores cambian cada hora. **Nada de esto está aprobado todavía:** son ideas para que el equipo escoja.
+Investigado el 26 de diciembre de 2026. Los números de jugadores cambian cada hora. **Lo aprobado está en [DECISIONES.md](../DECISIONES.md) (D-23 a D-26) y el plan en [PLAN.md](../PLAN.md);** aquí queda la investigación y la primera propuesta. Un cambio importante: se coleccionan **zombies**, no humanos (D-24).
 
 ## 1. Duck Duck: qué pasó
 
