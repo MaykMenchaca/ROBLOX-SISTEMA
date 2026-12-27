@@ -272,6 +272,28 @@ return table.freeze({
 	ZONE_SPAWN_INSET = 3, -- distancia mínima al borde al aparecer en una zona (studs, propuesta)
 	CROSS_BANNER_TIME = 2, -- tiempo que se ve el cartel del cruce (segundos, propuesta)
 
+	-- Humanos del mapa y zombies coleccionables (4.14; GDD 12, propuesta hasta el playtest 4.9)
+	NPC_BASE_COUNT = 3, -- humanos del mapa a la vez, como mínimo (humanos)
+	NPC_PLAYERS_PER_EXTRA = 3, -- uno más por cada tantos jugadores (jugadores)
+	NPC_MAX_COUNT = 7, -- tope de humanos del mapa a la vez (humanos)
+	NPC_PRIZES_PER_ROUND = 2, -- zombies que cada jugador puede ganar por ronda (zombies)
+	NPC_RESPAWN_TIME = 8, -- espera hasta que sale otro humano (segundos)
+	NPC_WALK_SPEED = 7, -- velocidad paseando (studs/s)
+	NPC_FLEE_SPEED = 14.5, -- velocidad huyendo: menos que un zombie caminando (studs/s)
+	NPC_SCARE_DISTANCE = 26, -- a esta distancia de un zombie empieza a huir (studs)
+	NPC_FLEE_DISTANCE = 30, -- qué tan lejos intenta huir cada vez (studs)
+	NPC_WANDER_DISTANCE = 22, -- qué tan lejos pasea cada vez (studs)
+	NPC_TICK = 0.15, -- cada cuánto deciden qué hacer (segundos)
+	NPC_FLEE_REPLAN = 1, -- cada cuánto busca otro camino mientras huye (segundos)
+	NPC_STUCK_TIME = 1.2, -- sin avanzar este tiempo, cambia de camino (segundos)
+	NPC_STUCK_MAX = 3, -- veces atorado antes de aparecer en otro lugar (veces)
+	NPC_REVEAL_TIME = 3.5, -- cuánto se ve el zombie que salió (segundos)
+	ZOMBIE_MODELS_FOLDER = "ZombieModels", -- carpeta de ReplicatedStorage con los coleccionables
+	NPC_FOLDER = "HumanNpcs", -- carpeta del Workspace con los humanos del mapa
+	REFUGE_FOLDER = "Refuge", -- carpeta del Workspace con el refugio
+	REFUGE_RADIUS = 7, -- distancia al centro del refugio para entregar (studs)
+	REFUGE_MIN_DISTANCE = 80, -- el refugio aparece al menos así de lejos (studs)
+
 	-- Monedas (4.5; GDD 10, propuesta hasta el playtest 4.9)
 	MIN_PAID_ROUND_TIME = 45, -- duración mínima de la ronda para pagar ronda y victoria (segundos, propuesta)
 	ROUND_COINS = 10, -- por jugar la ronda sin quedarse quieto (monedas)

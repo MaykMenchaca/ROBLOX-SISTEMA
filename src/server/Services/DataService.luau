@@ -248,6 +248,22 @@ function DataService.claimWelcome(player: Player, amount: number): boolean
 	return DataService.addCoins(player, amount, "bienvenida")
 end
 
+-- Suma una copia de un zombie coleccionable. Devuelve cuántas tiene ya, o nil si no se pudo.
+-- No valida el catálogo: el id lo sortea HumanNpcService.
+function DataService.addZombie(player: Player, id: string): number?
+	local profile = profiles[player]
+	if not profile or #id > DataRules.ID_MAX_LENGTH then
+		return nil
+	end
+	local zombies = profile.Data.Zombies
+	local copies = math.min((zombies[id] or 0) + 1, DataRules.COUNT_MAX)
+	zombies[id] = copies
+	if RunService:IsStudio() then
+		print(`[Data] {player.Name} ganó el zombie {id} (x{copies})`)
+	end
+	return copies
+end
+
 -- El jugador terminó o saltó la práctica para nuevos: ya no le vuelve a salir sola.
 function DataService.finishTutorial(player: Player): boolean
 	local profile = profiles[player]
@@ -368,11 +384,16 @@ function DataService.describe(player: Player): string
 		return `{player.Name}: sin datos`
 	end
 	local data = profile.Data
+	local zombies: { string } = {}
+	for id, copies in data.Zombies do
+		table.insert(zombies, `{id}x{copies}`)
+	end
 	return `{player.Name}: Coins={data.Coins} RoundsWon={data.RoundsWon} `
 		.. `Infections={data.Infections} WelcomeClaimed={data.WelcomeClaimed} TutorialDone={data.TutorialDone} `
 		.. `Owned={ShopRules.encodeOwned(data.Inventory)} HumanSkin={data.EquippedSkin.Humano} `
 		.. `ZombieSkin={data.EquippedSkin.Zombie} HumanSkill={data.EquippedSkill.Humano} `
 		.. `ZombieSkill={data.EquippedSkill.Zombie} `
+		.. `Zombies={table.concat(zombies, ",")} `
 		.. `store={storeName} mock={usingMock}`
 end
 

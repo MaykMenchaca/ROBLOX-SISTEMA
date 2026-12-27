@@ -1,5 +1,6 @@
 --!strict
--- Línea amarilla que lleva de tus pies hasta alguien, con una flecha que rebota encima.
+-- Línea amarilla que lleva de tus pies hasta alguien (o hasta una parte del mapa), con una
+-- flecha que rebota encima.
 -- Módulo de apoyo: solo dibuja en este cliente. La usan la práctica y el aviso de rescate.
 -- Todo lo que crea queda en el Trove que recibe; al limpiarlo desaparece.
 
@@ -23,13 +24,16 @@ local ARROW_TWEEN = TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirect
 
 local GuideLine = {}
 
-local function rootOf(character: Model?): BasePart?
+local function rootOf(character: Instance?): BasePart?
+	if character and character:IsA("BasePart") then
+		return character
+	end
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	return if root and root:IsA("BasePart") then root else nil
 end
 
 -- Dibuja la guía hacia `target`. Devuelve false si a alguno le falta el cuerpo.
-function GuideLine.show(trove: TroveObject, target: Model): boolean
+function GuideLine.show(trove: TroveObject, target: Model | BasePart): boolean
 	local from = rootOf(Players.LocalPlayer.Character)
 	local to = rootOf(target)
 	if not from or not to then
@@ -44,7 +48,8 @@ function GuideLine.show(trove: TroveObject, target: Model): boolean
 
 	local finish = Instance.new("Attachment")
 	finish.Name = "GuideFinish"
-	finish.Position = FEET
+	-- En una parte del mapa la línea llega a su centro, esté como esté girada.
+	finish.Position = if to == target then Vector3.zero else FEET
 	trove:Add(finish)
 	finish.Parent = to
 

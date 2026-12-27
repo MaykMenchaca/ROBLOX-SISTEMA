@@ -154,8 +154,8 @@ Cada línea es una subfase: **ID · título** (semanas). Detalle en [plan/SUBFAS
 - 4.10 · Cambiar el nombre a "Atrapa al Humano" (S5) ✔
 
 **4B · Zombies coleccionables**
-- 4.12 · Diseño: rarezas, reglas y economía (S5–S6)
-- 4.14 · Humanos del juego dentro de la ronda (S6–S7)
+- 4.12 · Diseño: rarezas, reglas y economía (S5–S6) ✔
+- 4.14 · Humanos del juego dentro de la ronda (S6–S7) ✔
 - 4.18 · Bots de prueba (S7)
 - 4.15 · Colección guardada y monedas mientras no estás (S7–S8)
 - 4.16 · Tu espacio y el álbum (S8)

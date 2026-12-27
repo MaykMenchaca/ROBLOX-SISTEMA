@@ -17,6 +17,7 @@ local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
+local HumanNpcTargets = require(script.Parent.Parent.HumanNpcTargets)
 local AnimationPlayer = require(script.Parent.Parent.AnimationPlayer)
 local ActionButtonFx = require(script.Parent.Parent.ActionButtonFx)
 local UiIcons = require(script.Parent.Parent.UiIcons)
@@ -76,8 +77,9 @@ local function shouldShow(): boolean
 	return humanoid ~= nil and humanoid.Health > 0
 end
 
--- El humano libre más cercano al alcance, o nil. Solo lee atributos y posiciones (solo visual).
-local function findTarget(): Player?
+-- A quién se agarraría ahora: el jugador humano más cercano o, si no hay, un humano del mapa.
+-- Solo lee atributos y posiciones (solo visual).
+local function findTarget(): Model?
 	local localPlayer = Players.LocalPlayer
 	local myRoot = getRoot(localPlayer.Character)
 	if not myRoot then
@@ -103,13 +105,15 @@ local function findTarget(): Player?
 		end
 	end
 	local index = GrabRules.nearestInRange(myRoot.Position, candidates, Config.GRAB_DISTANCE)
-	return if index then targets[index] else nil
+	if index then
+		return targets[index].Character
+	end
+	return HumanNpcTargets.nearest(myRoot.Position, Config.GRAB_DISTANCE)
 end
 
 -- Marca en verde al humano que se agarraría ahora (solo lo ve este zombie); nil = quita la marca.
 -- Occluded: no se ve a través de paredes, así no sirve para espiar.
-local function setTargetMark(target: Player?)
-	local character = if target then target.Character else nil
+local function setTargetMark(character: Model?)
 	if character == markedCharacter then
 		return
 	end

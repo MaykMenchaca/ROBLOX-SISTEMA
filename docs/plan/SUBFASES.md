@@ -944,9 +944,11 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - Regla de tono: caricatura juvenil, sin sangre ni heridas (D-02)
 
 **Criterio de salida:**
-- [ ] Un jugador de cualquier bando puede llevarse al menos 1 por ronda sin dejar de jugar la ronda
-- [ ] No da ventaja en la ronda ni se vende con Robux (D-04)
-- [ ] Probado con números en papel: ni regala todo en un día ni tarda semanas
+- [x] Un jugador de cualquier bando puede llevarse al menos 1 por ronda sin dejar de jugar la ronda
+- [x] No da ventaja en la ronda ni se vende con Robux (D-04)
+- [x] Probado con números en papel: ni regala todo en un día ni tarda semanas (GDD, sección 12)
+
+**Pendiente:** elegir los otros 8 zombies (4.13).
 
 ### 4.13 · Modelos 3D de los 10 zombies
 - **Fase:** 4
@@ -995,9 +997,9 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - Límite por ronda y por jugador, para que dos amigos no abusen
 
 **Criterio de salida:**
-- [ ] Una ronda completa en cada mapa sin errores en consola y sin humanos atorados
-- [ ] El cliente no puede inventar una captura (prueba con mensajes falsos)
-- [ ] Con 12 jugadores y todos los humanos a la vez, el servidor sigue fluido
+- [x] Una ronda completa en cada mapa sin errores en consola y sin humanos atorados
+- [x] El cliente no puede inventar una captura (prueba con mensajes falsos)
+- [ ] Con 12 jugadores y todos los humanos a la vez, el servidor sigue fluido (con 1 jugador y los 7 humanos va fluido; con 12 se ve en 4.9)
 
 ### 4.15 · Colección guardada y monedas mientras no estás
 - **Fase:** 4
