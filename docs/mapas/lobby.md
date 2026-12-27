@@ -1,6 +1,6 @@
-# Lobby "Isla flotante" (`lobby-5`)
+# Lobby "Isla flotante" (`lobby-6`)
 
-Isla en el cielo donde esperan los jugadores, con estilo de plaza urbana de noche: materiales oscuros y luces de neón verde y morado. La construye `scripts/map/construir-lobby.luau` (980 piezas, máximo 1200) en `Workspace.Lobby`.
+Isla en el cielo donde esperan los jugadores, con estilo de plaza urbana de noche: materiales oscuros y luces de neón verde y morado. La construye `scripts/map/construir-lobby.luau` (978 piezas, máximo 1200) en `Workspace.Lobby`.
 
 ## Cómo construirlo
 1. En Studio (modo edición), guarda una versión del lugar.
@@ -18,7 +18,7 @@ El jugador aparece en el centro mirando al sur (su izquierda es el este).
 | Zona | Qué hay |
 |---|---|
 | Centro | punto de aparición en una plaza con aros de luz y caminos a la tienda, el tablero y el letrero |
-| Sur | portal de luz y letrero gigante "EL ZOMBIE" |
+| Sur | portal de luz y letrero gigante "ATRAPA AL HUMANO", en dos renglones |
 | Suroeste | "PRUEBA LOS PODERES" (4 pedestales) y parkour de 5 saltos |
 | Oeste | tablero "Siguiente ronda" (texto fijo por ahora) con bancas |
 | Noroeste | "PRUEBA LAS HABILIDADES": 4 pedestales y 3 muñecos |

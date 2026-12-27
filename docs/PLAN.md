@@ -9,7 +9,7 @@
 
 | Orden | Bloque | Qué logra | No se avanza hasta que… |
 |---|---|---|---|
-| 1 | **4A · Identidad** | Nombre nuevo y boceto de la miniatura | 3 personas ven la imagen y dicen qué se hace |
+| 1 | **4A · Identidad** | Nombre nuevo en todo el juego. La miniatura va al final, con las demás imágenes | El letrero y la pantalla dicen "Atrapa al Humano" |
 | 2 | **4B · Zombies coleccionables** | Atrapas a un humano y se vuelve un zombie que te quedas: el motivo para volver mañana | Un jugador nuevo consigue el primero en menos de 60 segundos |
 | 3 | **4C · Mapas vivos** | Cada mapa cambia a media ronda | Los eventos corren 20 veces sin fallar |
 | 4 | **4D · Lobby "El Laboratorio"** | Presumir, votar y no aburrirse esperando | Todo queda a menos de 10 segundos caminando |
@@ -151,12 +151,10 @@ Cada línea es una subfase: **ID · título** (semanas). Detalle en [plan/SUBFAS
 **Ya programado; falta probarlo jugando:** 4.1 · Progresión ✔ — 4.2 y 4.3 · Patio — 4.4 · Guardado — 4.5 · Monedas — 4.6 · Tienda — 4.7 · Skins ([SKINS.md](SKINS.md)) — 4.8 · Habilidades. También 5.2, 5.3 y 5.5.
 
 **4A · Identidad**
-- 4.10 · Cambiar el nombre a "Atrapa al Humano" (S5)
-- 4.11 · Boceto de ícono y miniatura (S5–S6)
+- 4.10 · Cambiar el nombre a "Atrapa al Humano" (S5) ✔
 
 **4B · Zombies coleccionables**
 - 4.12 · Diseño: rarezas, reglas y economía (S5–S6)
-- 4.13 · Modelos 3D de los 10 zombies (S6–S7)
 - 4.14 · Humanos del juego dentro de la ronda (S6–S7)
 - 4.18 · Bots de prueba (S7)
 - 4.15 · Colección guardada y monedas mientras no estás (S7–S8)
@@ -180,6 +178,10 @@ Cada línea es una subfase: **ID · título** (semanas). Detalle en [plan/SUBFAS
 **4E · Probar todo junto**
 - 4.29 · Revisión en teléfono (S12)
 - 4.9 · Gran prueba con amigos (S12)
+
+**Imágenes, al final**
+- 4.13 · Modelos 3D de los otros 8 zombies (S11–S13); mientras, se usan los 2 que ya están hechos
+- 4.11 · Boceto de ícono y miniatura (S12–S13)
 
 ### Fase 5 — Tienda, medición y beta · S12–S16 (15 feb – 21 mar 2027) → v0.5.0
 **Salida:** 2 semanas de beta con amigos sin errores graves.

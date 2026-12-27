@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Datos y funciones compartidas por los scripts del tablero de "El Zombie".
+# Datos y funciones compartidas por los scripts del tablero de "Atrapa al Humano".
 # Se carga con: source "$(dirname "$0")/_comun.sh"
 set -euo pipefail
 
 R="MaykMenchaca/ROBLOX-SISTEMA"
 OWNER="MaykMenchaca"
 PROJECT_NUMBER=1
-PROJECT_TITLE="El Zombie — Tablero"
+PROJECT_TITLE="Atrapa al Humano — Tablero"
 # IDs del tablero (si alguien recrea el tablero, actualízalos aquí y en
 # .claude/skills/orquestador/references/tablero.md)
 PROJECT_ID="PVT_kwHOCtYikM4BtyLa"

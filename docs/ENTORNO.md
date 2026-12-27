@@ -1,6 +1,6 @@
 Versión 1 · verificado el 2026-12-03 · subfase 1.2
 
-# Entorno de desarrollo de "El Zombie"
+# Entorno de desarrollo de "Atrapa al Humano"
 
 Datos verificados en fuentes oficiales. Todas las consultas son del **2026-12-03**. Lo que no se pudo confirmar va marcado *(sin verificar)* y no debe usarse en pasos de instalación. Las versiones de `docs/investigacion/` eran hipótesis: **esta página manda sobre ellas**.
 
@@ -215,5 +215,5 @@ Hazlo después de fusionar un PR con código, para que el equipo lo pruebe junto
    | `Client` | StarterPlayer → StarterPlayerScripts | `StarterPlayerScripts.Client` |
 
    Al final, borra la carpeta `ElZombieCodigo`, que ya quedó vacía. **No toques el Workspace ni el mapa.**
-6. **Prueba:** pulsa **Probar**. En la Salida deben aparecer `[El Zombie] servidor iniciado` y `[El Zombie] cliente iniciado`, sin errores rojos nuevos. El error `ContentId 203785492` es del mapa y ya existía. Detén la prueba.
+6. **Prueba:** pulsa **Probar**. En la Salida deben aparecer `[Atrapa al Humano] servidor iniciado` y `[Atrapa al Humano] cliente iniciado`, sin errores rojos nuevos. El error `ContentId 203785492` es del mapa y ya existía. Detén la prueba.
 7. **Guarda** con **Archivo → Guardar en Roblox** y avisa al equipo: quien tenga DEV abierto debe cerrarlo y volver a abrirlo.

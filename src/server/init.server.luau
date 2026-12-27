@@ -1,5 +1,5 @@
 --!strict
--- Arranque único del servidor de "El Zombie".
+-- Arranque único del servidor de "Atrapa al Humano".
 --
 -- Qué hace, en orden:
 --   1. Carga (require) cada ModuleScript de la carpeta Services, ordenados por nombre
@@ -82,4 +82,4 @@ for _, player in Players:GetPlayers() do
 	onPlayerAdded(player)
 end
 
-print("[El Zombie] servidor iniciado")
+print("[Atrapa al Humano] servidor iniciado")

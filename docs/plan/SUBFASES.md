@@ -893,26 +893,27 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - Nombre en inglés confirmado; propuesta: *Grab the Human!*
 
 **Criterio de salida:**
-- [ ] Buscar "El Zombie" solo encuentra historial o notas de que era el nombre anterior
-- [ ] Buscado en Roblox en español e inglés: no hay otro juego con ese nombre
+- [x] Buscar "El Zombie" solo encuentra historial, notas del nombre anterior, una maquinita del arcade (se cambia en 4.11) y el lugar **El Zombie [DEV]**, que una persona renombra en Roblox
+- [x] Buscado en Roblox en español e inglés (26 dic 2026): no salió otro juego con ese nombre
 
 ### 4.11 · Boceto de ícono y miniatura
 - **Fase:** 4
 - **Tipo:** diseño
 - **Etiquetas:** tarea, arte, marketing
 - **Área:** Mundo y arte
-- **Semanas:** S5–S6 (28 dic 2026 – 10 ene 2027)
+- **Semanas:** S12–S13 (15–28 feb 2027)
 - **Depende de:** 4.10
 - **Decisión pendiente:** —
 - **Agentes:** growth-liveops
 - **Skills:** roblox-liveops
 - **Issue:**
 
-**Objetivo:** comprobar que la promesa se entiende **antes** de construir más.
+**Objetivo:** comprobar que la promesa se entiende. Va al final, con las demás imágenes (lo pidió Mayk el 26 dic 2026).
 
 **Entregables:**
 - 2 o 3 bocetos hechos en Blender con personajes propios: un zombie, un humano atrapado y su rescate
 - Una frase de 5 palabras que diga qué se hace
+- La maquinita del arcade que todavía dice "EL ZOMBIE" (es una imagen: `scripts/arte/arcade/pintar.py`)
 
 **Criterio de salida:**
 - [ ] 3 personas que no conocen el juego ven la imagen 5 segundos y dicen qué se hace
@@ -952,7 +953,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** mapa
 - **Etiquetas:** tarea, arte
 - **Área:** Mundo y arte
-- **Semanas:** S6–S7 (4 ene – 17 ene 2027)
+- **Semanas:** S11–S13 (8–28 feb 2027)
 - **Depende de:** 4.12
 - **Decisión pendiente:** —
 - **Agentes:** disenador-juego, auditor-mundo
@@ -962,15 +963,15 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 **Objetivo:** zombies que den ganas de tenerlos y se reconozcan de lejos por su silueta.
 
 **Entregables:**
-- **Primero 2 de muestra** (uno común y el legendario) para aprobar el estilo; luego los otros 8
+- **Los 2 primeros ya están hechos** y se usan tal como están (lo decidió Mayk el 26 dic 2026). Los otros 8 van al final, con las demás imágenes
 - Un cuerpo base compartido en Blender; cambian cabeza, ropa y un accesorio
 - Los humanos del mapa son sencillos: 1 cuerpo con 3 cambios de ropa
 - Archivo del modelo, foto de los 4 lados y foto dentro de Studio
 
 **Criterio de salida:**
-- [ ] Estilo aprobado con las 2 muestras antes de hacer el resto
+- [ ] De los otros 8, se enseña 1 o 2 y se aprueban antes de hacer el resto
 - [ ] Cada uno: máximo 3,000 triángulos *(propuesta)*, 1 textura, sin huecos ni piezas flotando
-- [ ] Todos originales: nada de series, marcas ni personas reales
+- [ ] Antes de abrir al público (6.6), todos originales: nada de series, marcas ni personas reales
 
 ### 4.14 · Humanos del juego dentro de la ronda
 - **Fase:** 4

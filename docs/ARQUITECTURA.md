@@ -1,4 +1,4 @@
-# Arquitectura de "El Zombie"
+# Arquitectura de "Atrapa al Humano"
 
 **Versión 1 · 2026-12-05 · borrador hasta aprobación** (subfase 2.1, issue #17)
 

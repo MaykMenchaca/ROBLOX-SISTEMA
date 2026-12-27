@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Resumen del tablero de "El Zombie" (solo lectura).
+# Resumen del tablero de "Atrapa al Humano" (solo lectura).
 # Uso:
 #   bash scripts/tablero/estado.sh            → fase actual (según docs/PLAN.md)
 #   bash scripts/tablero/estado.sh --fase N   → fase N

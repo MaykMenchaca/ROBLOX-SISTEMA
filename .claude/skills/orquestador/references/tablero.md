@@ -1,6 +1,6 @@
 # Tablero de GitHub: datos y comandos
 
-- Repo: `MaykMenchaca/ROBLOX-SISTEMA` · Tablero: **"El Zombie — Tablero"** (proyecto #1 del usuario `MaykMenchaca`)
+- Repo: `MaykMenchaca/ROBLOX-SISTEMA` · Tablero: **"Atrapa al Humano — Tablero"** (proyecto #1 del usuario `MaykMenchaca`)
 - `gh`: `GH="$(command -v gh || echo '/c/Program Files/GitHub CLI/gh.exe')"` (necesita el permiso `project`: `gh auth refresh -s project`).
 
 ## IDs del campo Status

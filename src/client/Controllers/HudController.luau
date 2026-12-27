@@ -26,6 +26,7 @@ local CARD_MIN_SIZE = Vector2.new(164, 0)
 local CARD_MAX_SIZE = Vector2.new(220, math.huge)
 local COUNT_WIDTH = 0.24 -- ancho de cada conteo dentro de la tarjeta
 local ANNOUNCE_SECONDS = 2 -- cuánto se ve un aviso (segundos)
+local WELCOME_SECONDS = 3 -- cuánto se ve el nombre del juego al entrar (segundos)
 local ANNOUNCE_FADE = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local ZONE_COLORS: { [string]: Color3 } = {
 	ZonaA = Color3.fromRGB(90, 170, 230), -- azul (como el piso del mapa)
@@ -308,6 +309,19 @@ local function onRolChanged()
 	end
 end
 
+-- Al entrar se ve el nombre del juego, si no salió antes otro aviso (por ejemplo, el de la ronda).
+local function showWelcome()
+	if not game:IsLoaded() then
+		game.Loaded:Wait()
+	end
+	if not Players.LocalPlayer.Character then
+		Players.LocalPlayer.CharacterAdded:Wait()
+	end
+	if announceCount == 0 then
+		HudController.announce(string.upper(Config.GAME_NAME), Colors.Yellow, WELCOME_SECONDS)
+	end
+end
+
 function HudController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	card = createCard()
@@ -319,6 +333,7 @@ function HudController.Start()
 	ReplicatedStorage.AttributeChanged:Connect(render)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(onPhaseChanged)
 	Players.LocalPlayer:GetAttributeChangedSignal(Attributes.ROL):Connect(onRolChanged)
+	task.spawn(showWelcome)
 end
 
 return HudController

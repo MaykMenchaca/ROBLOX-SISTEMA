@@ -1,4 +1,4 @@
-# GDD · "El Zombie" (nombre provisional, P1)
+# GDD · "Atrapa al Humano"
 
 Versión 1 · 2026-12-05 · estado: borrador hasta aprobación
 
