@@ -12,7 +12,7 @@
 
 No es un shooter ni un juego de combate. Es un juego de **infección o "tag" asimétrico**, de la familia de "las traes", donde pocos persiguen a muchos. Esto le conviene mucho al proyecto:
 
-| Aspecto | Combate PvP | Infección con rescate ("El Zombie") |
+| Aspecto | Combate PvP | Infección con rescate ("Atrapa al Humano") |
 |---|---|---|
 | Dificultad técnica | Alta (golpes, proyectiles, latencia) | **Baja a media** (toques, estados, velocidad) |
 | Apto para todas las edades | Hay que cuidar la violencia | **Sí, de forma natural** |

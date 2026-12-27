@@ -12,7 +12,10 @@ export PATH="$HOME/.rokit/bin:$PATH"
 
 LOCAL="${LOCALAPPDATA:?Esto solo funciona en Windows}"
 if command -v cygpath >/dev/null; then LOCAL="$(cygpath -u "$LOCAL")"; fi
-STUDIO="$(ls -td "$LOCAL"/Roblox/Versions/*/RobloxStudioBeta.exe 2>/dev/null | head -1 || true)"
+# Primero el Studio que está abierto: tras una actualización puede seguir abierta la versión anterior.
+STUDIO="$(powershell.exe -NoProfile -Command "(Get-Process RobloxStudioBeta -ErrorAction SilentlyContinue | Select-Object -First 1).Path" 2>/dev/null | tr -d '\r' || true)"
+if [ -n "$STUDIO" ] && command -v cygpath >/dev/null; then STUDIO="$(cygpath -u "$STUDIO")"; fi
+if [ -z "$STUDIO" ]; then STUDIO="$(ls -td "$LOCAL"/Roblox/Versions/*/RobloxStudioBeta.exe 2>/dev/null | head -1 || true)"; fi
 if [ -z "$STUDIO" ]; then echo "No encontré Roblox Studio instalado"; exit 1; fi
 DESTINO="$(dirname "$STUDIO")/content"
 

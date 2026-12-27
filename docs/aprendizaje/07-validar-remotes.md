@@ -11,7 +11,7 @@
 
 En el recreo, si cada quien pudiera decir "¡lo rescaté!" y contara sin más, ganaría el tramposo. Quien hace trampa (un *exploiter*) puede cambiar lo que corre en su aparato y mandar remotes cuando quiera y con los datos que quiera. Por eso el cliente solo **pide**; el servidor **decide**.
 
-## Cómo lo hace El Zombie
+## Cómo lo hace nuestro juego
 
 **1. La lista de remotes** (`src/shared/RemoteNames.luau`). Solo hay dos:
 

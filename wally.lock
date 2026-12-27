@@ -3,7 +3,7 @@
 registry = "test"
 
 [[package]]
-name = "el-zombie/el-zombie"
+name = "atrapa-al-humano/atrapa-al-humano"
 version = "0.1.0"
 dependencies = [["Trove", "sleitnick/trove@1.8.0"], ["ProfileStore", "lm-loleris/profilestore@1.0.3"]]
 

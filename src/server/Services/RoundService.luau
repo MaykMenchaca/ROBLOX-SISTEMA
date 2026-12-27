@@ -423,7 +423,7 @@ function RoundService.Start()
 				-- pcall también aquí: si la limpieza falla, el hilo de rondas no debe morir.
 				local okClean, cleanErr = pcall(cleanupRound)
 				if not okClean then
-					warn("[El Zombie] cleanupRound falló:", cleanErr)
+					warn("[Atrapa al Humano] cleanupRound falló:", cleanErr)
 				end
 				task.wait(1)
 			end

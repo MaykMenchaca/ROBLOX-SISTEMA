@@ -97,7 +97,7 @@ table.freeze(SHOP_ITEMS)
 local SHOP_ORDER = table.freeze({ "Water", "Pusher", "Leap", "Roar", "ZombiePrueba" })
 
 return table.freeze({
-	GAME_NAME = "El Zombie", -- nombre provisional (decisión P1 pendiente)
+	GAME_NAME = "Atrapa al Humano", -- nombre del juego (D-23)
 
 	MIN_PLAYERS = 2, -- jugadores mínimos para empezar una ronda (jugadores)
 	INTERMISSION_TIME = 15, -- espera antes de la ronda (segundos)

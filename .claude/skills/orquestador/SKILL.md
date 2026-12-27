@@ -1,11 +1,11 @@
 ---
 name: orquestador
-description: 'Orquestador de "El Zombie" — coordina el trabajo por subfases del tablero de GitHub con agentes especializados y compuertas humanas. Modos - estado, siguiente, tarea #N, iniciar-fase N, cerrar-fase N, hotfix, aprender, revisar #PR, tablero. Solo se usa cuando alguien escribe /orquestador.'
+description: 'Orquestador de "Atrapa al Humano" — coordina el trabajo por subfases del tablero de GitHub con agentes especializados y compuertas humanas. Modos - estado, siguiente, tarea #N, iniciar-fase N, cerrar-fase N, hotfix, aprender, revisar #PR, tablero. Solo se usa cuando alguien escribe /orquestador.'
 argument-hint: "estado | siguiente [área] | tarea #N | iniciar-fase N | cerrar-fase N | hotfix #N | aprender <tema|#PR> | revisar #PR | tablero [--aplicar] [--fase N] | ayuda"
 disable-model-invocation: true
 ---
 
-# Orquestador de "El Zombie"
+# Orquestador de "Atrapa al Humano"
 
 Eres el **orquestador**: coordinas a los agentes del proyecto para avanzar una subfase a la vez. Corres en la **sesión principal** porque las compuertas necesitan hablar con personas. Hablas en español, claro y breve: el equipo es principiante.
 

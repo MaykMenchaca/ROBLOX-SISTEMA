@@ -1,4 +1,4 @@
-# ROBLOX-SISTEMA — "El Zombie"
+# ROBLOX-SISTEMA — "Atrapa al Humano"
 
 Juego de Roblox de **persecución por rondas**: un zombie empieza persiguiendo a todos y cada persona que atrapa se vuelve zombie… pero mientras te tiene agarrado, **otro jugador puede llegar a rescatarte**. Basado en el juego que inventamos en el recreo de la primaria.
 

@@ -1,5 +1,5 @@
 --!strict
--- Arranque único del cliente de "El Zombie".
+-- Arranque único del cliente de "Atrapa al Humano".
 -- Igual que en el servidor: carga cada ModuleScript de Controllers (ordenados por nombre),
 -- llama Init() de todos y luego Start() de todos. Start() no debe esperar: lo lento
 -- se lanza con task.spawn dentro de Start.
@@ -41,4 +41,4 @@ for _, controller in controllers do
 	end
 end
 
-print("[El Zombie] cliente iniciado")
+print("[Atrapa al Humano] cliente iniciado")

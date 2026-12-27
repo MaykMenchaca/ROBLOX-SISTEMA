@@ -4,7 +4,7 @@ Este archivo lo leen las sesiones de Claude de **todo el equipo**. Aquí van sol
 
 ## El proyecto
 
-- Juego de Roblox **"Atrapa al Humano"** (antes "El Zombie"; el cambio de nombre en todo el repo es la subfase 4.10): infección por rondas con **agarre y rescate** y modo **Estampida**, con zombies coleccionables. Concepto completo: [docs/CONCEPTO.md](docs/CONCEPTO.md).
+- Juego de Roblox **"Atrapa al Humano"** (antes "El Zombie", [D-23](docs/DECISIONES.md)): infección por rondas con **agarre y rescate** y modo **Estampida**, con zombies coleccionables. Concepto completo: [docs/CONCEPTO.md](docs/CONCEPTO.md).
 - Equipo de 2–3 personas **que están aprendiendo desde cero**, menos de 5 h/semana cada una, presupuesto $0. Meta: viralidad e ingresos (primer hito: cobrar DevEx). Meta: abrir a mayores de 16 en marzo de 2027 (D-26).
 - Plan por fases y fase actual: [docs/PLAN.md](docs/PLAN.md). Subfases (fuente de verdad de los issues): [docs/plan/SUBFASES.md](docs/plan/SUBFASES.md). Decisiones tomadas: [docs/DECISIONES.md](docs/DECISIONES.md).
 - **El repositorio es público:** nada de secretos, correos, teléfonos ni datos personales en archivos, issues o PRs.

@@ -1,5 +1,5 @@
 [package]
-name = "el-zombie/el-zombie"
+name = "atrapa-al-humano/atrapa-al-humano"
 version = "0.1.0"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"

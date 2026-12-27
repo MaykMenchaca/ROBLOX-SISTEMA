@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Construye el lobby "Plaza urbana nocturna" (lobby-5): la isla donde esperan los jugadores,
+	Construye el lobby "Plaza urbana nocturna" (lobby-6): la isla donde esperan los jugadores,
 	con estilo urbano de neón (materiales oscuros y acentos que brillan).
 	Descripción y medidas: docs/mapas/lobby.md.
 
@@ -29,7 +29,7 @@ local Workspace = game:GetService("Workspace")
 
 assert(not RunService:IsRunning(), "Ejecuta este script en modo edición, no durante una prueba.")
 
-local VERSION = "lobby-5"
+local VERSION = "lobby-6"
 local CENTER_X = 300
 local CENTER_Z = 260
 local BASE_Y = 59 -- la cara de arriba del pasto queda en Y mundial 60
@@ -481,7 +481,7 @@ for _, x in ipairs({ -4, 4 }) do
 	deco("CaminoLuz", x - 0.15, x + 0.15, 1, 1.09, 22.8, 42, NEON_VERDE)
 end
 
--- 3.3 Letrero gigante "EL ZOMBIE" en el sur --------------------------------------------------------
+-- 3.3 Letrero gigante "ATRAPA AL HUMANO" en el sur --------------------------------------------------------
 -- Cada letra es una cuadrícula de 5 x 7 cubos; las filas seguidas se juntan en una sola caja.
 
 -- Ya no hay barda sur: dos pilares sostienen el letrero y un zócalo une sus bases.
@@ -492,96 +492,108 @@ end
 box("LetreroBase", -57, 57, 13, 15, 43.6, 45, CARBON, "Deco")
 
 local FONT = {
-	E = { "11111", "10000", "10000", "11110", "10000", "10000", "11111" },
+	A = { "01110", "10001", "10001", "11111", "10001", "10001", "10001" },
+	H = { "10001", "10001", "10001", "11111", "10001", "10001", "10001" },
 	L = { "10000", "10000", "10000", "10000", "10000", "10000", "11111" },
-	Z = { "11111", "00001", "00010", "00100", "01000", "10000", "11111" },
-	O = { "01110", "10001", "10001", "10001", "10001", "10001", "01110" },
 	M = { "10001", "11011", "10101", "10101", "10001", "10001", "10001" },
-	B = { "11110", "10001", "10001", "11110", "10001", "10001", "11110" },
-	I = { "11111", "00100", "00100", "00100", "00100", "00100", "11111" },
+	N = { "10001", "11001", "10101", "10101", "10011", "10001", "10001" },
+	O = { "01110", "10001", "10001", "10001", "10001", "10001", "01110" },
+	P = { "11110", "10001", "10001", "11110", "10000", "10000", "10000" },
+	R = { "11110", "10001", "10001", "11110", "10100", "10010", "10001" },
+	T = { "11111", "00100", "00100", "00100", "00100", "00100", "00100" },
+	U = { "10001", "10001", "10001", "10001", "10001", "10001", "01110" },
 }
-local BLANCO_NEON = look(235, 238, 242, Enum.Material.Neon) -- solo para "EL"
+local BLANCO_NEON = look(235, 238, 242, Enum.Material.Neon) -- solo para "ATRAPA AL"
 local CONTORNO_BLANCO = look(70, 74, 86)
 local CONTORNO_VERDE = look(24, 74, 28)
-local CUBE = 2 -- tamaño de cada cubito de la letra
-local LETTER_GAP = 2.4
-local WORD_GAP = 7
+local CUBE = 1.5 -- tamaño de cada cubito de la letra
+local LETTER_GAP = 1.8
+local WORD_GAP = 5
+local SIGN_TOP = 42 -- altura de arriba del tablero
 
 -- Tablero de fondo (sobre los pilares) con marco y una tira de luz por dentro
-box("LetreroFondo", -57, 57, 15, 36, 43.6, 45, FONDO, "Deco")
-box("LetreroMarco", -58, 58, 35.4, 36.6, 43.2, 45.2, CARBON, "Deco")
+box("LetreroFondo", -57, 57, 15, SIGN_TOP, 43.6, 45, FONDO, "Deco")
+box("LetreroMarco", -58, 58, SIGN_TOP - 0.6, SIGN_TOP + 0.6, 43.2, 45.2, CARBON, "Deco")
 box("LetreroMarco", -58, 58, 14.4, 15.6, 43.2, 45.2, CARBON, "Deco")
-deco("LetreroLuz", -56.8, 56.8, 35.1, 35.4, 43.3, 43.6, NEON_MORADO)
+deco("LetreroLuz", -56.8, 56.8, SIGN_TOP - 0.9, SIGN_TOP - 0.6, 43.3, 43.6, NEON_MORADO)
 deco("LetreroLuz", -56.8, 56.8, 15.6, 15.9, 43.3, 43.6, NEON_MORADO)
 for _, side in ipairs({ -1, 1 }) do
 	local x = side * 57.4
-	box("LetreroMarco", x - 0.6, x + 0.6, 14.4, 36.6, 43.1, 45.3, CARBON, "Deco")
+	box("LetreroMarco", x - 0.6, x + 0.6, 14.4, SIGN_TOP + 0.6, 43.1, 45.3, CARBON, "Deco")
 	deco(
 		"LetreroLuz",
 		side * 56.65 - 0.15,
 		side * 56.65 + 0.15,
 		15.9,
-		35.1,
+		SIGN_TOP - 0.9,
 		43.3,
 		43.6,
 		NEON_MORADO
 	)
 end
 
--- Texto a dibujar: cada palabra es una lista de letras. El jugador mira al sur, así que
--- la izquierda de su pantalla es +X: la primera letra va en el lado este.
-local words = { "EL", "ZOMBIE" }
-local totalWidth = 0
-for wi, word in ipairs(words) do
-	totalWidth = totalWidth + #word * 5 * CUBE + (#word - 1) * LETTER_GAP
-	if wi < #words then
-		totalWidth = totalWidth + WORD_GAP
+-- Texto a dibujar, un renglón por entrada. El jugador mira al sur, así que la izquierda de su
+-- pantalla es +X: la primera letra va en el lado este.
+local lines = {
+	{ text = "ATRAPA AL", top = 40.2, paint = BLANCO_NEON, edge = CONTORNO_BLANCO },
+	{ text = "HUMANO", top = 27.3, paint = NEON_VERDE, edge = CONTORNO_VERDE },
+}
+for _, line in ipairs(lines) do
+	local width = -LETTER_GAP
+	for ci = 1, #line.text do
+		local isSpace = string.sub(line.text, ci, ci) == " "
+		width = width + (if isSpace then WORD_GAP - LETTER_GAP else 5 * CUBE + LETTER_GAP)
 	end
-end
-local cursor = totalWidth / 2
-for wi, word in ipairs(words) do
-	-- "EL" en blanco y "ZOMBIE" en verde neón
-	local paint = if wi == 1 then BLANCO_NEON else NEON_VERDE
-	local edge = if wi == 1 then CONTORNO_BLANCO else CONTORNO_VERDE
-	for ci = 1, #word do
-		local letter = string.sub(word, ci, ci)
-		for row, bits in ipairs(FONT[letter]) do
-			local top = 34 - (row - 1) * CUBE
-			local col = 1
-			while col <= 5 do
-				if string.sub(bits, col, col) == "1" then
-					local last = col
-					while last < 5 and string.sub(bits, last + 1, last + 1) == "1" do
-						last = last + 1
-					end
+	local cursor = width / 2
+	for ci = 1, #line.text do
+		local letter = string.sub(line.text, ci, ci)
+		if letter == " " then
+			cursor = cursor - (WORD_GAP - LETTER_GAP)
+			continue
+		end
+		-- Un tramo igual en filas seguidas es una sola pieza alta: así el letrero pesa menos.
+		local open: { [string]: number } = {} -- "columna-columna" → fila donde empezó
+		for row = 1, 8 do
+			local bits = FONT[letter][row] or "00000" -- la fila 8 está vacía: cierra lo que siga abierto
+			local now: { [string]: boolean } = {}
+			for first, run, after in string.gmatch(bits, "()(1+)()") do
+				local _ = run
+				now[`{first}-{(after :: any) - 1}`] = true
+			end
+			for key, from in pairs(open) do
+				if not now[key] then
+					local first = tonumber(string.sub(key, 1, 1)) :: number
+					local last = tonumber(string.sub(key, 3, 3)) :: number
 					-- La columna 1 es la del lado este (X mayor)
-					local xEast = cursor - (col - 1) * CUBE
+					local xEast = cursor - (first - 1) * CUBE
 					local xWest = cursor - last * CUBE
-					box("Letra", xWest, xEast, top - CUBE, top, 42.4, 43.6, paint, "Deco")
+					local high = line.top - (from - 1) * CUBE
+					local low = line.top - (row - 1) * CUBE
+					box("Letra", xWest, xEast, low, high, 42.4, 43.6, line.paint, "Deco")
 					box(
 						"LetraContorno",
 						xWest - 0.4,
 						xEast + 0.4,
-						top - CUBE - 0.4,
-						top + 0.4,
+						low - 0.4,
+						high + 0.4,
 						43,
 						44,
-						edge,
+						line.edge,
 						"Deco"
 					)
-					col = last + 1
-				else
-					col = col + 1
+					open[key] = nil
 				end
+			end
+			for key in pairs(now) do
+				open[key] = open[key] or row
 			end
 		end
 		cursor = cursor - 5 * CUBE - LETTER_GAP
 	end
-	cursor = cursor + LETTER_GAP - WORD_GAP
 end
 -- Focos sobre el marco (solo tres dan luz, para cuidar los celulares)
 for i = 0, 8 do
-	local foco = ball("LetreroFoco", 1, -48 + i * 12, 37, 43.6, LUZ_CALIDA)
+	local foco = ball("LetreroFoco", 1, -48 + i * 12, SIGN_TOP + 1, 43.6, LUZ_CALIDA)
 	if i % 3 == 1 then
 		foco.light = 20
 	end
@@ -590,10 +602,11 @@ end
 -- 3.4 Portal de luz (camino al letrero) ------------------------------------------------------------
 
 local ARCH_Z = 20
+local ARCH_RADIUS = 10 -- chico a propósito: desde la aparición no debe tapar el letrero
 for _, band in ipairs({
-	{ 18, 2.4, CARBON }, -- radio, grosor, color
-	{ 16.5, 0.5, NEON_VERDE },
-	{ 19.5, 0.5, NEON_MORADO },
+	{ ARCH_RADIUS, 1.6, CARBON }, -- radio, grosor, color
+	{ ARCH_RADIUS - 1, 0.4, NEON_VERDE },
+	{ ARCH_RADIUS + 1, 0.4, NEON_MORADO },
 }) do
 	local radius, thick, paint = band[1], band[2], band[3]
 	for i = 0, 15 do
@@ -609,9 +622,9 @@ for _, band in ipairs({
 	end
 end
 for _, side in ipairs({ -1, 1 }) do
-	local x = side * 18
-	box("PortalBase", x - 2.5, x + 2.5, 1, 4, ARCH_Z - 2.5, ARCH_Z + 2.5, CARBON)
-	deco("PortalBaseLuz", x - 2.6, x + 2.6, 3.3, 3.5, ARCH_Z - 2.6, ARCH_Z + 2.6, NEON_MORADO)
+	local x = side * ARCH_RADIUS
+	box("PortalBase", x - 1.7, x + 1.7, 1, 3, ARCH_Z - 1.7, ARCH_Z + 1.7, CARBON)
+	deco("PortalBaseLuz", x - 1.8, x + 1.8, 2.4, 2.6, ARCH_Z - 1.8, ARCH_Z + 1.8, NEON_MORADO)
 end
 
 -- 3.5 Tablero "Siguiente ronda" en el oeste (texto fijo por ahora) --------------------------------------

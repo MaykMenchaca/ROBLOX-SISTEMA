@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mueve la tarjeta de un issue en el tablero "El Zombie — Tablero".
+# Mueve la tarjeta de un issue en el tablero "Atrapa al Humano — Tablero".
 # Uso: bash scripts/tablero/mover.sh <número de issue> por-hacer|en-curso|en-revision|hecho
 source "$(dirname "$0")/_comun.sh"
 
