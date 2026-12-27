@@ -30,7 +30,9 @@ local SkillRules = require(ReplicatedStorage.Shared.SkillRules)
 
 local StampedeRules = require(ReplicatedStorage.Shared.StampedeRules)
 
+local Collectibles = require(ReplicatedStorage.Shared.Collectibles)
 local DataRules = require(ReplicatedStorage.Shared.DataRules)
+local HumanNpcRules = require(ReplicatedStorage.Shared.HumanNpcRules)
 
 local RewardRules = require(ReplicatedStorage.Shared.RewardRules)
 
@@ -1029,7 +1031,7 @@ function SelfTests.run(): (number, number)
 	local profile = fresh()
 	check(
 		"template valores iniciales",
-		profile.SchemaVersion == 1
+		profile.SchemaVersion == 2
 			and profile.Coins == 0
 			and profile.RoundsWon == 0
 			and profile.Infections == 0
@@ -1101,7 +1103,7 @@ function SelfTests.run(): (number, number)
 	checkField("WelcomeClaimed texto", "WelcomeClaimed", "si", false)
 	checkField("TutorialDone texto", "TutorialDone", "si", false)
 	checkField("TutorialDone hecho", "TutorialDone", true, true)
-	checkField("SchemaVersion vieja", "SchemaVersion", 0, 1)
+	checkField("SchemaVersion vieja", "SchemaVersion", 1, 2)
 	local skills = sanitized(function(d)
 		d.EquippedSkill.Humano = "Roar"
 		d.EquippedSkill.Zombie = "Roar"
@@ -1117,6 +1119,75 @@ function SelfTests.run(): (number, number)
 		"sanitize inventario",
 		inventory.Inventory.Skins.Uniforme == true and inventory.Inventory.Skins.Otra == nil
 	)
+
+	-- Zombies coleccionables (4.14)
+	local collection = sanitized(function(d)
+		d.Zombies = { Karateka = 3, Malo = -1, Raro = "si", Medio = 1.5 }
+	end)
+	check(
+		"sanitize zombies",
+		collection.Zombies.Karateka == 3
+			and collection.Zombies.Malo == nil
+			and collection.Zombies.Raro == nil
+			and collection.Zombies.Medio == nil
+	)
+	local oldProfile, oldFixes = sanitized(function(d)
+		d.Zombies = nil
+	end)
+	check("sanitize perfil sin zombies", typeof(oldProfile.Zombies) == "table" and oldFixes >= 1)
+
+	check("zombies: ORDER completo", #Collectibles.ORDER > 0)
+	local listed = 0
+	for id, info in Collectibles.LIST do
+		listed += 1
+		check(`zombie {id} en ORDER`, table.find(Collectibles.ORDER, id) ~= nil)
+		check(`zombie {id} con rareza`, Collectibles.RARITIES[info.rarity] ~= nil)
+		check(`zombie {id} id corto`, #id <= DataRules.ID_MAX_LENGTH)
+	end
+	check("zombies: sin repetidos en ORDER", listed == #Collectibles.ORDER)
+	local weights = 0
+	for _, rarity in Collectibles.RARITIES do
+		weights += rarity.weight
+	end
+	check("rarezas suman 100", weights == 100)
+	local chances = Collectibles.chances(Collectibles.ORDER)
+	local chanceSum = 0
+	for _, chance in chances do
+		chanceSum += chance
+	end
+	check("probabilidades suman 1", math.abs(chanceSum - 1) < 1e-6)
+	check("Karateka 60 de 90", math.abs(chances.Karateka - 60 / 90) < 1e-6)
+	check("pick al inicio", Collectibles.pick(Collectibles.ORDER, 0) == "Karateka")
+	check("pick al final", Collectibles.pick(Collectibles.ORDER, 1) == "Guerrero")
+	check("pick con uno", Collectibles.pick({ "Guerrero" }, 0.5) == "Guerrero")
+	check("pick sin nadie", Collectibles.pick({}, 0.5) == nil)
+	check("get desconocido", Collectibles.get("Nadie") == nil and Collectibles.get(4) == nil)
+	for copies, want in { [0] = 0, [1] = 1, [2] = 1, [3] = 2, [8] = 2, [9] = 3, [40] = 3 } do
+		check(`nivel con {copies} copias`, Collectibles.level(copies) == want)
+	end
+	check("texto nuevo", (Collectibles.wonText("Karateka", 1)) == "¡ZOMBIE NUEVO!")
+	check("texto repetido", (Collectibles.wonText("Karateka", 2)) == "¡OTRA VEZ!")
+	check("texto dorado", (Collectibles.wonText("Karateka", 3)) == "¡AHORA ES DORADO!")
+	check("texto progreso", select(3, Collectibles.wonText("Karateka", 2)) == "2 de 3 para DORADO")
+	check("texto al tope", select(3, Collectibles.wonText("Karateka", 12)) == "Ya tienes 12")
+
+	-- Humanos del mapa (4.14)
+	check("humanos con 1 jugador", HumanNpcRules.count(1, 3, 3, 7) == 3)
+	check("humanos con 6 jugadores", HumanNpcRules.count(6, 3, 3, 7) == 5)
+	check("humanos con tope", HumanNpcRules.count(30, 3, 3, 7) == 7)
+	local flee = HumanNpcRules.fleePoints(Vector3.new(10, 2, 0), Vector3.zero, 30)
+	check("huir: primero derecho", (flee[1] - Vector3.new(40, 2, 0)).Magnitude < 0.01)
+	local fleeDistance = true
+	for _, point in flee do
+		fleeDistance = fleeDistance
+			and math.abs((point - Vector3.new(10, 2, 0)).Magnitude - 30) < 0.01
+	end
+	check("huir: misma distancia", fleeDistance)
+	local stacked = HumanNpcRules.fleePoints(Vector3.zero, Vector3.zero, 30)[1]
+	check("huir: encimados sin NaN", stacked == stacked)
+	check("tope: sin contar", HumanNpcRules.canTake(nil, 2))
+	check("tope: falta uno", HumanNpcRules.canTake(1, 2))
+	check("tope: lleno", not HumanNpcRules.canTake(2, 2))
 
 	-- Monedas (4.5)
 	local function checkStep(from: Vector3, to: Vector3, want: number)

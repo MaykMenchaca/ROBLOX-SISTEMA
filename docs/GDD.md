@@ -281,3 +281,44 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 - La flecha "¡AQUÍ!" es solo para humanos.
 - Valores (propuesta, sin playtest): `STAMPEDE_GUARD_INTERVAL` = 0.2 s (cada cuánto se saca a los zombies de las zonas), `ZONE_PUSH_MARGIN` = 2 studs (distancia al borde al expulsar), `ZONE_SPAWN_INSET` = 3 studs (distancia mínima al borde al aparecer), `CROSS_BANNER_TIME` = 2 s (cuánto se ve el cartel).
 - `CROSS_COINS`: pendiente de la subfase 4.5 (monedas por cruce).
+
+## 12. Humanos del mapa y zombies coleccionables (D-24; subfases 4.12 y 4.14; números *(propuesta)* hasta el playtest)
+**En una frase:** los jugadores siguen siendo humanos o zombies; además hay unos pocos **humanos extra** que mueve el juego, para que siempre haya a quién atrapar o rescatar. Atrapar o rescatar a cualquiera, jugador o extra, te da un **zombie que te quedas**.
+
+**Los humanos del mapa**
+1. Aparecen al empezar la ronda en puntos al azar, lejos de los zombies, de otros humanos y de las zonas seguras. Pasean, y si un zombie se acerca, huyen. Son un poco más lentos que un jugador.
+2. **Eres zombie:** los atrapas con el mismo botón AGARRAR, sin forcejeo. Si hay un jugador al alcance, el botón lo agarra primero a él.
+3. **Eres humano:** los rescatas con el mismo botón RESCATAR y los llevas de caballito al **refugio**, un círculo de luz que sale lejos de ti (te guía una línea). En Estampida se entregan en una zona segura. Si te atrapan, te conviertes o mueres, el humano se suelta.
+4. No cuentan para ganar ni perder la ronda.
+
+| Nombre en Config | Valor | Rango |
+|---|---|---|
+| `NPC_BASE_COUNT` + 1 por cada `NPC_PLAYERS_PER_EXTRA` jugadores, máximo `NPC_MAX_COUNT` | 3 + 1 cada 3, máx. 7 | 2–4 / 2–5 / 5–10 |
+| `NPC_PRIZES_PER_ROUND` (zombies que puede ganar un jugador por ronda, por cualquier camino) | 2 | 1–3 |
+| `NPC_RESPAWN_TIME` | 8 s | 5–15 |
+| `NPC_WALK_SPEED` / `NPC_FLEE_SPEED` | 7 / 14.5 | 5–9 / 13–15.5 |
+| `NPC_SCARE_DISTANCE` / `NPC_FLEE_DISTANCE` | 26 / 30 studs | 18–35 / 20–40 |
+| `REFUGE_MIN_DISTANCE` / `REFUGE_RADIUS` | 80 / 7 studs | 50–120 / 5–10 |
+
+**Qué zombie sale.** Lo sortea el servidor. Las probabilidades están siempre a la vista (en el álbum, 4.16). Es gratis y no se compra, así que no es una caja pagada (P6). Mientras no existan los 10, la probabilidad de las rarezas vacías se reparte entre las demás.
+
+| Rareza | Sale | Cuántos | Zombies |
+|---|---|---|---|
+| Común | 60 % | 4 | **Karateka** (serio, saluda antes de perseguirte); por definir: 3 |
+| Raro | 30 % | 3 | **Guerrero** (presumido, siempre quiere la revancha); por definir: 2 |
+| Épico | 9 % | 2 | por definir |
+| Legendario | 1 % | 1 | por definir |
+
+Los dos primeros usan los modelos que ya existen, tal como están, y mientras sean de prueba solo le salen al dueño del juego y a sus amigos. A quien no le pueda salir ninguno recibe `INFECT_COINS` monedas. Los otros 8 los elige el equipo (4.13).
+
+**Repetidos** *(propuesta, falta que el equipo lo confirme)*: no se pierden. Con 3 iguales tu zombie es **DORADO** y con 9, **NEÓN**.
+
+**Monedas mientras no estás** *(para 4.15, sin programar)*: por hora, cada zombie distinto da 2 (común), 4 (raro), 8 (épico) o 20 (legendario); el doble si es dorado y cuatro veces si es neón. Se guardan como máximo 8 horas. Caben todos: hay un lugar por zombie distinto.
+
+**Revisión en papel** (1 zombie por ronda y unas 22 rondas por hora, según la meta de la sección 10):
+- Primera hora: unos 13 comunes, 7 raros y 2 épicos. El primer dorado sale en esa hora.
+- El legendario tarda en promedio 100 zombies: unas 4.5 horas de juego. Uno de cada tres jugadores tardará más.
+- Los 10 en neón: más de 40 horas. No se regala en un día ni la primera meta tarda semanas.
+- Los 10 en normal dan 56 monedas por hora, y todos en neón 224: menos del 25 % de las 1000 por hora que se ganan jugando.
+
+**Reglas fijas:** no dan ventaja en la ronda ni se venden con Robux (D-04). Tono de caricatura juvenil, sin sangre ni heridas (D-02).

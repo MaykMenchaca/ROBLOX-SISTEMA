@@ -53,4 +53,10 @@ return table.freeze({
 	SHIELD_UNTIL = "ShieldUntil",
 	SCENT_TARGET = "ScentTarget",
 	BUFF_ID = "BuffId",
+	-- Humanos del mapa (4.14). NPC_FREE va en el modelo: true = se puede atrapar o rescatar.
+	-- En el jugador: zombies que ya ganó en la ronda y si lleva a uno cargando.
+	-- Solo los escribe HumanNpcService.
+	NPC_FREE = "NpcFree",
+	NPC_PRIZES = "NpcPrizes",
+	CARRYING = "Carrying",
 })

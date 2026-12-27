@@ -16,6 +16,7 @@ local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
 local ActionButton = require(script.Parent.Parent.ActionButton)
+local HumanNpcTargets = require(script.Parent.Parent.HumanNpcTargets)
 local ActionButtonFx = require(script.Parent.Parent.ActionButtonFx)
 local UiIcons = require(script.Parent.Parent.UiIcons)
 local UiTheme = require(script.Parent.Parent.UiTheme)
@@ -69,7 +70,8 @@ local function practiceInRange(target: Practice): boolean
 		and (myRoot.Position - root.Position).Magnitude <= Config.RESCUE_DISTANCE
 end
 
--- ¿A quién rescataría? Devuelve el personaje del atrapado más cercano en rango, o nil (sin botón).
+-- ¿A quién rescataría? El personaje del atrapado más cercano en rango o, si no hay, un humano
+-- del mapa; nil = sin botón.
 -- Solo lee atributos que pone el servidor y posiciones. No decide nada: si el
 -- servidor dice que no, el toque simplemente no hace nada.
 local function findTarget(): Model?
@@ -115,14 +117,10 @@ local function findTarget(): Model?
 			end
 		end
 	end
-	if #candidates == 0 then
-		return nil
-	end
-
 	-- Sin margen extra: la tolerancia por latencia la pone el servidor.
 	local index = GrabRules.nearestInRange(myRoot.Position, candidates, Config.RESCUE_DISTANCE)
 	if index == nil then
-		return nil
+		return HumanNpcTargets.nearest(myRoot.Position, Config.RESCUE_DISTANCE)
 	end
 	return targets[index].Character
 end

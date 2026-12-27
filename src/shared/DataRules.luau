@@ -18,9 +18,10 @@ export type ProfileData = {
 	Inventory: { Skins: { [string]: boolean }, Skills: { [string]: boolean } },
 	EquippedSkin: SidePair,
 	EquippedSkill: SidePair,
+	Zombies: { [string]: number }, -- copias de cada zombie coleccionable (desde la versión 2)
 }
 
-DataRules.SCHEMA_VERSION = 1
+DataRules.SCHEMA_VERSION = 2
 -- Tope de monedas y contadores.
 DataRules.COUNT_MAX = 1e9
 -- Largo máximo del identificador de una skin o habilidad.
@@ -44,6 +45,7 @@ function DataRules.template(humanSkill: string, zombieSkill: string): ProfileDat
 		Inventory = { Skins = {}, Skills = {} },
 		EquippedSkin = { Humano = "", Zombie = "" },
 		EquippedSkill = { Humano = humanSkill, Zombie = zombieSkill },
+		Zombies = {},
 	}
 end
 
@@ -153,6 +155,18 @@ function DataRules.sanitize(
 		local id: unknown = data.EquippedSkill[side]
 		if typeof(id) ~= "string" or not isSkillFor(side, id) then
 			data.EquippedSkill[side] = (defaults.EquippedSkill :: any)[side]
+			fixes += 1
+		end
+	end
+
+	-- Un perfil de la versión 1 llega sin esta tabla: Reconcile la agrega vacía.
+	if typeof(data.Zombies) ~= "table" then
+		data.Zombies = {}
+		fixes += 1
+	end
+	for id: unknown, copies: unknown in data.Zombies :: { [any]: unknown } do
+		if not isShortString(id) or not DataRules.isValidGrant(copies, DataRules.COUNT_MAX) then
+			data.Zombies[id] = nil
 			fixes += 1
 		end
 	end

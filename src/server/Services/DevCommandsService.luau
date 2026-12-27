@@ -14,6 +14,7 @@ local PlayerStateRules = require(ReplicatedStorage.Shared.PlayerStateRules)
 local BuffService = require(script.Parent.BuffService)
 local DataService = require(script.Parent.DataService)
 local GrabService = require(script.Parent.GrabService)
+local HumanNpcService = require(script.Parent.HumanNpcService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local RescueService = require(script.Parent.RescueService)
@@ -50,6 +51,8 @@ local HELP = table.concat({
 	"stats  (rescates y conversiones de la ronda)",
 	"zombie <jugador>  (siempre entre los zombies iniciales)",
 	"zombie off  (vuelve al sorteo normal)",
+	"solo on|off  (rondas con una sola persona; usa zombie <jugador> para empezar de zombie)",
+	"npcs  (dónde están los humanos del mapa y qué hacen)",
 	"mode stampede|infection|off  (fija el modo de la próxima ronda)",
 	"map <Patio|Esmeralda|Arcade>|off  (fija el mapa de las próximas rondas; sin ronda en marcha)",
 	"coins <jugador> <n>  (suma monedas; entero de 1 a 1000)",
@@ -132,6 +135,18 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 			return "sin agarres"
 		end
 		return table.concat(lines, "\n")
+	end
+
+	if command == "npcs" then
+		return HumanNpcService.describe()
+	end
+
+	if command == "solo" then
+		if a ~= "on" and a ~= "off" then
+			return HELP
+		end
+		RoundService.setSoloTest(a == "on")
+		return `solo: {a}`
 	end
 
 	if command == "stats" then

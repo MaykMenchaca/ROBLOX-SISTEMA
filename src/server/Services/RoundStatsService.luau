@@ -23,6 +23,8 @@ local counters: { [Player]: Counter } = {}
 -- Participantes convertidos a zombie, en el orden en que pasó.
 local convertedOrder: { Player } = {}
 local active = false -- solo se cuenta entre startRound y finishRound
+-- Da un zombie coleccionable a quien atrapó o rescató a un jugador (lo pone HumanNpcService).
+local givePrize: ((player: Player) -> ())? = nil
 
 local RoundStatsService = {}
 
@@ -32,6 +34,11 @@ function RoundStatsService.reset()
 	counters = {}
 	convertedOrder = {}
 	RewardService.reset()
+end
+
+-- La llama HumanNpcService al arrancar: así este servicio no depende de él.
+function RoundStatsService.setPrizeGiver(giver: (player: Player) -> ())
+	givePrize = giver
 end
 
 -- Empieza a contar desde cero para estos participantes.
@@ -51,6 +58,9 @@ function RoundStatsService.recordRescue(rescuer: Player): number
 		counter.rescues += 1
 		RewardService.onRescue(rescuer)
 		Net.fireClient(RemoteNames.ROUND_MOMENT, rescuer, "Rescue", counter.rescues)
+		if givePrize then
+			givePrize(rescuer)
+		end
 		return counter.rescues
 	end
 	return 0
@@ -68,6 +78,9 @@ function RoundStatsService.recordConversion(zombie: Player?, victim: Player)
 		if zombie then
 			RewardService.onConversion(zombie)
 			Net.fireClient(RemoteNames.ROUND_MOMENT, zombie, "Converted", counter.conversions)
+			if givePrize then
+				givePrize(zombie)
+			end
 		end
 	end
 	if counters[victim] and not table.find(convertedOrder, victim) then

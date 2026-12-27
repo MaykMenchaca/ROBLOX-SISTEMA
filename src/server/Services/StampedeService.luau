@@ -196,6 +196,11 @@ function StampedeService.isAvailable(): boolean
 	return false
 end
 
+-- ¿Se está jugando Estampida ahora?
+function StampedeService.isPlaying(): boolean
+	return zones ~= nil
+end
+
 function StampedeService.isInAnyZone(position: Vector3): boolean
 	if not zones then
 		return false

@@ -27,6 +27,8 @@ local RoundStatsService = require(script.Parent.RoundStatsService)
 
 -- Id del modificador de velocidad del rescate (el mismo para rescatador y víctima).
 local BOOST_ID = "RescueBoost"
+-- Se lleva a un humano del mapa si hay uno al alcance (lo pone HumanNpcService).
+local npcRescuer: ((rescuer: Player, position: Vector3) -> boolean)? = nil
 
 local RescueService = {}
 
@@ -74,6 +76,10 @@ function RescueService.tryRescue(rescuer: Player): Player?
 		Config.RESCUE_DISTANCE + Config.RESCUE_DISTANCE_MARGIN
 	)
 	if not index then
+		-- Primero los jugadores; si no hay ninguno, un humano del mapa (GDD 12).
+		if npcRescuer then
+			npcRescuer(rescuer, rescuerParts.root.Position)
+		end
 		return nil
 	end
 	local info = victims[index]
@@ -128,6 +134,11 @@ function RescueService.tryRescue(rescuer: Player): Player?
 		print(("[RescueService] rescate: %s -> %s"):format(rescuer.Name, victim.Name))
 	end
 	return victim
+end
+
+-- La llama HumanNpcService al arrancar: así RescueService no depende de él.
+function RescueService.setNpcRescuer(rescue: (rescuer: Player, position: Vector3) -> boolean)
+	npcRescuer = rescue
 end
 
 -- Conecta el remote del rescate. Net ya limita la frecuencia; el manejador IGNORA

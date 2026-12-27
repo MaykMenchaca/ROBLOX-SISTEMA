@@ -9,6 +9,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Agregado
 
+- Zombies coleccionables (primera parte): atrapar o rescatar a un jugador te da un zombie que se queda guardado, hasta 2 por ronda. Sale a tu lado con su nombre y rareza. Con 3 iguales es DORADO y con 9, NEÓN. Por ahora hay 2 de prueba, que solo les salen al dueño del juego y a sus amigos; los demás reciben monedas.
+- Humanos extra en el mapa: caminan, piden ayuda y huyen de los zombies. Si eres zombie, los atrapas con AGARRAR; si eres humano, los cargas con RESCATAR y los llevas al refugio (o a una zona segura en Estampida). También dan un zombie.
 - El juego ahora se llama **Atrapa al Humano**: el nombre sale en pantalla al entrar y en el letrero gigante del lobby.
 - Mapa nuevo "Planeta Esmeralda" (Infección): 9 islas de pasto azul y arena sobre un mar verde, con cielo verde propio, casas blancas con cuernos, riscos rosas, árboles altísimos, géiseres que te lanzan de una isla a otra y miradores.
 - Mapa nuevo "Dentro del arcade" (Estampida): corres entre maquinitas gigantes con juegos inventados, bajo un túnel de luces y un sol retro. Hay barras que giran, pisos que se apagan, monstruos de pixeles que empujan y un puente seguro. Son 4 cruces más largos que pagan 6 monedas cada uno. Si caes a un hoyo o al agua, regresas al último piso firme.

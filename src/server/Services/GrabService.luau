@@ -52,6 +52,8 @@ local cooldownUntil: { [Player]: number } = {} -- os.clock() hasta el que no pue
 local active = false -- ¿se permiten agarres nuevos? (solo durante la fase de juego)
 -- ¿Está la posición en un lugar seguro? (nil = no hay lugares seguros)
 local safeArea: ((position: Vector3) -> boolean)? = nil
+-- Atrapa a un humano del mapa si hay uno al alcance (lo pone HumanNpcService).
+local npcGrabber: ((zombie: Player, position: Vector3) -> boolean)? = nil
 
 -- ¿Tiene la burbuja puesta? La pone BuffService; aquí solo se lee.
 local function isShielded(player: Player): boolean
@@ -386,6 +388,11 @@ function GrabService.tryGrab(zombie: Player): GrabRules.GrabRequestResult
 			end
 		end
 	end
+	-- Primero los jugadores; si no hay ninguno, un humano del mapa (GDD 12).
+	if npcGrabber and npcGrabber(zombie, root.Position) then
+		startCooldown(zombie)
+		return "Ok"
+	end
 	cooldownUntil[zombie] =
 		math.max(cooldownUntil[zombie] or 0, os.clock() + Config.GRAB_MISS_COOLDOWN)
 	return "Miss"
@@ -395,6 +402,11 @@ end
 -- La pone y la quita StampedeService; endRound no la borra.
 function GrabService.setSafeArea(isSafe: ((position: Vector3) -> boolean)?)
 	safeArea = isSafe
+end
+
+-- La llama HumanNpcService al arrancar: así GrabService no depende de él.
+function GrabService.setNpcGrabber(grabber: (zombie: Player, position: Vector3) -> boolean)
+	npcGrabber = grabber
 end
 
 -- Termina todos los agarres y cierra la ronda. Se puede llamar dos veces sin problema.
