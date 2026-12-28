@@ -15,7 +15,7 @@ Todo lo decide el servidor. Los números salen de `src/shared/Config.luau`.
 | Paso | Qué pasa | Duración |
 |---|---|---|
 | 1. Lobby | Espera a tener jugadores suficientes. HUD: "Esperando jugadores (1/2)". | hasta 2 jugadores |
-| 2. Intermedio | Cuenta regresiva. | 15 s |
+| 2. Intermedio | Cuenta regresiva y votación de mapa (tarjeta o portal; un voto, se puede cambiar). Cierra cuando quedan 6 s. | 20 s |
 | 3. Ventaja | Los humanos van al mapa. El Paciente Cero se queda en el lobby con brillo verde. | 10 s |
 | 4. Ronda | El zombie entra al mapa y persigue. Tocar = convertir al instante. | 120 s |
 | 5. Resultados | Se ve quién ganó y los premios de la ronda; luego todos vuelven al lobby. | 8 s |
@@ -46,7 +46,8 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 | Nombre | Valor | Unidad | Qué hace |
 |---|---|---|---|
 | `MIN_PLAYERS` | 2 | jugadores | Mínimo para empezar una ronda |
-| `INTERMISSION_TIME` | 15 | s | Espera antes de la ronda |
+| `INTERMISSION_TIME` | 20 | s | Espera antes de la ronda |
+| `VOTE_CLOSE_TIME` | 6 | s | Lo que falta de esa espera al cerrar la votación: ahí se pone el mapa |
 | `HEAD_START_TIME` | 10 | s | Ventaja de los humanos |
 | `INITIAL_ZOMBIE_STEPS` | 1 / 2 desde 15 / 3 desde 21 | zombies | Zombies al inicio según jugadores (D-09) |
 | `ROUND_TIME` | 120 | s | Duración de la ronda |
@@ -268,7 +269,7 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 | Franja: largo entre zonas × ancho (layout) | 80 × 100 studs | 70–100 × 60–120 |
 | Fondo de cada zona segura (layout) | 16 studs | 12–24 |
 
-**Elegir el modo:** se alterna (Infección, Estampida, Infección…), sin votación. Con menos de 3 jugadores se juega Infección. El modo y el mapa se anuncian en el intermedio. El mapa sale al azar entre los del modo, sin repetir el último si hay otro.
+**Elegir el modo:** se vota el mapa (D-27) y el mapa que gana decide el modo. Sin votos, el modo se alterna (Infección, Estampida, Infección…) y el mapa sale al azar entre los de ese modo, sin repetir el último si hay otro. Con menos de 3 jugadores se juega Infección y no se puede votar el mapa de Estampida.
 
 **Para 4.2 (patio):** el layout debe servir a los dos modos: circuito para Infección y dos extremos libres para las zonas.
 

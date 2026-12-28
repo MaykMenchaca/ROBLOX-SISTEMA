@@ -76,6 +76,9 @@ local function animar(pieza, nombre, numero)
 			{ Offset = Vector3.new(0, 9, 0), Period = 9 + numero, Phase = numero }
 		)
 	elseif nombre == "Giro" then
+		-- Más corta que el disco: se puede brincar o rodear por la orilla.
+		pieza.Size = Vector3.new(6.4, 1.5, 1.5)
+		pieza.Position -= Vector3.new(0, 0.55, 0)
 		mover(pieza, "Spin", { Speed = 0.9, Knock = 26 })
 	elseif nombre == "Empuja" then
 		mover(

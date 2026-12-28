@@ -2,6 +2,7 @@
 
 > **Fase actual: 4 — Contenido, gancho y mundo vivo** · Inicio: 30 nov 2026 · Meta: abrir a mayores de 16 a finales de marzo de 2027 y a todos en abril o mayo *(propuesta)*
 > **v4 (26 dic 2026):** nombre nuevo, zombies coleccionables, mapas vivos, lobby nuevo y apertura en dos pasos ([D-23 a D-26](DECISIONES.md)). El porqué está en [competencia-y-lanzamiento.md](investigacion/competencia-y-lanzamiento.md).
+> **Cambio de rumbo (28 dic 2026, [D-27](DECISIONES.md)):** primero mapas y lobby; los coleccionables quedan en pausa.
 > **Lo que sigue abierto de antes:** pendientes del equipo (0.1–0.5, 0.7, 1.1, 1.7), la CI (1.5), los lugares de Roblox (1.6), ejercicios (2.5, 3.7) y los playtests 2.6 y 3.8, que se hacen dentro de la gran prueba (4.9).
 > El detalle de cada subfase está en **[plan/SUBFASES.md](plan/SUBFASES.md)** y cada una es una tarjeta del [tablero](https://github.com/users/MaykMenchaca/projects/1). Para trabajar una con Claude: `/orquestador tarea #N` ([AGENTES.md](AGENTES.md)).
 
@@ -10,15 +11,15 @@
 | Orden | Bloque | Qué logra | No se avanza hasta que… |
 |---|---|---|---|
 | 1 | **4A · Identidad** | Nombre nuevo en todo el juego. La miniatura va al final, con las demás imágenes | El letrero y la pantalla dicen "Atrapa al Humano" |
-| 2 | **4B · Zombies coleccionables** | Atrapas a un humano y se vuelve un zombie que te quedas: el motivo para volver mañana | Un jugador nuevo consigue el primero en menos de 60 segundos |
-| 3 | **4C · Mapas vivos** | Cada mapa cambia a media ronda | Los eventos corren 20 veces sin fallar |
-| 4 | **4D · Lobby "El Laboratorio"** | Presumir, votar y no aburrirse esperando | Todo queda a menos de 10 segundos caminando |
+| 2 | **4B · Zombies coleccionables** (en pausa, D-27) | El motivo para volver mañana | El equipo decida retomarlos |
+| 3 | **4C · Mapas vivos** | Mapas grandes que cambian a media ronda | Los eventos corren 20 veces sin fallar |
+| 4 | **4D · Lobby "La Plaza"** (construido) | Votar y no aburrirse esperando | Probado en teléfono y con varios jugadores |
 | 5 | **4E · Gran prueba con amigos** | Saber si divierte | La mayoría pide otra ronda sin que se la ofrezcas |
 | 6 | **Fase 5 · Tienda y beta** | Cobrar bien, medir y dos idiomas | 2 semanas sin errores graves |
 | 7 | **Fase 6 · Apertura en dos pasos** | Primero mayores de 16, luego todos | Roblox acepta las 100 partidas |
 | 8 | **Fase 7 · Mantenerlo vivo** | Algo nuevo cada semana | No termina |
 
-**Si falta tiempo**, se recorta en este orden: 4.28 (tabla y ronda en vivo) → 4.27 (minijuego) → 4.23 (arcade vivo) → 6.3 (códigos). **No se recortan** 4B, 4.21 ni 5.11: son lo que nos separa de Duck Duck.
+**Si falta tiempo**, se recorta en este orden: 4.28 (tabla y ronda en vivo) → 4.23 (arcade pinball) → 6.3 (códigos). **No se recortan** 4.21 ni 5.11: son lo que nos separa de Duck Duck.
 
 ## Con qué se hace cada diseño 3D
 
@@ -78,7 +79,7 @@ Regla de oro: **tareas pequeñas**. Si una subfase crece más de 8 tareas, el or
 ## Lo que nos dijo la investigación
 
 1. **Retención antes que monetización:** el algoritmo de Roblox mide días jugados (D1, D2–7, D8–28), tiempo de juego y **días jugando con amigos**.
-2. **El MVP:** lobby, 3 mapas ([D-22](DECISIONES.md)), agarre de 3 s con forcejeo y rescate, guardado de monedas y zombies coleccionables ([D-24](DECISIONES.md)).
+2. **El MVP:** lobby, 3 mapas ([D-22](DECISIONES.md)), agarre de 3 s con forcejeo y rescate, y guardado de monedas. Los zombies coleccionables ([D-24](DECISIONES.md)) están en pausa ([D-27](DECISIONES.md)).
 3. **Móvil primero:** más del 70 % juega en celular.
 4. **Arquitectura simple:** ModuleScripts sin Knit, arranque único con `Services/`, el servidor decide todo.
 5. **Rojo para el código, Team Create para los mapas**, y nunca mezclarlos.
@@ -146,7 +147,7 @@ Cada línea es una subfase: **ID · título** (semanas). Detalle en [plan/SUBFAS
 - 3.8 · Playtest 2 (S16)
 
 ### Fase 4 — Contenido, gancho y mundo vivo · hasta el 21 feb 2027 → v0.4.0
-**Salida:** en la gran prueba, la mayoría pide otra ronda y lo que atraparon sigue ahí al volver.
+**Salida:** en la gran prueba, la mayoría pide otra ronda.
 
 **Ya programado; falta probarlo jugando:** 4.1 · Progresión ✔ — 4.2 y 4.3 · Patio — 4.4 · Guardado — 4.5 · Monedas — 4.6 · Tienda — 4.7 · Skins ([SKINS.md](SKINS.md)) — 4.8 · Habilidades. También 5.2, 5.3 y 5.5.
 
@@ -155,24 +156,24 @@ Cada línea es una subfase: **ID · título** (semanas). Detalle en [plan/SUBFAS
 
 **4B · Zombies coleccionables**
 - 4.12 · Diseño: rarezas, reglas y economía (S5–S6) ✔
-- 4.14 · Humanos del juego dentro de la ronda (S6–S7) ✔
+- 4.14 · Humanos del juego dentro de la ronda (S6–S7) ✔ (apagado por D-27)
 - 4.18 · Bots de prueba (S7)
-- 4.15 · Colección guardada y monedas mientras no estás (S7–S8)
-- 4.16 · Tu espacio y el álbum (S8)
-- 4.17 · Primera captura en el primer minuto (S8)
+- 4.15 · Colección guardada y monedas mientras no estás (en pausa por D-27)
+- 4.16 · Tu espacio y el álbum (en pausa por D-27)
+- 4.17 · Primera captura en el primer minuto (en pausa por D-27)
 
 **4C · Mapas vivos**
-- 4.19 · Sistema de eventos de mapa (S8–S9)
+- 4.19 · Sistema de eventos y piezas interactivas (S8–S9)
 - 4.20 · Piezas 3D de los mapas (S8–S9)
-- 4.21 · Patio vivo: campana y apagón (S9)
-- 4.24 · Votación de mapa (S9)
-- 4.22 · Esmeralda viva: marea, y con aspecto propio (S10)
-- 4.23 · Arcade vivo: la garra gigante (S10–S11)
+- 4.21 · Ciudad invadida: metro y apagón (S9)
+- 4.24 · Votación de mapa ✔
+- 4.22 · Esmeralda grande con marea (S10)
+- 4.23 · Arcade pinball (S10–S11)
 
-**4D · Lobby "El Laboratorio"**
-- 4.25 · Diseño con 2 maquetas para escoger (S8)
-- 4.26 · Construirlo (S9–S10)
-- 4.27 · Minijuego de espera (S10–S11)
+**4D · Lobby "La Plaza"**
+- 4.25 · Diseño de La Plaza ✔
+- 4.26 · Construir La Plaza ✔ (falta teléfono y varios jugadores)
+- 4.27 · Circuito de espera ✔ (sin monedas)
 - 4.28 · Mejores de la semana y ronda en vivo (S11)
 
 **4E · Probar todo junto**
