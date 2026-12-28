@@ -55,6 +55,7 @@ local MapRules = require(ReplicatedStorage.Shared.MapRules)
 local Maps = require(ReplicatedStorage.Shared.Maps)
 
 local ObstacleRules = require(ReplicatedStorage.Shared.ObstacleRules)
+local ZoneRules = require(ReplicatedStorage.Shared.ZoneRules)
 
 local SkinLooks = require(script.Parent.Parent.SkinLooks)
 
@@ -986,6 +987,13 @@ function SelfTests.run(): (number, number)
 		check(`card {name}`, gotTitle == title and gotMain == main and gotCounts == counts)
 	end
 	checkCard("lobby", { phase = "Lobby", playerCount = 1 }, "ESPERANDO JUGADORES", "1/2", false)
+	checkCard(
+		"votación",
+		{ phase = "Intermission", timeLeft = 20, mode = "" },
+		"¡VOTA EL MAPA!",
+		"0:20",
+		false
+	)
 	checkCard(
 		"intermedio Infección",
 		{ phase = "Intermission", timeLeft = 10, mode = "Infection" },
@@ -2117,6 +2125,19 @@ function SelfTests.run(): (number, number)
 			"modo que ya tocaba",
 			MapRules.modeFor({ "Infection" }, "Infection", 5, 3) == "Infection"
 		)
+		-- Votación
+		local votable = MapRules.votable(ids, modesOf, 2, 3)
+		check("votar con pocos", table.concat(votable, ",") == "A,B")
+		check("votar con todos", #MapRules.votable(ids, modesOf, 3, 3) == 3)
+		check("gana el más votado", MapRules.mostVoted(ids, { A = 1, C = 2 }, first) == "C")
+		check("empate", MapRules.mostVoted(ids, { B = 2, C = 2 }, first) == "B")
+		check("nadie votó", MapRules.mostVoted(ids, {}, first) == nil)
+		check("voto a mapa quitado", MapRules.mostVoted({ "A" }, { C = 3 }, first) == nil)
+		-- Zonas (portales y tienda)
+		local tilted = CFrame.new(10, 0, 0) * CFrame.Angles(0, math.rad(90), 0)
+		local box = Vector3.new(8, 4, 2)
+		check("zona dentro", ZoneRules.contains(tilted, box, Vector3.new(10, 1, 3.5)))
+		check("zona girada fuera", not ZoneRules.contains(tilted, box, Vector3.new(13.5, 1, 0)))
 		check("mapa por defecto en el catálogo", Maps.get(Maps.DEFAULT) ~= nil)
 		check("mapa raro", Maps.get(5) == nil and Maps.get("nada") == nil)
 		for _, id in Maps.ORDER do

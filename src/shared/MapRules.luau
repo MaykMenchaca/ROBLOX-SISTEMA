@@ -55,4 +55,47 @@ function MapRules.pick(
 	return options[nextInteger(1, #options)]
 end
 
+-- Mapas que se pueden votar: los que tienen un modo jugable con esa cantidad de jugadores.
+function MapRules.votable(
+	ids: { string },
+	modesOf: (id: string) -> { Mode },
+	playerCount: number,
+	stampedeMinimum: number
+): { string }
+	local options: { string } = {}
+	for _, id in ids do
+		local modes = modesOf(id)
+		if
+			MapRules.supports(modes, "Infection")
+			or (MapRules.supports(modes, "Stampede") and playerCount >= stampedeMinimum)
+		then
+			table.insert(options, id)
+		end
+	end
+	return options
+end
+
+-- Mapa con más votos; si hay empate, uno de los empatados al azar. nil si nadie votó.
+function MapRules.mostVoted(
+	options: { string },
+	votes: { [string]: number },
+	nextInteger: (a: number, b: number) -> number
+): string?
+	local best = 0
+	local winners: { string } = {}
+	for _, id in options do
+		local count = votes[id] or 0
+		if count > best then
+			best = count
+			winners = { id }
+		elseif count == best and count > 0 then
+			table.insert(winners, id)
+		end
+	end
+	if #winners == 0 then
+		return nil
+	end
+	return winners[nextInteger(1, #winners)]
+end
+
 return MapRules

@@ -250,7 +250,7 @@ end
 -- Atrapó o rescató a un jugador: el zombie sale a su lado.
 local function onPlayerTaken(player: Player)
 	local parts = CharacterQuery.getAlive(player)
-	if parts and canTake(player) then
+	if Config.COLLECTIBLES_ENABLED and parts and canTake(player) then
 		award(player, parts.root.Position + parts.root.CFrame.RightVector * PRIZE_SIDE)
 	end
 end
@@ -514,6 +514,9 @@ end
 -- Empieza a sacar humanos. La llama RoundService cuando los jugadores ya están en el mapa.
 function HumanNpcService.startRound()
 	HumanNpcService.endRound()
+	if not Config.COLLECTIBLES_ENABLED then
+		return
+	end
 	for _, player in Players:GetPlayers() do
 		player:SetAttribute(Attributes.NPC_PRIZES, 0)
 	end

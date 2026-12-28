@@ -100,7 +100,8 @@ return table.freeze({
 	GAME_NAME = "Atrapa al Humano", -- nombre del juego (D-23)
 
 	MIN_PLAYERS = 2, -- jugadores mínimos para empezar una ronda (jugadores)
-	INTERMISSION_TIME = 15, -- espera antes de la ronda (segundos)
+	INTERMISSION_TIME = 20, -- espera antes de la ronda (segundos)
+	VOTE_CLOSE_TIME = 6, -- lo que falta de esa espera al cerrar la votación: ahí se pone el mapa (segundos)
 	HEAD_START_TIME = 10, -- ventaja de los humanos antes de soltar al zombie (segundos)
 	-- Zombies al inicio según cuántos juegan (D-09, provisional): desde `minPlayers` jugadores salen `zombies`.
 	INITIAL_ZOMBIE_STEPS = table.freeze({
@@ -273,6 +274,8 @@ return table.freeze({
 	CROSS_BANNER_TIME = 2, -- tiempo que se ve el cartel del cruce (segundos, propuesta)
 
 	-- Humanos del mapa y zombies coleccionables (4.14; GDD 12, propuesta hasta el playtest 4.9)
+	-- Humanos extra del mapa y zombie de premio: en pausa (D-27). Con true vuelven a salir.
+	COLLECTIBLES_ENABLED = false,
 	NPC_BASE_COUNT = 3, -- humanos del mapa a la vez, como mínimo (humanos)
 	NPC_PLAYERS_PER_EXTRA = 3, -- uno más por cada tantos jugadores (jugadores)
 	NPC_MAX_COUNT = 7, -- tope de humanos del mapa a la vez (humanos)

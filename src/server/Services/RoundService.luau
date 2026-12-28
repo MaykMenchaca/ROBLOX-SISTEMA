@@ -18,6 +18,7 @@ local GrabService = require(script.Parent.GrabService)
 local HumanNpcService = require(script.Parent.HumanNpcService)
 local InfectionService = require(script.Parent.InfectionService)
 local MapService = require(script.Parent.MapService)
+local MapVoteService = require(script.Parent.MapVoteService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local RoundStatsService = require(script.Parent.RoundStatsService)
@@ -141,15 +142,21 @@ local function humanPositions(): { Vector3 }
 	return positions
 end
 
--- Elige modo y mapa de la siguiente ronda y pone el mapa. Se hace antes del intermedio:
--- así el cliente lo anuncia y tiene esos segundos para recibirlo.
-local function prepareRound()
+-- Elige modo y mapa de la siguiente ronda y pone el mapa. Manda el que fijó el dueño, luego el
+-- más votado (`voted`) y, si nadie votó, uno al azar. Se hace unos segundos antes de la ronda:
+-- así el cliente lo anuncia y tiene ese tiempo para recibirlo.
+local function prepareRound(voted: string?)
 	local count = updatePlayerCount()
 	local mode = StampedeRules.pickMode(lastMode, count, minStampedePlayers(), forcedMode)
 	local mapId: string? = nil
-	if forcedMap then
-		mapId = forcedMap
-		mode = MapRules.modeFor(Maps.modesOf(forcedMap), mode, count, minStampedePlayers())
+	-- Ganó un mapa de Estampida pero se fue gente y ya no alcanza: se elige otro.
+	if voted and #MapRules.votable({ voted }, Maps.modesOf, count, minStampedePlayers()) == 0 then
+		voted = nil
+	end
+	local chosen = forcedMap or voted
+	if chosen then
+		mapId = chosen
+		mode = MapRules.modeFor(Maps.modesOf(chosen), mode, count, minStampedePlayers())
 	else
 		mapId = MapRules.pick(
 			MapService.listIds(),
@@ -180,14 +187,50 @@ local function prepareRound()
 	setMode(mode)
 end
 
--- Un ciclo completo: espera, intermedio, ventaja, ronda y resultados.
-local function runCycle()
-	waitForPlayers()
-	prepareRound()
-	local enough = countdown("Intermission", Config.INTERMISSION_TIME, function()
+-- Mapas que se pueden votar con la gente que hay ahora.
+local function votableMaps(): { string }
+	return MapRules.votable(
+		MapService.listIds(),
+		Maps.modesOf,
+		updatePlayerCount(),
+		minStampedePlayers()
+	)
+end
+
+-- Intermedio: primero se vota el mapa y, a `VOTE_CLOSE_TIME` segundos de empezar, se pone.
+-- Devuelve false si se fue gente y ya no alcanza para jugar.
+local function runIntermission(): boolean
+	if forcedMap then
+		prepareRound()
+	else
+		-- Modo sin decidir: depende del mapa que gane.
+		ReplicatedStorage:SetAttribute(Attributes.MODE, "")
+		MapVoteService.open(votableMaps())
+	end
+	local prepared = forcedMap ~= nil
+	local enough = countdown("Intermission", Config.INTERMISSION_TIME, function(timeLeft: number)
+		if not prepared and timeLeft <= Config.VOTE_CLOSE_TIME then
+			prepared = true
+			-- Cerrada antes de tiempo = el dueño fijó un mapa, y ya quedó puesto.
+			if MapVoteService.isOpen() or forcedMap == nil then
+				prepareRound(MapVoteService.close())
+			end
+		elseif MapVoteService.isOpen() then
+			MapVoteService.updateOptions(votableMaps()) -- pudo entrar o irse gente
+		end
 		return updatePlayerCount() < minPlayers()
 	end)
 	if not enough then
+		MapVoteService.close()
+		setMode(currentMode)
+	end
+	return enough
+end
+
+-- Un ciclo completo: espera, intermedio, ventaja, ronda y resultados.
+local function runCycle()
+	waitForPlayers()
+	if not runIntermission() then
 		return
 	end
 
@@ -201,6 +244,11 @@ local function runCycle()
 	end
 	-- Pudo irse gente durante el intermedio.
 	if currentMode == "Stampede" and #list < minStampedePlayers() then
+		-- Un mapa que es solo de Estampida no sirve para Infección: se vuelve a votar.
+		local modes = Maps.modesOf(MapService.getCurrentId())
+		if not forcedMap and not MapRules.supports(modes, "Infection") then
+			return
+		end
 		setMode("Infection")
 	end
 	lastMode = currentMode
@@ -415,8 +463,9 @@ function RoundService.setForcedMap(id: string?): boolean
 	end
 	forcedMap = id
 	ReplicatedStorage:SetAttribute(Attributes.FORCED_MAP, id or "")
-	-- En pleno intermedio ya se habían elegido modo y mapa: se vuelve a elegir.
-	if currentPhase == "Intermission" then
+	-- Fijar un mapa en pleno intermedio cierra la votación. Quitarlo no la toca.
+	if id and currentPhase == "Intermission" then
+		MapVoteService.close()
 		prepareRound()
 	end
 	return true

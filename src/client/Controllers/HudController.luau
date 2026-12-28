@@ -274,16 +274,25 @@ local function createAnnouncer(playerGui: Instance)
 	announceScale = scale
 end
 
+-- El modo se decide junto con el mapa, al cerrar la votación: ahí se anuncia cuál ganó.
+local function onMapDecided()
+	local map = Maps.get(readString(Attributes.MAP))
+	if
+		map
+		and readString(Attributes.PHASE) == "Intermission"
+		and readString(Attributes.MODE) ~= ""
+	then
+		HudController.announce(`SIGUIENTE MAPA: {map.name}`, map.color)
+	end
+end
+
 -- Avisos al cambiar de fase (la Estampida usa su propio aviso del silbato).
 local function onPhaseChanged()
 	local phase = readString(Attributes.PHASE)
 	local mode = readString(Attributes.MODE)
 	local isZombie = Players.LocalPlayer:GetAttribute(Attributes.ROL) == "Zombie"
 	if phase == "Intermission" then
-		local map = Maps.get(readString(Attributes.MAP))
-		if map then
-			HudController.announce(`SIGUIENTE MAPA: {map.name}`, map.color)
-		end
+		onMapDecided() -- con un mapa fijo ya viene decidido
 	elseif phase == "HeadStart" then
 		if isZombie then
 			HudController.announce("¡ERES EL ZOMBIE!", Colors.Zombie)
@@ -332,6 +341,8 @@ function HudController.Start()
 	render()
 	ReplicatedStorage.AttributeChanged:Connect(render)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(onPhaseChanged)
+	ReplicatedStorage:GetAttributeChangedSignal(Attributes.MODE):Connect(onMapDecided)
+	ReplicatedStorage:GetAttributeChangedSignal(Attributes.MAP):Connect(onMapDecided)
 	Players.LocalPlayer:GetAttributeChangedSignal(Attributes.ROL):Connect(onRolChanged)
 	task.spawn(showWelcome)
 end

@@ -81,6 +81,7 @@ Detalle en [CONTRIBUTING.md](CONTRIBUTING.md). Resumen:
 - [docs/PLAN.md](docs/PLAN.md) — fases, roles, ritmo de trabajo y metas
 - [docs/plan/SUBFASES.md](docs/plan/SUBFASES.md) — las 79 subfases con agentes y criterios de salida
 - [docs/AGENTES.md](docs/AGENTES.md) — cómo trabajar con el orquestador y los agentes
+- [docs/mapas/interactivo.md](docs/mapas/interactivo.md) — acuerdo entre modelos y código para los mapas interactivos
 - [docs/SKINS.md](docs/SKINS.md) — cómo hacer skins bien a la primera: pasos, errores y lista de revisión
 - [docs/SKINS-DESDE-DIBUJO.md](docs/SKINS-DESDE-DIBUJO.md) — pasar un dibujo de 4 vistas a modelo 3D (forma recomendada)
 - [docs/DECISIONES.md](docs/DECISIONES.md) — decisiones tomadas y por qué

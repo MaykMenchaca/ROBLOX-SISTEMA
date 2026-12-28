@@ -1,7 +1,7 @@
 --!strict
 -- ObstacleController: mueve los obstáculos del mapa y empuja a TU personaje si lo tocan.
 -- Las piezas llevan la etiqueta "Obstacle" y el atributo "Kind":
---   Spin  = gira alrededor de "Pivot" (Vector3) a "Speed" rad/s.
+--   Spin  = gira alrededor de "Pivot" (Vector3) a "Speed" rad/s. "Axis" es su eje (de pie si falta).
 --   Slide = va y viene "Offset" (Vector3) cada "Period" segundos.
 --   Blink = piso que se apaga: "Period" y "OnFraction".
 -- "Phase" las desfasa y "Knock" (studs/s) dice cuánto empujan (sin él, no empujan).
@@ -37,6 +37,7 @@ type Obstacle = {
 	base: CFrame, -- donde lo puso el mapa
 	size: Vector3,
 	pivot: Vector3,
+	axis: Vector3,
 	offset: Vector3,
 	speed: number,
 	period: number,
@@ -77,6 +78,7 @@ local function watchObstacle(instance: Instance)
 		base = instance.CFrame,
 		size = instance.Size,
 		pivot = vectorOf(instance, "Pivot", instance.Position),
+		axis = vectorOf(instance, "Axis", Vector3.yAxis),
 		offset = vectorOf(instance, "Offset", Vector3.zero),
 		speed = numberOf(instance, "Speed", 1),
 		period = numberOf(instance, "Period", 4),
@@ -155,7 +157,7 @@ local function step()
 		if info.kind == "Spin" then
 			local angle = ObstacleRules.spinAngle(now, info.speed, info.phase)
 			local pivot = CFrame.new(info.pivot)
-			cframe = pivot * CFrame.Angles(0, angle, 0) * pivot:ToObjectSpace(info.base)
+			cframe = pivot * CFrame.fromAxisAngle(info.axis, angle) * pivot:ToObjectSpace(info.base)
 		else
 			local amount = ObstacleRules.slide(now, info.period, info.phase)
 			cframe = info.base + info.offset * amount

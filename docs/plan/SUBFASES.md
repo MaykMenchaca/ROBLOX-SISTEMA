@@ -1013,6 +1013,8 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Skills:** roblox-dev:roblox-datastores
 - **Issue:**
 
+**En pausa por D-27.**
+
 **Objetivo:** que tus zombies se queden contigo y den razón para volver mañana.
 
 **Entregables:**
@@ -1037,6 +1039,8 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Skills:** roblox-dev:roblox-ui
 - **Issue:**
 
+**En pausa por D-27.**
+
 **Objetivo:** presumir lo que tienes y ver lo que te falta.
 
 **Entregables:**
@@ -1059,6 +1063,8 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Agentes:** programador-luau, disenador-juego
 - **Skills:** roblox-player-psychology
 - **Issue:**
+
+**En pausa por D-27.**
 
 **Objetivo:** que nadie se vaya sin haber ganado su primer zombie.
 
@@ -1092,7 +1098,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 
 **Bloque 4C · Mapas vivos**
 
-### 4.19 · Sistema de eventos de mapa
+### 4.19 · Sistema de eventos y piezas interactivas
 - **Fase:** 4
 - **Tipo:** código
 - **Etiquetas:** tarea, código
@@ -1104,11 +1110,11 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Skills:** roblox-dev:roblox-security, roblox-dev:roblox-performance
 - **Issue:**
 
-**Objetivo:** un solo sistema para los eventos, los objetos que se activan y los secretos de todos los mapas.
+**Objetivo:** un solo sistema para los eventos y las piezas interactivas de todos los mapas, según [interactivo.md](../mapas/interactivo.md).
 
 **Entregables:**
 - `MapEventService`: elige el momento, avisa 3 segundos antes *(propuesta)*, corre el evento y deja todo como estaba
-- Objetos que se activan con etiquetas (palanca, casillero, aspersor), con recarga y validados en el servidor
+- Piezas con etiquetas (metro, tirolesa, lanzador, palanca y puerta, luces, agua), validadas en el servidor
 - Agregar un evento a un mapa = datos en `Maps.luau` + piezas con etiqueta
 
 **Criterio de salida:**
@@ -1130,16 +1136,16 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 **Objetivo:** las piezas grandes que hacen memorable cada mapa.
 
 **Entregables:**
-- Escuela: campana, casillero que abre, aspersor. Esmeralda: palanca de puente, cascada. Arcade: garra gigante, palanca que gira
+- Las piezas grandes de la Ciudad, la Esmeralda y el Arcade, en el estilo de [D-27](../DECISIONES.md), con las marcas de [interactivo.md](../mapas/interactivo.md)
 - Herramienta para cada pieza según la tabla de [PLAN.md](../PLAN.md#con-qué-se-hace-cada-diseño-3d): primero boceto, luego muestra, luego final
 - Choques simples aparte del modelo
 
 **Criterio de salida:**
-- [ ] **Foto de muestra aprobada** de la campana, la garra y la cascada antes de hacer las demás
-- [ ] Máximo 1,500 triángulos por pieza y 5,000 las gigantes *(propuesta; Roblox permite hasta 20,000 por malla)*
+- [ ] **Foto de muestra aprobada** de cada mapa antes de hacer las demás piezas
+- [ ] Por mapa, máximo 300,000 triángulos, 60 mallas distintas y 350 piezas *(propuesta)*
 - [ ] Vista en Studio con la luz de su mapa, no solo en Blender
 
-### 4.21 · Patio vivo
+### 4.21 · Ciudad invadida
 - **Fase:** 4
 - **Tipo:** mapa
 - **Etiquetas:** tarea, mapa
@@ -1151,18 +1157,18 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Skills:** roblox-game-design
 - **Issue:**
 
-**Objetivo:** que la escuela cambie a media ronda.
+**Objetivo:** un mapa de ciudad grande que reemplace al Patio y cambie a media ronda.
 
 **Entregables:**
-- Evento: suena la campana, se va la luz y se abren otras puertas
-- Activables: casilleros para esconderse y aspersores que hacen resbalar
-- Secreto: el cuarto del conserje, con un humano que da un zombie raro o mejor
+- Mapa de unos 400 × 400 con el estilo de [D-27](../DECISIONES.md)
+- Metro entre paradas
+- Evento: apagón; brillan ventanas y letreros y se abren puertas
 
 **Criterio de salida:**
 - [ ] Rutas revisadas: ningún rincón sin salida y ningún escondite invencible
 - [ ] Fluido en el teléfono de prueba
 
-### 4.22 · Esmeralda viva y con aspecto propio
+### 4.22 · Esmeralda grande con marea
 - **Fase:** 4
 - **Tipo:** mapa
 - **Etiquetas:** tarea, mapa, arte
@@ -1177,6 +1183,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 **Objetivo:** que la marea cambie el mapa, y alejarlo de cualquier anime conocido.
 
 **Entregables:**
+- Mapa más grande, de unos 400 × 400, con el estilo de [D-27](../DECISIONES.md)
 - Evento: sube la marea y tapa las islas bajas
 - Activable: palanca que levanta o hunde un puente
 - Secreto: cueva detrás de la cascada
@@ -1186,7 +1193,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - [ ] Comparado lado a lado con las referencias: no se confunde con ninguna serie
 - [ ] Con la marea arriba siempre quedan 2 rutas de escape
 
-### 4.23 · Arcade vivo
+### 4.23 · Arcade pinball
 - **Fase:** 4
 - **Tipo:** mapa
 - **Etiquetas:** tarea, mapa
@@ -1201,13 +1208,11 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 **Objetivo:** un momento de clip en cada cruce.
 
 **Entregables:**
-- Evento: baja la garra gigante, levanta a un jugador y lo suelta en otro lado
-- Activable: la palanca gigante cambia por dónde se pasa
-- Secreto: un nivel escondido dentro de una máquina
+- El mapa rehecho como un pinball gigante, de unos 400 × 400; sigue de neón
 - Cerrar el cruce antes si ya llegaron todos (idea 26)
 
 **Criterio de salida:**
-- [ ] La garra nunca hace perder: solo cambia de lugar
+- [ ] Ninguna pieza del pinball convierte ni deja atorado a nadie
 - [ ] Tiempos de cruce medidos otra vez, como en [arcade.md](../mapas/arcade.md)
 
 ### 4.24 · Votación de mapa
@@ -1215,91 +1220,94 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Tipo:** código-pequeño
 - **Etiquetas:** tarea, código, ui
 - **Área:** Programación
-- **Semanas:** S9 (25–31 ene 2027)
+- **Semanas:** S5 (28 dic 2026 – 3 ene 2027)
 - **Depende de:** 4.19
 - **Decisión pendiente:** —
 - **Agentes:** programador-luau
 - **Skills:** roblox-dev:roblox-ui
 - **Issue:**
 
+**Hecha (28 dic 2026).** Probada con 1 jugador.
+
 **Objetivo:** que los jugadores escojan (idea 25).
 
 **Entregables:**
-- 3 puertas con la foto del mapa y su nombre: te paras en una y ese es tu voto; en el teléfono también con botones
-- Sin votos, sale al azar y no repite el anterior
+- 3 portales en el lobby y tarjetas con foto: entras a uno o tocas una y ese es tu voto
+- Espera de 20 s; la votación cierra cuando quedan 6. Sin votos, sale al azar
 
 **Criterio de salida:**
 - [ ] Funciona con 1 y con 12 jugadores, y si alguien se va a media votación
 
-**Bloque 4D · Lobby "El Laboratorio"**
+**Bloque 4D · Lobby "La Plaza"**
 
-### 4.25 · Diseño del Laboratorio
+### 4.25 · Diseño de La Plaza
 - **Fase:** 4
 - **Tipo:** diseño
 - **Etiquetas:** tarea, diseño, mapa
 - **Área:** Mundo y arte
-- **Semanas:** S8 (18–24 ene 2027)
+- **Semanas:** S5 (28 dic 2026 – 3 ene 2027)
 - **Depende de:** 4.12
 - **Decisión pendiente:** —
 - **Agentes:** disenador-juego
 - **Skills:** roblox-game-design
 - **Issue:**
 
-**Objetivo:** ver y aprobar el lobby antes de construirlo.
+**Hecha (28 dic 2026).**
+
+**Objetivo:** ver el lobby antes de construirlo.
 
 **Entregables:**
-- Plano con medidas: espacios de los jugadores al centro, puertas de votación, tienda, álbum, práctica y minijuego
-- **2 maquetas 3D distintas en Blender**, con foto desde arriba y desde los ojos del jugador
-- Estilo juvenil: oscuro con neón, nada aniñado
+- [lobby.md](../mapas/lobby.md): portales de votación, tienda, práctica, poderes y circuito
+- Estilo de [D-27](../DECISIONES.md): de día y colorido, formas gorditas, sin texturas
 
 **Criterio de salida:**
-- [ ] Mayk eligió una de las dos maquetas
-- [ ] Desde donde apareces se ven los 4 lugares importantes y a cada uno se llega en menos de 10 segundos
+- [x] Diseño de La Plaza definido
 
-### 4.26 · Construir el Laboratorio
+### 4.26 · Construir La Plaza
 - **Fase:** 4
 - **Tipo:** mapa
 - **Etiquetas:** tarea, mapa, arte
 - **Área:** Mundo y arte
-- **Semanas:** S9–S10 (25 ene – 7 feb 2027)
-- **Depende de:** 4.25, 4.16, 4.24
+- **Semanas:** S5 (28 dic 2026 – 3 ene 2027)
+- **Depende de:** 4.25, 4.24
 - **Decisión pendiente:** —
 - **Agentes:** auditor-mundo
 - **Skills:** roblox-dev:roblox-performance
 - **Issue:**
 
+**Hecha (28 dic 2026).** Falta probar en teléfono y con varios jugadores.
+
 **Objetivo:** el lobby nuevo funcionando.
 
 **Entregables:**
-- Constructor `scripts/map/construir-laboratorio.luau`, repetible sin duplicar
-- Piezas 3D: cápsulas para los zombies, máquina que las abre, puertas gigantes, letrero
+- Constructor en [`scripts/map/plaza/`](../../scripts/map/plaza/README.md), repetible sin duplicar
 - Se conservan la práctica de habilidades, los power-ups y el regreso si te caes
 
 **Criterio de salida:**
-- [ ] Caben 12 jugadores con su espacio
-- [ ] Máximo 1,200 piezas, como el lobby de hoy, y fluido en el teléfono
+- [x] En Studio con 1 jugador: portales, tienda, trampolín, lanzador y regreso al caer funcionan
+- [ ] Fluido en un teléfono y bien con varios jugadores
 
-### 4.27 · Minijuego de espera
+### 4.27 · Circuito de espera
 - **Fase:** 4
 - **Tipo:** código
 - **Etiquetas:** tarea, código
 - **Área:** Programación
-- **Semanas:** S10–S11 (1 feb – 14 feb 2027)
+- **Semanas:** S5 (28 dic 2026 – 3 ene 2027)
 - **Depende de:** 4.26
 - **Decisión pendiente:** —
 - **Agentes:** ruta de código
 - **Skills:** roblox-dev:roblox-security
 - **Issue:**
 
+**Hecha (28 dic 2026), sin monedas.**
+
 **Objetivo:** que nadie se quede parado entre rondas.
 
 **Entregables:**
-- Uno solo y muy simple. Propuesta: pisos que se caen, el último en pie gana unas monedas
-- Se corta solo cuando empieza la ronda
+- Circuito de obstáculos en La Plaza: plataformas, barra que gira, empujadores, pisos que se apagan y torre con lanzador a una nube con trofeo
 
 **Criterio de salida:**
 - [ ] Entrar y salir a media partida no rompe nada
-- [ ] Da menos monedas por minuto que jugar la ronda
 
 ### 4.28 · Mejores de la semana y ronda en vivo
 - **Fase:** 4

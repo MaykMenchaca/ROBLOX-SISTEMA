@@ -49,3 +49,9 @@ desktop.ini
 *.mov
 *.psd
 *.blend1
+
+# Archivos temporales de Python
+__pycache__/
+
+# Copias de trabajo de los agentes
+.claude/worktrees/

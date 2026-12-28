@@ -9,6 +9,9 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Agregado
 
+- Lobby nuevo "La Plaza", de día y colorido: mano gigante de zombie con el letrero, tienda a la que entras y se abre sola, práctica de habilidades con muñecos, poderes, 2 trampolines, circuito de obstáculos con un trofeo en una nube, coches y globos en movimiento. Si te caes, regresas.
+- Votación de mapa en la espera: tarjetas con foto o 3 portales en el lobby; un voto por persona y se puede cambiar.
+- **Apagados por ahora:** los zombies coleccionables y los humanos extra descritos en las dos líneas siguientes. El código está guardado, pero en el juego no salen.
 - Zombies coleccionables (primera parte): atrapar o rescatar a un jugador te da un zombie que se queda guardado, hasta 2 por ronda. Sale a tu lado con su nombre y rareza. Con 3 iguales es DORADO y con 9, NEÓN. Por ahora hay 2 de prueba, que solo les salen al dueño del juego y a sus amigos; los demás reciben monedas.
 - Humanos extra en el mapa: caminan, piden ayuda y huyen de los zombies. Si eres zombie, los atrapas con AGARRAR; si eres humano, los cargas con RESCATAR y los llevas al refugio (o a una zona segura en Estampida). También dan un zombie.
 - El juego ahora se llama **Atrapa al Humano**: el nombre sale en pantalla al entrar y en el letrero gigante del lobby.
@@ -65,6 +68,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Seguir corriendo solo (celular): al subir la palanca hasta el candado y soltar, el personaje corre hacia donde mira la cámara; se quita al tocar la palanca.
 
 ### Cambiado
+- El lobby "La Plaza" reemplaza a la isla flotante y se ve de día.
+- La espera entre rondas dura 20 segundos (antes 15) y la votación cierra cuando quedan 6.
 - Botones con un solo estilo (fondo oscuro y borde de neón): ¡FORCEJEAR! ahora es redondo, con una cadena que se rompe, y también se ve en PC con su tecla; el botón de habilidad, TIENDA y los de la tienda combinan con los demás; el bate tiene su propio dibujo en lugar de un guante.
 - El bate perdona 1.5 studs de alcance por el retraso de internet (`PUSHER_LAG_SLACK`), para que lo que se ve en naranja sí cuente.
 - En celular se corre subiendo la palanca de moverse; ya no hay botón CORRER.

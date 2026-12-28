@@ -131,7 +131,7 @@ Estilo **caricatura / low poly**, de tamaño mediano y con rutas de escape en fo
 - Modo Infección con agarre, forcejeo y rescate.
 - 3 mapas: el patio de la escuela y Planeta Esmeralda (Infección) y Dentro del arcade (Estampida) ([D-22](DECISIONES.md)).
 - Zombies coleccionables: atrapas o rescatas humanos del mapa y ganas un zombie que se queda contigo ([D-24](DECISIONES.md)).
-- Un evento grande por mapa y el lobby nuevo ([D-25](DECISIONES.md)).
+- Un evento grande por mapa ([D-25](DECISIONES.md)) y el lobby nuevo "La Plaza" con votación de mapa ([D-27](DECISIONES.md)).
 - 2 habilidades por bando.
 - Monedas, guardado de datos y una tienda con 6 a 10 skins.
 - Controles e interfaz para celular.

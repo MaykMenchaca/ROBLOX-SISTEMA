@@ -24,6 +24,12 @@ return table.freeze({
 	MAP = "Map",
 	-- Mapa elegido a mano por el dueño ("" = automático). Solo lo escribe RoundService.
 	FORCED_MAP = "ForcedMap",
+	-- Mapas que se pueden votar ahora, separados por coma ("" = votación cerrada), y el voto de
+	-- cada jugador (atributo del Player). Solo los escribe MapVoteService.
+	VOTE_OPTIONS = "VoteOptions",
+	MAP_VOTE = "MapVote",
+	-- Mapa por el que se vota al entrar a un portal (atributo de la parte, lo pone el lobby).
+	MAP_ID = "MapId",
 	-- true si el jugador puede elegir y visitar mapas (el dueño). Solo FriendAccessService.
 	MAP_ACCESS = "MapAccess",
 	CROSS_NUMBER = "CrossNumber",

@@ -99,13 +99,28 @@ Reemplaza el nombre provisional "El Zombie". En el buscador de Roblox no apareci
 Por el mapa andan humanos del juego. Si los atrapas como zombie, **se convierten en un zombie nuevo que te quedas**; si los rescatas como humano, ganas una cápsula que también trae uno. Hay rarezas, viven en tu espacio y dan pocas monedas. No dan ventaja en la ronda y no se venden (D-04). Amplía el alcance de D-05.
 **Por qué:** los juegos de correteadas que solo dan ropa se vacían; los que duran te dejan juntar algo. Los humanos del mapa también lo llenan cuando hay poca gente. La primera propuesta era coleccionar humanos; Mayk propuso que fueran zombies, y queda mejor: usa la conversión, que ya es el corazón del juego, y da la sorpresa de cuál salió. Decidió: MaykMenchaca.
 
+*Nota: cambiada en parte por D-27 (en pausa).*
+
 ### D-25 · 2026-12-26 · Mapas vivos y lobby nuevo "El Laboratorio"
 Cada uno de los 3 mapas lleva un evento grande, algo que activas y un secreto. El lobby se rehace con los espacios de los jugadores, votación de mapa y un minijuego de espera. Siguen siendo 3 mapas (D-22).
 **Por qué:** en los videos de la competencia no vimos mapas que cambien durante la partida; es donde podemos ser distintos. Decidió: MaykMenchaca.
 
+*Nota: cambiada en parte por D-27 (lobby).*
+
 ### D-26 · 2026-12-26 · Apertura en dos pasos
 Primero para mayores de 16 y después para todos, con 4 semanas de contenido listas antes de abrir. Se adelanta la meta de D-05.
 **Por qué:** es la regla de Roblox para juegos nuevos ([Kids and Select](https://create.roblox.com/docs/production/publishing/kids-and-select)): 100 partidas de jugadores distintos y muy activos en 60 días. La reserva evita quedarnos sin actualizaciones. Las fechas son *(propuesta)*.
+
+### D-27 · 2026-12-28 · Primero mapas y lobby; coleccionables en pausa; lobby "La Plaza"
+- **En pausa:** los zombies coleccionables, el zombie de premio y los humanos extra del mapa. El código se guarda, apagado con `Config.COLLECTIBLES_ENABLED = false`.
+- **Prioridad:** mapas y lobby que se vean realmente buenos, dinámicos y grandes.
+- **Estilo nuevo** para lobby y mapas: de día y colorido, formas gorditas, sin texturas. Sustituye a "oscuro con neón"; el Arcade sigue de neón.
+- **Lobby:** "La Plaza" ([lobby.md](mapas/lobby.md)) en lugar de "El Laboratorio", con votación de mapa y un circuito de obstáculos para la espera (sin monedas).
+- **Votación:** espera de 20 s, cierra cuando quedan 6. El mapa que gana decide el modo; sin votos, al azar como antes.
+- **Mapas, lo que sigue:** Ciudad invadida (reemplazará al Patio; metro y apagón), Esmeralda más grande (marea) y Arcade como pinball gigante. De unos 400 × 400.
+
+**Qué cambia:** de D-24, los coleccionables quedan en pausa. De D-25, cambian el lobby "El Laboratorio", los espacios de los jugadores y el minijuego de espera; se mantienen los mapas vivos y la votación. También ajusta D-22: la Ciudad reemplazará al Patio y, cuando hay votos, el modo ya no solo se alterna.
+**Por qué:** la prioridad ahora es que los mapas y el lobby se vean realmente buenos. Decidió: el dueño del proyecto.
 
 ---
 
