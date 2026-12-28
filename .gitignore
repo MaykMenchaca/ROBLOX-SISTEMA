@@ -49,3 +49,6 @@ desktop.ini
 *.mov
 *.psd
 *.blend1
+
+# Archivos temporales de Python
+__pycache__/

@@ -1,0 +1,44 @@
+# Mapas interactivos: el acuerdo entre modelos y código
+
+Quien modela pone **marcas** en su escena de Blender. El constructor las convierte en piezas con etiqueta y el código les da vida. Así se puede trabajar en paralelo. Los números son propuesta hasta el playtest.
+
+## Medidas
+
+- 1 unidad = 1 stud. En Blender, Z es arriba y el centro del mapa es (0, 0, 0); la cara del suelo principal está en Z = 0. En el juego ese centro queda en (300, 1, 0).
+- Tamaño: unos **400 × 400**. Caminos de 14 o más; calles de 24 a 32. Un salto normal sube 7 studs y avanza unos 12. Se corre a 16 studs por segundo.
+- Los modelos no chocan: todo choque va en `COL` con cajas y cilindros simples. Nada de pisos con huecos.
+- Tope por mapa *(propuesta)*: 300,000 triángulos en total, 60 mallas distintas y 350 piezas. Repetir modelos no cuesta casi nada; hacer distintos, sí.
+- Alrededor hay un muro invisible, disimulado con edificios, riscos o agua.
+
+## Marcas (`MARCAS` en la escena: tipo, dato, lugar)
+
+| Marca | Dato | Etiqueta en Roblox | Qué hace |
+|---|---|---|---|
+| `Spawn` (16) | — | carpeta `Spawns` | donde aparecen los jugadores, repartidos |
+| `Buff` (8) | — | `BuffSpawn`, carpeta `BuffSpawns` | power-ups |
+| `Trampolin` | — | `Trampoline` + `BouncePower` | brinco alto |
+| `LanzadorA` / `LanzadorB` | mismo id | `Launcher` + `Target`, `Flight` | te lanza de A a B |
+| `Metro` | id de parada, en orden: `1`, `2`, `3`… | `MetroStop` + `StopId` (número) | zona de 12 × 8 × 12. Las puertas se abren cada cierto tiempo; quien esté dentro aparece en la parada siguiente (la última lleva a la 1) |
+| `TirolesaA` / `TirolesaB` | mismo id | `Zipline` + `Target`, `Speed` | tocas A y te deslizas hasta B (de alto a bajo) |
+| `Palanca` | id de grupo | `Lever` + `Group` | la activas y se mueven las piezas de su grupo |
+| `Puerta` | id de grupo | `EventDoor` + `Group`, `Offset`, `Duration` | pared o puente que se mueve con su palanca. Con grupo `Evento` se abre durante el evento del mapa |
+| `Luz` | — | `EventLight` | foco que se apaga en el apagón |
+| `Agua` | — | `TideWater` + `LowY`, `HighY` | superficie que sube con la marea |
+
+Las piezas que se mueven por su cuenta (tren que pasa, barras, pisos que se apagan) usan la etiqueta `Obstacle` que ya existe: `Kind` = `Spin`, `Slide` o `Blink`.
+
+## Eventos
+
+Cada mapa tiene uno en `Maps.luau`. El servidor escoge el momento, avisa 3 segundos antes, lo corre y deja todo como estaba, también si la ronda termina a la mitad.
+
+| Mapa | Evento | Qué pasa |
+|---|---|---|
+| Ciudad | `Blackout` | se va la luz unos 15 segundos, brillan ventanas y letreros, y se abren las puertas de grupo `Evento` |
+| Esmeralda | `Tide` | el agua sube y tapa las islas bajas unos 20 segundos. Tocar el agua no convierte: regresas a piso firme |
+
+## Reglas
+
+- Ningún evento ni transporte convierte a nadie, ni lo deja atorado.
+- Quien agarra o está atrapado no usa metro, tirolesa ni lanzadores.
+- Siempre quedan 2 rutas de escape, también durante el evento. Ningún rincón sin salida ni escondite invencible.
+- El servidor decide todo; el cliente solo pide y muestra.
