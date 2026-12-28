@@ -67,7 +67,7 @@ function HudText.card(state: HudState): (string, string, boolean)
 		elseif state.mode == "Infection" then
 			return "MODO INFECCIÓN", time, false
 		end
-		return "SIGUIENTE RONDA", time, false
+		return "¡VOTA EL MAPA!", time, false
 	elseif phase == "HeadStart" then
 		if state.mode == "Stampede" then
 			return "EL SILBATO SUENA EN", time, true

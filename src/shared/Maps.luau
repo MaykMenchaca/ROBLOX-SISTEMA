@@ -33,6 +33,7 @@ export type MapInfo = {
 	name: string,
 	modes: { MapRules.Mode },
 	color: Color3, -- color del nombre en los menús
+	photo: string?, -- foto para la tarjeta de votar
 	cross: CrossRules?,
 	mood: Mood?,
 }
@@ -40,11 +41,13 @@ export type MapInfo = {
 local LIST: { [string]: MapInfo } = {
 	Patio = {
 		name = "PATIO DE LA ESCUELA",
+		photo = "rbxassetid://132607577722979",
 		modes = { "Infection" },
 		color = Color3.fromRGB(255, 210, 50),
 	},
 	Esmeralda = {
 		name = "PLANETA ESMERALDA",
+		photo = "rbxassetid://74359223860578",
 		modes = { "Infection" },
 		color = Color3.fromRGB(60, 230, 160),
 		mood = {
@@ -70,6 +73,7 @@ local LIST: { [string]: MapInfo } = {
 	},
 	Arcade = {
 		name = "DENTRO DEL ARCADE",
+		photo = "rbxassetid://140222117061331",
 		modes = { "Stampede" },
 		color = Color3.fromRGB(240, 90, 220),
 		cross = { first = 54, step = 3, minimum = 45, count = 4, coins = 6 },

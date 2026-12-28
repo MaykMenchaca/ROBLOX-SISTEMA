@@ -34,6 +34,9 @@ local rng = Random.new()
 local visiting: { [Player]: true } = {} -- dueño que está recorriendo el mapa sin ronda
 local loadedAt = -math.huge -- cuándo se cambió de mapa
 local warnedNoBaseplate = false
+-- Marca en el centro del mapa puesto. Cada cliente recibe también lo que hay a su alrededor: el
+-- lobby está lejos y, sin esto, al empezar la ronda caería por un piso que aún no le llega.
+local focus: Part? = nil
 
 local MapService = {}
 
@@ -82,6 +85,25 @@ local function loadGround(from: string, to: string)
 	Workspace.Terrain:PasteRegion(ground, Vector3int16.new(corner.X, corner.Y, corner.Z), true)
 end
 
+local function moveFocus()
+	local part = focus
+	local mapa = Workspace:FindFirstChild("Mapa")
+	local spawns = mapa and mapa:FindFirstChild("Spawns")
+	if not part or not spawns then
+		return
+	end
+	local total, count = Vector3.zero, 0
+	for _, child in spawns:GetChildren() do
+		if child:IsA("BasePart") then
+			total += child.Position
+			count += 1
+		end
+	end
+	if count > 0 then
+		part.Position = total / count
+	end
+end
+
 -- Cambia de mapa: guarda el puesto y saca el pedido. Devuelve false si no existe.
 -- Los mapas se mueven, no se copian: así nunca hay dos a la vez.
 function MapService.load(id: string): boolean
@@ -107,6 +129,7 @@ function MapService.load(id: string): boolean
 	nextMap.Name = "Mapa"
 	nextMap.Parent = Workspace
 	loadedAt = os.clock()
+	moveFocus()
 	ReplicatedStorage:SetAttribute(Attributes.MAP, id)
 	return true
 end
@@ -289,6 +312,23 @@ end
 
 function MapService.Init()
 	ReplicatedStorage:SetAttribute(Attributes.MAP, MapService.getCurrentId())
+	local part = Instance.new("Part")
+	part.Name = "MapFocus"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Size = Vector3.one
+	part.Parent = Workspace
+	focus = part
+	moveFocus()
+end
+
+function MapService.OnPlayerAdded(player: Player)
+	if focus then
+		player:AddReplicationFocus(focus)
+	end
 end
 
 function MapService.OnPlayerRemoving(player: Player)

@@ -3,6 +3,7 @@
 -- Solo pide (id) y muestra; no decide nada: el precio, el saldo y si se puede
 -- comprar o equipar los decide el servidor (ShopService).
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,6 +13,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local HudText = require(Shared:WaitForChild("HudText"))
 local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 local ShopRules = require(Shared:WaitForChild("ShopRules"))
+local ZoneRules = require(Shared:WaitForChild("ZoneRules"))
 
 local ShopPanel = require(script.Parent.Parent.ShopPanel)
 local SprintStick = require(script.Parent.Parent.SprintStick)
@@ -19,9 +21,11 @@ local UiTheme = require(script.Parent.Parent.UiTheme)
 
 local Colors = UiTheme.Colors
 local STATUS_SECONDS = 3 -- cuánto se ve el aviso de abajo (segundos)
+local ZONE_TAG = "ShopZone" -- piso de la tienda del lobby
+local ZONE_INTERVAL = 0.2 -- cada cuánto se mira si entraste (segundos)
 local BUY_TIMEOUT = 3 -- si en este tiempo no llega la compra, se avisa (segundos)
 
-local TRY_HINT = "¿No sabes cuál? Pruébalas gratis en el lobby, frente al tablero"
+local TRY_HINT = "¿No sabes cuál? Pruébalas gratis en el lobby, sobre el tapete morado"
 
 local ShopController = {}
 
@@ -296,7 +300,40 @@ local function waitForRemote(name: string): RemoteEvent?
 	return nil
 end
 
+-- Entrar a la tienda del lobby (etiqueta "ShopZone") abre el panel; salir lo cierra.
+local function watchShopZone()
+	local wasInside = false
+	while true do
+		task.wait(ZONE_INTERVAL)
+		local character = Players.LocalPlayer.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		local inside = false
+		if root and root:IsA("BasePart") then
+			for _, zone in CollectionService:GetTagged(ZONE_TAG) do
+				if
+					zone:IsA("BasePart")
+					and ZoneRules.contains(zone.CFrame, zone.Size, root.Position)
+				then
+					inside = true
+				end
+			end
+		end
+		local r = refs
+		if r and inside ~= wasInside then
+			-- El botón TIENDA se ve justo cuando la tienda se puede abrir.
+			if inside and r.openButton.Visible then
+				openPanel(r)
+			elseif not inside and r.panel.Visible then
+				closePanel(r)
+				refresh()
+			end
+		end
+		wasInside = inside
+	end
+end
+
 function ShopController.Start()
+	task.spawn(watchShopZone)
 	-- Start no espera: los remotes se buscan en otro hilo.
 	task.spawn(function()
 		buyRemote = waitForRemote(RemoteNames.REQUEST_BUY_ITEM)
