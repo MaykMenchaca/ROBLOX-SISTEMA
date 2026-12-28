@@ -149,6 +149,10 @@ local function prepareRound(voted: string?)
 	local count = updatePlayerCount()
 	local mode = StampedeRules.pickMode(lastMode, count, minStampedePlayers(), forcedMode)
 	local mapId: string? = nil
+	-- Ganó un mapa de Estampida pero se fue gente y ya no alcanza: se elige otro.
+	if voted and #MapRules.votable({ voted }, Maps.modesOf, count, minStampedePlayers()) == 0 then
+		voted = nil
+	end
 	local chosen = forcedMap or voted
 	if chosen then
 		mapId = chosen
@@ -183,6 +187,16 @@ local function prepareRound(voted: string?)
 	setMode(mode)
 end
 
+-- Mapas que se pueden votar con la gente que hay ahora.
+local function votableMaps(): { string }
+	return MapRules.votable(
+		MapService.listIds(),
+		Maps.modesOf,
+		updatePlayerCount(),
+		minStampedePlayers()
+	)
+end
+
 -- Intermedio: primero se vota el mapa y, a `VOTE_CLOSE_TIME` segundos de empezar, se pone.
 -- Devuelve false si se fue gente y ya no alcanza para jugar.
 local function runIntermission(): boolean
@@ -191,14 +205,7 @@ local function runIntermission(): boolean
 	else
 		-- Modo sin decidir: depende del mapa que gane.
 		ReplicatedStorage:SetAttribute(Attributes.MODE, "")
-		MapVoteService.open(
-			MapRules.votable(
-				MapService.listIds(),
-				Maps.modesOf,
-				updatePlayerCount(),
-				minStampedePlayers()
-			)
-		)
+		MapVoteService.open(votableMaps())
 	end
 	local prepared = forcedMap ~= nil
 	local enough = countdown("Intermission", Config.INTERMISSION_TIME, function(timeLeft: number)
@@ -208,6 +215,8 @@ local function runIntermission(): boolean
 			if MapVoteService.isOpen() or forcedMap == nil then
 				prepareRound(MapVoteService.close())
 			end
+		elseif MapVoteService.isOpen() then
+			MapVoteService.updateOptions(votableMaps()) -- pudo entrar o irse gente
 		end
 		return updatePlayerCount() < minPlayers()
 	end)
@@ -235,6 +244,11 @@ local function runCycle()
 	end
 	-- Pudo irse gente durante el intermedio.
 	if currentMode == "Stampede" and #list < minStampedePlayers() then
+		-- Un mapa que es solo de Estampida no sirve para Infección: se vuelve a votar.
+		local modes = Maps.modesOf(MapService.getCurrentId())
+		if not forcedMap and not MapRules.supports(modes, "Infection") then
+			return
+		end
 		setMode("Infection")
 	end
 	lastMode = currentMode
@@ -449,8 +463,8 @@ function RoundService.setForcedMap(id: string?): boolean
 	end
 	forcedMap = id
 	ReplicatedStorage:SetAttribute(Attributes.FORCED_MAP, id or "")
-	-- En pleno intermedio se elige otra vez, y si se estaba votando ya no hace falta.
-	if currentPhase == "Intermission" then
+	-- Fijar un mapa en pleno intermedio cierra la votación. Quitarlo no la toca.
+	if id and currentPhase == "Intermission" then
 		MapVoteService.close()
 		prepareRound()
 	end

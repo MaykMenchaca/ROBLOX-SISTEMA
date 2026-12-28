@@ -53,6 +53,17 @@ function MapVoteService.open(ids: { string })
 	setOptions(ids)
 end
 
+-- Cambia los mapas que se pueden votar sin borrar los votos que siguen valiendo.
+function MapVoteService.updateOptions(ids: { string })
+	setOptions(ids)
+	for _, player in Players:GetPlayers() do
+		local id = player:GetAttribute(Attributes.MAP_VOTE)
+		if typeof(id) == "string" and not table.find(ids, id) then
+			player:SetAttribute(Attributes.MAP_VOTE, nil)
+		end
+	end
+end
+
 -- Cierra la votación. Devuelve el mapa ganador, o nil si nadie votó.
 function MapVoteService.close(): string?
 	local votes: { [string]: number } = {}

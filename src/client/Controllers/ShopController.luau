@@ -328,7 +328,8 @@ local function watchShopZone()
 				refresh()
 			end
 		end
-		wasInside = inside
+		-- Si el botón estaba oculto al entrar (por ejemplo, en los premios), se vuelve a intentar.
+		wasInside = inside and (wasInside or (r ~= nil and r.panel.Visible))
 	end
 end
 
