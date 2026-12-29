@@ -1,7 +1,8 @@
 --!strict
 -- FlashlightController: linternas de los humanos y ojos que brillan de los zombies, en los mapas
--- con `flashlight` (Maps). SOLO dibuja en esta pantalla: el servidor no se entera.
--- Todo cuelga de Attachments: no pesan, no chocan y no cuentan para los raycasts.
+-- con `flashlight` (Maps) y en los demás mientras están a oscuras (apagón). SOLO dibuja en esta
+-- pantalla: el servidor solo dice quién la apagó (atributo LampOff).
+-- La luz cuelga de Attachments y la linterna de la mano no pesa, no choca ni cuenta para raycasts.
 -- Revisa cada INTERVAL segundos quién lleva qué. Al cambiar de cuerpo, Roblox reemplaza la
 -- cabeza: por eso se busca de nuevo en cada revisión y, si es otra, se vuelve a dibujar.
 -- También sirve para quien mira la ronda desde el lobby: cuenta dónde está cada jugador.
@@ -11,12 +12,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AimRules = require(Shared:WaitForChild("AimRules"))
 local Attributes = require(Shared:WaitForChild("Attributes"))
 local Config = require(Shared:WaitForChild("Config"))
 local FlashlightRules = require(Shared:WaitForChild("FlashlightRules"))
 local Maps = require(Shared:WaitForChild("Maps"))
+local SightRules = require(Shared:WaitForChild("SightRules"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
+local LampModel = require(script.Parent.Parent.LampModel)
 local MapEventState = require(script.Parent.Parent.MapEventState)
 
 type TroveObject = typeof(Trove.new())
@@ -53,6 +57,8 @@ type Watched = {
 	trove: TroveObject, -- lo dibujado ahora
 	kind: FlashlightRules.Kind,
 	part: BasePart?, -- de qué parte cuelga
+	hand: BasePart?, -- mano que lleva la linterna (nil = no se encontró)
+	raised: boolean, -- lleva los brazos levantados (pistola de agua)
 	anchor: Attachment?, -- si alguien lo quita, se dibuja otra vez
 	light: SpotLight?,
 	eyes: { BillboardGui },
@@ -73,9 +79,24 @@ local function addAttachment(trove: TroveObject, part: BasePart, name: string, c
 	return attachment
 end
 
-local function drawLight(watched: Watched, root: BasePart)
+-- Linterna en la mano; prendida, además alumbra. La luz sale del pecho (así no se mueve con el
+-- brazo al correr) y el cono que se ve, de la linterna.
+local function drawLamp(watched: Watched, root: BasePart, on: boolean)
 	local trove = watched.trove
 	local from = addAttachment(trove, root, "FlashlightFrom", CHEST)
+	watched.anchor = from
+	local start = from
+	local hand = watched.hand
+	if hand then
+		local lamp = LampModel.attach(hand, on, watched.raised)
+		trove:Add(lamp.model)
+		lamp.model.Parent = hand.Parent
+		start = lamp.front
+	end
+	if not on then
+		return
+	end
+
 	local to = addAttachment(trove, root, "FlashlightTo", CHEST * CFrame.new(0, 0, -CONE_LENGTH))
 
 	local light = Instance.new("SpotLight")
@@ -89,7 +110,7 @@ local function drawLight(watched: Watched, root: BasePart)
 	light.Parent = from
 
 	local cone = Instance.new("Beam")
-	cone.Attachment0 = from
+	cone.Attachment0 = start
 	cone.Attachment1 = to
 	cone.Width0 = CONE_START
 	cone.Width1 = CONE_END
@@ -100,7 +121,6 @@ local function drawLight(watched: Watched, root: BasePart)
 	cone.FaceCamera = true
 	cone.Parent = from
 
-	watched.anchor = from
 	watched.light = light
 end
 
@@ -147,13 +167,14 @@ local function clear(watched: Watched)
 	watched.trove:Clean()
 	watched.kind = "None"
 	watched.part = nil
+	watched.hand = nil
 	watched.anchor = nil
 	watched.light = nil
 	table.clear(watched.eyes)
 end
 
 -- Qué lleva ese jugador ahora y de qué parte cuelga (nil = nada).
-local function wantedFor(player: Player, hasFlashlight: boolean): (FlashlightRules.Kind, BasePart?)
+local function wantedFor(player: Player, hasLamps: boolean): (FlashlightRules.Kind, BasePart?)
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -167,9 +188,10 @@ local function wantedFor(player: Player, hasFlashlight: boolean): (FlashlightRul
 		player:GetAttribute(Attributes.ROL),
 		player:GetAttribute(Attributes.STATE),
 		root.Position.Z < Config.LOBBY_MIN_Z,
-		hasFlashlight
+		hasLamps,
+		player:GetAttribute(Attributes.LAMP_OFF) == true
 	)
-	if kind == "Light" then
+	if kind == "Light" or kind == "Off" then
 		return kind, root
 	elseif kind == "Eyes" then
 		local head = character:FindFirstChild("Head")
@@ -180,11 +202,27 @@ local function wantedFor(player: Player, hasFlashlight: boolean): (FlashlightRul
 	return "None", nil
 end
 
-local function refresh(watched: Watched, hasFlashlight: boolean)
-	local kind: FlashlightRules.Kind, part: BasePart? = wantedFor(watched.player, hasFlashlight)
+local function refresh(watched: Watched, hasLamps: boolean)
+	local kind: FlashlightRules.Kind, part: BasePart? = wantedFor(watched.player, hasLamps)
+	local hasLamp = kind == "Light" or kind == "Off"
+	local character = watched.player.Character
+	local hand = if hasLamp and character then LampModel.findHand(character) else nil
+	local raised = hasLamp
+		and AimRules.isAimMode(
+			ReplicatedStorage:GetAttribute(Attributes.PHASE) :: string?,
+			watched.player:GetAttribute(Attributes.ROL) :: string?,
+			watched.player:GetAttribute(Attributes.HUMAN_SKILL) :: string?,
+			watched.player:GetAttribute(Attributes.STATE) :: string?
+		)
 	local anchor = watched.anchor
 	local intact = kind == "None" or (anchor ~= nil and anchor.Parent == part)
-	if kind == watched.kind and part == watched.part and intact then
+	if
+		kind == watched.kind
+		and part == watched.part
+		and hand == watched.hand
+		and raised == watched.raised
+		and intact
+	then
 		return
 	end
 	clear(watched)
@@ -193,8 +231,10 @@ local function refresh(watched: Watched, hasFlashlight: boolean)
 	end
 	watched.kind = kind
 	watched.part = part
-	if kind == "Light" then
-		drawLight(watched, part)
+	watched.hand = hand
+	watched.raised = raised
+	if hasLamp then
+		drawLamp(watched, part, kind == "Light")
 	else
 		drawEyes(watched, part)
 	end
@@ -211,16 +251,17 @@ end
 
 local function update()
 	local info = Maps.get(ReplicatedStorage:GetAttribute(Attributes.MAP))
-	local hasFlashlight = info ~= nil and info.flashlight == true
 	local camera = Workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
 
 	local event = MapEventState.get()
-	local isFoggy = hasFlashlight and event.kind == "Fog" and event.stage == "Active"
+	local isDark = SightRules.isDark(event.kind, event.stage)
+	local hasLamps = SightRules.hasLamps(info ~= nil and info.flashlight == true, isDark)
+	local isFoggy = isDark and event.kind == "Fog"
 
 	table.clear(candidates)
 	for player, watched in watchedByPlayer do
-		refresh(watched, hasFlashlight)
+		refresh(watched, hasLamps)
 		hideGlow(watched, isFoggy)
 		local part = watched.part
 		if watched.light and part and player ~= Players.LocalPlayer then
@@ -257,6 +298,8 @@ local function track(player: Player)
 		trove = Trove.new(),
 		kind = "None",
 		part = nil,
+		hand = nil,
+		raised = false,
 		anchor = nil,
 		light = nil,
 		eyes = {},
@@ -273,12 +316,21 @@ local function untrack(player: Player)
 	end
 end
 
+-- Tu linterna ahora: "Light" (prendida), "Off" (apagada) o nil si no llevas.
+function FlashlightController.myLamp(): string?
+	local mine = watchedByPlayer[Players.LocalPlayer]
+	local kind = if mine then mine.kind else "None"
+	return if kind == "Light" or kind == "Off" then kind else nil
+end
+
 function FlashlightController.Start()
 	Players.PlayerAdded:Connect(track)
 	Players.PlayerRemoving:Connect(untrack)
 	for _, player in Players:GetPlayers() do
 		track(player)
 	end
+	-- Tu linterna responde al instante, sin esperar la siguiente revisión.
+	Players.LocalPlayer:GetAttributeChangedSignal(Attributes.LAMP_OFF):Connect(update)
 	task.spawn(function()
 		while true do
 			update()

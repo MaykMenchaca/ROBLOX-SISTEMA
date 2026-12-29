@@ -22,6 +22,7 @@ local DoorService = require(script.Parent.DoorService)
 local MapService = require(script.Parent.MapService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local RoundStatsService = require(script.Parent.RoundStatsService)
+local SprintService = require(script.Parent.SprintService)
 
 local GUARD_INTERVAL = 0.25 -- cada cuánto se revisa quién está en el agua (segundos)
 
@@ -99,6 +100,16 @@ local function guardTide(plates: { TideRules.Plate }, startsAt: number, endsAt: 
 	end
 end
 
+-- Susto del apagón: a todos los que están en el mapa se les va la energía una vez.
+local function scare()
+	for _, player in Players:GetPlayers() do
+		local parts = CharacterQuery.getAlive(player)
+		if parts and parts.root.Position.Z < Config.LOBBY_MIN_Z then
+			SprintService.exhaust(player, Config.BLACKOUT_EXHAUST_TIME)
+		end
+	end
+end
+
 -- ÚNICO final de un evento. Se puede llamar aunque no haya ninguno.
 local function finishEvent()
 	if not running then
@@ -122,6 +133,9 @@ local function playEvent(event: MapEventRules.EventInfo)
 	task.wait(Config.EVENT_WARNING)
 
 	DoorService.openGroup(Pieces.EVENT_GROUP, event.duration)
+	if event.kind == "Blackout" then
+		scare()
+	end
 	local plates = if event.kind == "Tide" then tidePlates() else {}
 	while Workspace:GetServerTimeNow() < endsAt do
 		if #plates > 0 then

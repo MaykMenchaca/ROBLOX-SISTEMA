@@ -338,6 +338,45 @@ function UiIcons.brokenChain(): (Frame, (iconColor: Color3, backColor: Color3) -
 		end
 end
 
+-- Linterna de casa en diagonal: mango y cabeza amarillos, vidrio blanco y tres rayos.
+function UiIcons.lamp(): Frame
+	local icon = holder("LampIcon")
+	-- Se dibuja de pie (la luz arriba) y se inclina todo junto.
+	local lamp = holder("Lamp")
+	lamp.Rotation = 40
+	lamp.Parent = icon
+	local parts = {
+		{ color = Colors.Yellow, center = Vector2.new(0.5, 0.78), size = Vector2.new(0.25, 0.46) },
+		{ color = Colors.Gray, center = Vector2.new(0.5, 0.55), size = Vector2.new(0.34, 0.12) },
+		{ color = Colors.Yellow, center = Vector2.new(0.5, 0.43), size = Vector2.new(0.48, 0.18) },
+		{ color = Colors.White, center = Vector2.new(0.5, 0.32), size = Vector2.new(0.54, 0.09) },
+	}
+	local radius = UDim.new(0, 4)
+	for _, info in parts do
+		local border = piece(lamp, "Border", Colors.Outline, info.center, info.size, radius)
+		border.Size += UDim2.fromScale(0.07, 0.07)
+	end
+	for _, info in parts do
+		local front = piece(lamp, "Front", info.color, info.center, info.size, radius)
+		front.ZIndex = 2
+	end
+	local button = circle(lamp, "Button", Colors.Red, Vector2.new(0.5, 0.72), 0.12)
+	button.ZIndex = 3
+	for _, ray in { { x = 0.22, angle = -28 }, { x = 0.5, angle = 0 }, { x = 0.78, angle = 28 } } do
+		local y = if ray.angle == 0 then 0.08 else 0.13
+		local line = piece(
+			lamp,
+			"Ray",
+			UiTheme.lighten(Colors.Yellow, 0.45),
+			Vector2.new(ray.x, y),
+			Vector2.new(0.08, 0.2),
+			UiTheme.Radius.Pill
+		)
+		line.Rotation = ray.angle
+	end
+	return icon
+end
+
 local SKILL_DRAWERS: { [string]: (icon: Frame) -> () } = {
 	Water = drawWater,
 	Pusher = drawBat,

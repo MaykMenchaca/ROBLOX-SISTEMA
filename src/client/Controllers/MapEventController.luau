@@ -26,7 +26,7 @@ type Texts = { warning: string, start: string, finish: string, color: Color3 }
 local TEXTS: { [string]: Texts } = {
 	Blackout = {
 		warning = "SE VA LA LUZ EN",
-		start = "¡APAGÓN!",
+		start = "¡APAGÓN! ¡QUÉ SUSTO!",
 		finish = "¡VOLVIÓ LA LUZ!",
 		color = Colors.Yellow,
 	},
