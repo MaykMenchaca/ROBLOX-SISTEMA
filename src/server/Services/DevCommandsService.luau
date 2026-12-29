@@ -15,6 +15,7 @@ local BuffService = require(script.Parent.BuffService)
 local DataService = require(script.Parent.DataService)
 local GrabService = require(script.Parent.GrabService)
 local HumanNpcService = require(script.Parent.HumanNpcService)
+local LeaderboardService = require(script.Parent.LeaderboardService)
 local MapEventService = require(script.Parent.MapEventService)
 local MetroService = require(script.Parent.MetroService)
 local MovementService = require(script.Parent.MovementService)
@@ -57,6 +58,8 @@ local HELP = table.concat({
 	"npcs  (dónde están los humanos del mapa y qué hacen)",
 	"mode stampede|infection|off  (fija el modo de la próxima ronda)",
 	"map <Ciudad|Esmeralda|Arcade>|off  (fija el mapa de las próximas rondas; sin ronda en marcha)",
+	"week add <jugador> <rescates> <atrapados>  (suma a los mejores de la semana)",
+	"week next|now  (salta a la semana que viene o vuelve a la de hoy)",
 	"event start|stop  (corre o corta ya el evento del mapa puesto, haya ronda o no)",
 	"metro now  (el aviso del metro empieza ya)",
 	"coins <jugador> <n>  (suma monedas; entero de 1 a 1000)",
@@ -175,6 +178,21 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 			return "evento: cortado"
 		end
 		return HELP
+	end
+
+	if command == "week" then
+		if a == "next" or a == "now" then
+			LeaderboardService.setTestWeeks(if a == "next" then 1 else 0)
+			return `semana: {a}`
+		end
+		local target, rescues, catches = findPlayer(b), toNumber(c), toNumber(d)
+		if a ~= "add" or not target or not rescues or not catches then
+			return HELP
+		end
+		LeaderboardService.add(target, "Rescues", math.floor(rescues))
+		LeaderboardService.add(target, "Catches", math.floor(catches))
+		LeaderboardService.finishRound()
+		return "sumado: la tabla cambia en unos segundos"
 	end
 
 	if command == "metro" then

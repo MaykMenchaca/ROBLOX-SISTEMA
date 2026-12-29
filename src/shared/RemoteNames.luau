@@ -19,6 +19,7 @@ local BUFF_TAKEN = "BuffTaken" -- servidor -> cliente
 local TUTORIAL_FINISHED = "TutorialFinished"
 local REQUEST_MAP = "RequestMap"
 local VOTE_MAP = "VoteMap"
+local REQUEST_SPECTATE = "RequestSpectate"
 local ZOMBIE_WON = "ZombieWon" -- servidor -> cliente
 
 return table.freeze({
@@ -37,6 +38,7 @@ return table.freeze({
 	TUTORIAL_FINISHED = TUTORIAL_FINISHED,
 	REQUEST_MAP = REQUEST_MAP,
 	VOTE_MAP = VOTE_MAP,
+	REQUEST_SPECTATE = REQUEST_SPECTATE,
 	ZOMBIE_WON = ZOMBIE_WON,
 	ALL = table.freeze({
 		REQUEST_STRUGGLE,
@@ -53,6 +55,7 @@ return table.freeze({
 		TUTORIAL_FINISHED,
 		REQUEST_MAP,
 		VOTE_MAP,
+		REQUEST_SPECTATE,
 		ZOMBIE_WON,
 	}),
 })

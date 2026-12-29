@@ -299,6 +299,9 @@ return function(datos, prefijo)
 			parte:SetAttribute("BuffId", dato)
 			CollectionService:AddTag(parte, "BuffPractice")
 			letrero(parte, PODERES[dato])
+		elseif tipo == "Tabla" then
+			parte = invisible("TablaSemana", "box", donde, Vector3.new(14.6, 7.9, 0.1), false)
+			CollectionService:AddTag(parte, "WeeklyBoard")
 		elseif tipo == "Muneco" then
 			parte = invisible("Muneco", "box", donde, Vector3.new(1, 0.2, 1), false)
 			CollectionService:AddTag(parte, "TrainingDummy")

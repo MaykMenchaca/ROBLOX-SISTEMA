@@ -110,6 +110,7 @@ RoundService ──► RoundStatsService
 GrabService ──► RoundStatsService
 RescueService ──► RoundStatsService
 RoundStatsService ──► RewardService ──► DataService, InfectionService
+RoundStatsService ──► LeaderboardService ──► DataService (solo el nombre del almacén)
 DevCommandsService ──► DataService, RewardService
 ```
 
@@ -135,6 +136,8 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `BuffService` | existe | Más emoción T4 | Dueño de los power-ups (`Workspace.Buffs`) y de `ShieldUntil` y `ScentTarget`. En la ronda de Infección crea uno cada `BUFF_SPAWN_INTERVAL` en las piezas `BuffSpawn`; en el lobby mantiene uno en cada pedestal `BuffPractice`, solo para quien no tiene bando. Revisa la distancia en el servidor (sin `Touched` ni pedidos del cliente) |
 | `RescueService` | existe | 3.4 | Quién puede rescatar (Humano `Libre`, vivo), a quién (el atrapado más cercano, con la barra sin llenar y sin pared en medio) y el impulso de velocidad `"RescueBoost"` para rescatador y rescatado. El fin del agarre lo hace GrabService |
 | `RoundStatsService` | existe | 3.6 | Contadores de la ronda (rescates, conversiones, orden de conversión) y premios; envía `RoundAwards` |
+| `LeaderboardService` | existe | 4.28 | **Único** que usa `OrderedDataStore`: mejores de la semana. Junta los puntos en memoria y los guarda por semana; escribe `WeeklyTop`, `WeekRescues` y `WeekCatches`. Reglas puras en `WeeklyRules`. Comando `week` |
+| `SpectateService` | existe | 4.28 | Atiende `RequestSpectate`: revisa quién puede ver la ronda y le manda la zona del mapa (`AddReplicationFocus`). La cámara la mueve `SpectateController`. Reglas puras en `SpectateRules` |
 | `DataService` | existe | 4.4 | Perfiles con ProfileStore: **el único que carga y guarda datos** (`_DEV` en pruebas); monedas (`addCoins`) y la bienvenida (`WelcomeClaimed`); comandos `coins`, `data`, `datareload` |
 | `RewardService` | existe | 4.5 | Cuántas monedas da cada hito y el bono de grupo (`GROUP_ID = 0` lo apaga); las entrega pidiéndoselo a `DataService`; comando `group` |
 | `ShopService` | existe | 4.6 | Compra y equipa skins y habilidades con monedas (`tryBuy`, `tryEquip`); valida fase, catálogo de Config, datos, propiedad y saldo; la habilidad equipada la decide ShopService y la aplica SkillService |

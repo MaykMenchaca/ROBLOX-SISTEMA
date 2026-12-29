@@ -34,6 +34,7 @@
  "Grietas_0_a2.mesh": 81061259551843,
  "Hidrante_0_a2.mesh": 132016258337156,
  "Hoyo_0_a2.mesh": 114607045815413,
+ "Icono1_0_a2.mesh": "135343403402373",
  "Icono2_0_a2.mesh": 125747253836219,
  "Icono3_0_a2.mesh": 125819460181377,
  "Jardin_0_a2.mesh": 117780553564507,
@@ -46,6 +47,7 @@
  "Parpa_0_a2.mesh": 112360604587558,
  "Patrulla_0_a2.mesh": 77710328098878,
  "Pino_0_a2.mesh": 128797387937178,
+ "Placa1_0_a2.mesh": "101652648624024",
  "Placa2_0_a2.mesh": 99788701697530,
  "Placa3_0_a2.mesh": 107256045827503,
  "Portal_0_a2.mesh": 136115427529387,
@@ -53,11 +55,10 @@
  "Remolino2_0_a2.mesh": 137864353382656,
  "Remolino3_0_a2.mesh": 121343543869078,
  "Suelo_0_a2.mesh": 107635553703550,
+ "Tabla_0_a2.mesh": "134131235414104",
  "Taxi_0_a2.mesh": 88140631574102,
  "Tienda_0_a2.mesh": 139318838000494,
  "Trampolin_0_a2.mesh": 122974708844501,
  "ZonaHabilidades_0_a2.mesh": 123956786642787,
- "ZonaPoderes_0_a2.mesh": 101130941655996,
- "Placa1_0_a2.mesh": "101652648624024",
- "Icono1_0_a2.mesh": "135343403402373"
+ "ZonaPoderes_0_a2.mesh": 101130941655996
 }

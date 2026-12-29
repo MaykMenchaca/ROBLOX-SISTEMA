@@ -83,4 +83,12 @@ return table.freeze({
 	NPC_FREE = "NpcFree",
 	NPC_PRIZES = "NpcPrizes",
 	CARRYING = "Carrying",
+	-- Mejores de la semana: la tabla en texto JSON ("" = vacía o cargando) y, en cada jugador,
+	-- sus rescates y atrapados de la semana. Solo los escribe LeaderboardService.
+	WEEKLY_TOP = "WeeklyTop",
+	WEEK_RESCUES = "WeekRescues",
+	WEEK_CATCHES = "WeekCatches",
+	-- true mientras miras la ronda desde el lobby. Solo existe en tu pantalla: lo pone
+	-- SpectateController y nadie más lo ve.
+	WATCHING = "Watching",
 })

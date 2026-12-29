@@ -174,7 +174,7 @@ Cada línea es una subfase: **ID · título** (semanas). Detalle en [plan/SUBFAS
 - 4.25 · Diseño de La Plaza ✔
 - 4.26 · Construir La Plaza ✔ (falta teléfono y varios jugadores)
 - 4.27 · Circuito de espera ✔ (sin monedas)
-- 4.28 · Mejores de la semana y ronda en vivo (S11)
+- 4.28 · Mejores de la semana y ronda en vivo ✔ (falta ver el guardado real, ya publicado)
 
 **4E · Probar todo junto**
 - 4.29 · Revisión en teléfono (S12)

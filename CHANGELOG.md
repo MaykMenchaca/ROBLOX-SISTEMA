@@ -10,6 +10,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 ### Agregado
 
 - Lobby nuevo "La Plaza", de día y colorido: mano gigante de zombie con el letrero, tienda a la que entras y se abre sola, práctica de habilidades con muñecos, poderes, 2 trampolines, circuito de obstáculos con un trofeo en una nube, coches y globos en movimiento. Si te caes, regresas.
+- Tabla "Mejores de la semana" en el lobby: los 5 con más rescates y los 5 con más atrapados, con foto, tus propios puntos y cuánto falta para reiniciar. Empieza de cero cada lunes. Los servidores privados no suman.
+- Botón VER LA RONDA: si llegas a media ronda, la ves en vivo desde el lobby y cambias de jugador con las flechas. Al terminar vuelves solo a tu personaje.
 - Votación de mapa en la espera: tarjetas con foto o 3 portales en el lobby; un voto por persona y se puede cambiar.
 - **Apagados por ahora:** los zombies coleccionables y los humanos extra descritos en las dos líneas siguientes. El código está guardado, pero en el juego no salen.
 - Mapa nuevo "Ciudad invadida" (sustituye al Patio de la escuela): un zombie gigante sale de la glorieta con un camión en la mano, y alrededor hay azoteas conectadas con puentes, mercado, súper, parque, obra y un metro elevado. Tiene 8 lanzadores, 4 tirolesas y 35 trampolines.

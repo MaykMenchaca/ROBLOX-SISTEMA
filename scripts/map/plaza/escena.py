@@ -320,13 +320,13 @@ for a,b in JA:
     n=max(2,int(L_/3.6))
     for q in range(n): pol(R.choice(['FloresA','FloresB','FloresC','FloresD','Arbusto']),66.2,math.degrees(a+.03+(b-a-.06)*q/(n-1)),R.uniform(0,360),1.3,R.uniform(.75,1.05))
 for d in(122.5,113.5,76.5,67.5,-15.5,-24.5,200.5,209.5): pol('Farola',60.2,d,0); pol('Foco',60.2,d,0)
-for d in(128,104,64,284): pol('Banca',57.5,d)
+for d in(104,64,284): pol('Banca',57.5,d)
 for n,r_,d,sen in(('Taxi',91.5,20,1),('Auto',91.5,140,1),('Patrulla',91.5,260,1),('Auto',81.5,80,-1),('Taxi',81.5,200,-1),('Auto',81.5,320,-1)):
     pol(n,r_,d,d+(180 if sen>0 else 0),-.6)
 for d in(108,92,60,200,300): pol('Hidrante',99.5,d,None,-.2)
 for d in(112,80,45,230,330): pol('Bote',100,d,None,-.2)
-for x,y,rz in((-19,33,20),(19,32,-22),(-25,44,70),(25,45,-68)): pon('Barrera',x,y,.1,math.radians(rz))
-for x,y in((-14,29),(13.5,28),(-28,38),(29,38)): pon('Cono',x,y,.1)
+for x,y,rz in((-19,33,20),(19,32,-22),(-21,47,95),(25,45,-68)): pon('Barrera',x,y,.1,math.radians(rz))
+for x,y in((-14,29),(13.5,28),(-25,34),(29,38)): pon('Cono',x,y,.1)
 
 COL.update(Farola=[('cyl',(0,0,7),(1.6,1.6,14),0)],Banca=[('box',(0,.3,1.1),(7,3,2.2),0),('box',(0,1.6,2.6),(7,.6,3.4),0)],ArbolA=[('cyl',(0,0,4),(2,2,9),0)],ArbolB=[('cyl',(0,0,4),(2,2,9),0)],Pino=[('cyl',(0,0,5),(4,4,10),0)],Barrera=[('box',(0,0,2),(8,1,4),0)],Hidrante=[('cyl',(0,0,1.8),(2,2,3.6),0)],Bote=[('cyl',(0,0,1.8),(2.4,2.4,3.6),0)])
 COL['Mano']=[('cyl',(HX+1.2,HY+5.3,9),(22,22,22),0)]; COL['Hoyo']=[('cyl',(HX+1,HY+3.5,1),(32,32,2.4),0)]
@@ -387,6 +387,21 @@ m=mod('Trampolin'); m.cyl((0,0,.8),4.6,1.3,P['mor'],28,bev=.2); m.toro((0,0,1.45
 COL['Trampolin']=[('cyl',(0,0,.7),(9.2,9.2,1.3),0)]
 for x,y in((-43,-38),(41,-41)): pon('Trampolin',x,y,0); MARCAS.append(('Trampolin','',M.Translation((x,y,1.5))))
 MARCAS.append(('Tienda','',M.Translation((61*math.cos(A_TIENDA),61*math.sin(A_TIENDA),0))@M.Rotation(A_TIENDA-math.pi/2,4,'Z')@M.Translation((0,9,4))))
+# ---- tabla de los mejores de la semana, entre la tienda y la mano (el texto lo dibuja WeeklyBoardController)
+m=mod('Tabla'); m.box((0,.2,.35),(18.4,4.6,.7),P['borde'],.2); m.box((0,.2,.8),(16.6,3.4,.4),P['coral'],.12)
+for sx in(-1,1): m.cyl((sx*7.2,.4,2.6),.75,4.2,P['amar'],16,bev=.1); m.toro((sx*7.2,.4,1.2),.95,.25,P['marino'],18,6)
+m.box((0,.4,9.6),(18.6,1.7,12.6),P['marino'],.7,seg=2); m.box((0,-.38,8.5),(17,.5,9.4),'#1C2347',.12); m.box((0,-.35,14.5),(17,1.1,2.3),P['mor'],.45,seg=2)
+m.texto('MEJORES DE LA SEMANA',1.55,.4,P['amar'],M.Translation((0,-1.0,14.5))@M.Rotation(math.pi/2,4,'X'))
+for sx in(-1,1):
+    for q in range(6): m.ball((sx*8.9,-.45,4.6+q*2.0),.3,'#FFE27A',2)
+for x in(-4.2,4.2): m.cyl((x,.4,16.2),.5,.8,P['marino'],12); m.ball((x,.4,17.1),.85,[P['zom'],P['cielo']][x>0],2)
+m.cyl((0,.4,16.3),1.9,.9,P['marino'],24,bev=.15); m.cyl((0,.4,17.4),.42,1.6,P['amar'],14); m.cyl((0,.4,19.5),1.05,3,P['amar'],24,r2=2.15,bev=.12); m.toro((0,.4,21),2.1,.2,'#FFE27A',28,8)
+for sx in(-1,1): m.toro((sx*2.15,.4,19.7),.95,.22,P['amar'],18,6,rot=(math.pi/2,0,0))
+pts=[]
+for q in range(10): a=math.pi/2+q*math.pi/5; rr=.95 if q%2==0 else .42; pts.append((rr*math.cos(a),rr*math.sin(a)))
+m.ext(pts,.3,'#FFF8EC',M.Translation((0,-1.2,19.7))@M.Rotation(math.pi/2,4,'X'))
+COL['Tabla']=[('box',(0,.2,.5),(18.4,4.6,1),0),('box',(0,.4,8.4),(18.6,1.9,15),0)]
+A_TABLA=math.radians(129); T=M.Translation((55*math.cos(A_TABLA),55*math.sin(A_TABLA),0))@M.Rotation(A_TABLA-math.pi/2,4,'Z')@M.Scale(.88,4); I.append(('Tabla',T)); MARCAS.append(('Tabla','',T@M.Translation((0,-.7,8.5))))
 # piso, jardineras, banqueta y pared invisible alrededor
 suelo=[('box',(0,0,-1.6),(230,230,2),0),('cyl',(0,0,-.75),(152,152,1),0),('cyl',(0,0,-.37),(125,125,1),0)]
 for a,b in JA:

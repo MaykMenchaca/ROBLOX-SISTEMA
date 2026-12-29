@@ -72,7 +72,11 @@ local function startInfo(): TutorialRules.StartInfo
 		rol = player:GetAttribute(Attributes.ROL),
 		phase = ReplicatedStorage:GetAttribute(Attributes.PHASE),
 		-- Presence: en celular puede haber un anuncio antes de que la persona vea el juego.
-		alive = character ~= nil and inLobby and player.Presence == Enum.PlayerPresence.Connected,
+		-- Mientras miras la ronda no hay práctica.
+		alive = character ~= nil
+			and inLobby
+			and player.Presence == Enum.PlayerPresence.Connected
+			and player:GetAttribute(Attributes.WATCHING) ~= true,
 	}
 end
 
@@ -434,6 +438,7 @@ function TutorialController.Start()
 	-- Cortes inmediatos: no esperan a la siguiente revisión.
 	local player = Players.LocalPlayer
 	player:GetAttributeChangedSignal(Attributes.ROL):Connect(update)
+	player:GetAttributeChangedSignal(Attributes.WATCHING):Connect(update)
 	player.CharacterRemoving:Connect(stop)
 	task.spawn(function()
 		while true do
