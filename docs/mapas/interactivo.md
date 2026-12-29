@@ -25,7 +25,22 @@ Quien modela pone **marcas** en su escena de Blender. El constructor las convier
 | `Luz` | — | `EventLight` | foco que se apaga en el apagón |
 | `Agua` | — | `TideWater` + `LowY`, `HighY` | superficie que sube con la marea |
 
-Las piezas que se mueven por su cuenta (tren que pasa, barras, pisos que se apagan) usan la etiqueta `Obstacle` que ya existe: `Kind` = `Spin`, `Slide` o `Blink`.
+Las piezas que se mueven por su cuenta van en `MOVILES` (un renglón por modelo, con su nombre en `n`) y reciben la etiqueta `Obstacle`:
+
+| `Kind` | Qué hace | Datos |
+|---|---|---|
+| `Spin` | gira sin parar | `Speed` (radianes por segundo), `Pivot`, `Axis` |
+| `Slide` | va y viene | `Offset` (a cada lado de donde está), `Period` |
+| `Blink` | piso que se apaga | `Period`, `OnFraction` |
+| `Swing` | flipper: descansa, da un golpe rápido y regresa | `Pivot`, `Axis`, `Angle` (radianes, con signo), `Period` |
+| `Roll` | bola que va y viene rodando | `Offset`, `Period`. El radio sale del alto de la pieza |
+| `Bump` | tope quieto: te rebota y brilla | — |
+
+- `Knock` (studs por segundo) dice cuánto empuja; sin él no empuja. `Phase` (parte del ciclo, de 0 a 1) desfasa; sin ella, cada copia va a su tiempo.
+- `Local` = 1: `Pivot`, `Offset` y `Axis` se miden desde la copia y giran con ella. Úsalo si pones varias copias del mismo modelo.
+- `FromCross` = N: la pieza aparece hasta el cruce N de la Estampida. Con 0, la copia 1 sale en el cruce 1, la 2 en el 2, y así.
+
+Un mapa de Estampida trae además `zonas` en `extras.json`: `ZonaA` (X negativa) y `ZonaB`, cada una con `n`, `centro` y `medida`. Los colores de neón van en `neon`: nombre del modelo y color de 0 a 255.
 
 ### Lo que lee el código
 

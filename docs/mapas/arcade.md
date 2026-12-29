@@ -2,6 +2,27 @@
 
 Eres del tamaño de un juguete y corres entre maquinitas gigantes encendidas, bajo un túnel de luces y con un sol retro al fondo. Los humanos la cruzan de punta a punta mientras los zombies los esperan en medio. Decisión: [D-22](../DECISIONES.md).
 
+> **En obra (subfase 4.23):** el arcade se rehace como un pinball gigante. El diseño nuevo está justo abajo; lo que sigue después describe la versión `arcade-2`, que sirve hasta que la nueva quede probada.
+
+## Versión 3: pinball gigante
+
+Eres del tamaño de un juguete y cruzas una mesa de pinball encendida. **Cada cruce mete una bola gigante más:** en el último hay cuatro rodando a la vez. Ese es el momento para grabar.
+
+**Medidas.** Mesa de unos 400 × 400 contando lo que se ve alrededor. Pista: 380 de largo (X) por 160 de ancho. Zonas seguras de 40 × 160 en los dos extremos (X de −190 a −150 y de 150 a 190). Se cruzan **300 studs, igual que antes**, para conservar los tiempos. La pista se ve igual desde los dos lados (girada 180°), porque se cruza de ida y de vuelta.
+
+| X (y su espejo) | Tramo | Qué hay |
+|---|---|---|
+| 150 a 112 | **Salida** | 4 resortes que te lanzan unos 55 studs, y 2 pares de flippers que dan un golpe cada pocos segundos |
+| 112 a 62 | **Topes** | 8 o más topes redondos que te rebotan, trampolines y un carril para la bola |
+| 62 a 22 | **Drenaje** | Hoyo con 4 caminos: puente ancho y seguro, pisos que se apagan, topes para saltar y una rampa alta con barandal |
+| 22 a −22 | **Centro** | Isla con el gran letrero, 2 carriles de bola, escondites, power-ups y una palanca que baja las dianas y abre un atajo sobre el hoyo |
+
+- **Siempre hay un camino lento y seguro de 14 o más de ancho** de zona a zona, sin saltos ni golpes de flipper.
+- Los huecos entre topes miden 14 o más: rebotas, pero no te quedas atorado.
+- Nada convierte a nadie: los golpes solo empujan y caer al hoyo te regresa al último piso firme.
+- **El cruce termina antes si ya llegaron todos** (idea 26): no se espera el reloj.
+- Color: noche de neón. Cian en la zona azul, rosa en medio, naranja al final, sobre azul marino y morado.
+
 - **Versión:** `arcade-2`, 510 piezas. Constructor: [construir-mapas-extra.luau](../../scripts/map/construir-mapas-extra.luau).
 - **Tamaño:** 360 studs de zona a zona, 70 de ancho. Zona azul al oeste y zona naranja al este.
 - **Funciona en los dos sentidos:** los cruces van de ida y de vuelta.
