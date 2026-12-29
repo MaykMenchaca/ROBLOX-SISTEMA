@@ -6,7 +6,7 @@ from kit import *; import kit,mesh
 from math import sin,cos,pi,radians as rad,degrees as deg,hypot,atan2
 t0=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); R=random.Random(11)
 RAPIDO=bool(os.environ.get('RAPIDO')); FOTO=os.environ.get('FOTO')
-Ms={}; I=[]; COL={}; MARCAS=[]; PUERTAS=[]; MOVILES=[]; NEON={}; P={}; LUZ={}
+Ms={}; I=[]; COL={}; MARCAS=[]; PUERTAS=[]; MOVILES=[]; NEON={}; P={}; LUZ={}; FOTOLUZ=dict(sol='#AFC6FF',fuerza=2.2,cielo='#7E95C6',ambiente=.75)   # luz de las fotos rápidas: de noche
 def mod(n): Ms[n]=Mod(n); return Ms[n]
 def tr(x,y,z=0,rz=0): return M.Translation((x,y,z))@M.Rotation(rz,4,'Z')
 def pon(n,x=0,y=0,z=0,rz=0,s=1): I.append((n,tr(x,y,z,rz)@M.Scale(s,4)))
@@ -148,10 +148,10 @@ def fotografiar(fotos):
         if n not in D:
             q=Ms[n]; bmesh.ops.triangulate(q.bm,faces=[f for f in q.bm.faces if len(f.verts)>4]); me=bpy.data.meshes.new(n); sm=[bool(f[q.sm]) for f in q.bm.faces]; q.bm.to_mesh(me); me.polygons.foreach_set('use_smooth',sm); me.set_sharp_from_angle(angle=rad(50)); me.materials.append(bri if n in NEON else base); D[n]=me
         o=bpy.data.objects.new(n,D[n]); o.matrix_world=mt; S.collection.objects.link(o)
-    l=bpy.data.lights.new('sol','SUN'); l.energy=2.2; l.color=lin(hx('#AFC6FF')); o=bpy.data.objects.new('sol',l); o.rotation_euler=(rad(48),rad(-14),rad(-40)); S.collection.objects.link(o)
+    l=bpy.data.lights.new('sol','SUN'); l.energy=FOTOLUZ['fuerza']; l.color=lin(hx(FOTOLUZ['sol'])); o=bpy.data.objects.new('sol',l); o.rotation_euler=(rad(48),rad(-14),rad(-40)); S.collection.objects.link(o)
     for t,_,mt in MARCAS:
         if t=='Luz': l=bpy.data.lights.new('p','POINT'); l.energy=5200; l.color=lin(hx('#FFD08A')); l.shadow_soft_size=1; l.use_shadow=False; o=bpy.data.objects.new('p',l); o.matrix_world=mt; S.collection.objects.link(o)
-    W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; bg=next(x for x in W.node_tree.nodes if x.type=='BACKGROUND'); bg.inputs[0].default_value=(*lin(hx('#7E95C6')),1); bg.inputs[1].default_value=.75
+    W=bpy.data.worlds.new('w'); S.world=W; W.use_nodes=True; bg=next(x for x in W.node_tree.nodes if x.type=='BACKGROUND'); bg.inputs[0].default_value=(*lin(hx(FOTOLUZ['cielo'])),1); bg.inputs[1].default_value=FOTOLUZ['ambiente']
     mo=[i.identifier for i in S.render.bl_rna.properties['engine'].enum_items]; S.render.engine=next(x for x in('BLENDER_EEVEE','BLENDER_EEVEE_NEXT') if x in mo); S.eevee.taa_render_samples=12
     S.view_settings.view_transform='Standard'; S.render.resolution_x=1400; S.render.resolution_y=788; S.render.image_settings.file_format='JPEG'
     for n,cam,mira,le in fotos:

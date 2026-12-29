@@ -1,6 +1,6 @@
 # Mapas siguientes: Salón Gigante, Pueblo de la Niebla y Hospital
 
-Elegidos por Mayk el 2026-12-29 después de ver nueve maquetas en imagen. Son **dos mapas aparte**: uno colorido y uno serio. **El Pueblo ya está construido** ([pueblo.md](pueblo.md)) y también el Hospital ([hospital.md](hospital.md)); el Salón Gigante todavía no, y falta decidir cuándo se hace. Las decisiones [D-22](../DECISIONES.md) y [D-27](../DECISIONES.md) siguen hablando de 3 mapas en el lanzamiento: falta decidir si el Pueblo y el Hospital también entran.
+Elegidos por Mayk el 2026-12-29 después de ver nueve maquetas en imagen. Son **dos mapas aparte**: uno colorido y uno serio. **El Pueblo ya está construido** ([pueblo.md](pueblo.md)) y también el Hospital ([hospital.md](hospital.md)); del Salón Gigante solo hay una muestra. Las decisiones [D-22](../DECISIONES.md) y [D-27](../DECISIONES.md) siguen hablando de 3 mapas en el lanzamiento: falta decidir si el Pueblo y el Hospital también entran.
 
 Lo elegido es la idea y el aspecto de cada imagen. Las zonas, tiempos y medidas de abajo son **propuesta** hasta el playtest.
 
@@ -9,6 +9,14 @@ Lo elegido es la idea y el aspecto de cada imagen. Las zonas, tiempos y medidas 
 ![Maqueta del Salón Gigante](img/salon-gigante.jpg)
 
 Eres del tamaño de un lápiz y corres por un salón de clases enorme.
+
+![Muestra del Salón Gigante en Roblox](img/salon-muestra.jpg)
+
+**Solo hay una muestra de una esquina** (segunda imagen), fotografiada en Roblox. El mapa completo se dibuja cuando Mayk apruebe el estilo. La muestra se hace con `scripts/map/salon/`.
+
+- **Escala:** la mesa mide 22 studs de alto y el jugador 5. Cada libro de la escalera sube 4.4, para que se alcance de un salto.
+- **Luz:** cálida, ambiente (176, 164, 148) y exterior (206, 194, 176). Con la luz azulada de siempre, las paredes se ven grises. El techo no hace sombra, para que entre el sol.
+- Los muñecos y las rayas del viento son solo de la muestra.
 
 - **Zonas:** piso, mesas y libreros. Se sube por la escalera de libros y se cruza de mesa a mesa por el puente de regla.
 - **Escondites:** mochila abierta, debajo de las mesas y caja de colores.
