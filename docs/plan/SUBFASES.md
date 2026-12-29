@@ -1205,6 +1205,8 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Skills:** roblox-game-design
 - **Issue:**
 
+**Hecha (28 dic 2026).** Probada con 1 jugador; falta un teléfono de verdad.
+
 **Objetivo:** un momento de clip en cada cruce.
 
 **Entregables:**
@@ -1212,8 +1214,8 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - Cerrar el cruce antes si ya llegaron todos (idea 26)
 
 **Criterio de salida:**
-- [ ] Ninguna pieza del pinball convierte ni deja atorado a nadie
-- [ ] Tiempos de cruce medidos otra vez, como en [arcade.md](../mapas/arcade.md)
+- [x] Ninguna pieza del pinball convierte ni deja atorado a nadie
+- [x] Tiempos de cruce medidos otra vez, como en [arcade.md](../mapas/arcade.md)
 
 ### 4.24 · Votación de mapa
 - **Fase:** 4

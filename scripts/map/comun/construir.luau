@@ -64,11 +64,21 @@ local function buscar(lista, nombre)
 end
 
 -- Piezas que se mueven solas (las mueve ObstacleController en cada pantalla).
-local function animar(pieza, movil, numero)
+-- `sitio` es dónde quedó la copia y `escala` su tamaño: con Local, todo se mide desde ahí.
+local function animar(pieza, movil, numero, sitio, escala)
 	for clave, valor in movil do
-		if clave == "Pivot" then
-			pieza:SetAttribute(clave, CENTRO + Vector3.new(unpack(valor)))
-		elseif clave ~= "n" then
+		if clave == "FromCross" then
+			pieza:SetAttribute(clave, if valor == 0 then numero else valor)
+		elseif clave == "Pivot" then
+			local punto = Vector3.new(unpack(valor))
+			pieza:SetAttribute(
+				clave,
+				if movil.Local then sitio * (punto * escala) else CENTRO + punto
+			)
+		elseif movil.Local and (clave == "Offset" or clave == "Axis") then
+			local giro = sitio:VectorToWorldSpace(Vector3.new(unpack(valor)))
+			pieza:SetAttribute(clave, if clave == "Offset" then giro * escala else giro)
+		elseif clave ~= "n" and clave ~= "Local" then
 			pieza:SetAttribute(
 				clave,
 				if typeof(valor) == "table" then Vector3.new(unpack(valor)) else valor
@@ -78,7 +88,7 @@ local function animar(pieza, movil, numero)
 	if movil.Kind ~= "Spin" and not movil.Phase then
 		pieza:SetAttribute("Phase", numero * 1.3) -- que no vayan todas al mismo tiempo
 	end
-	if movil.Kind == "Blink" then
+	if movil.Kind == "Blink" or movil.Kind == "Swing" then
 		pieza.CanCollide = true
 	end
 	CollectionService:AddTag(pieza, "Obstacle")
@@ -108,6 +118,10 @@ return function(datos, prefijo)
 	local mapa = Instance.new("Model")
 	mapa.Name = datos.id
 	local carpetas = {}
+	local neon = table.clone(NEON)
+	for nombre, c in datos.neon or {} do
+		neon[nombre] = Color3.fromRGB(unpack(c))
+	end
 	for _, nombre in { "Vista", "Choques", "Marcas", "Spawns", "BuffSpawns" } do
 		local carpeta = Instance.new("Folder")
 		carpeta.Name = nombre
@@ -134,12 +148,12 @@ return function(datos, prefijo)
 				base.CanCollide = false
 				base.CanTouch = false
 				base.CanQuery = false
-				base.Material = if NEON[nombre]
+				base.Material = if neon[nombre]
 					then Enum.Material.Neon
 					elseif esAgua then Enum.Material.Glass
 					else Enum.Material.SmoothPlastic
-				base.Color = NEON[nombre] or Color3.new(1, 1, 1)
-				base.CastShadow = not empieza(nombre, SIN_SOMBRA)
+				base.Color = neon[nombre] or Color3.new(1, 1, 1)
+				base.CastShadow = not neon[nombre] and not empieza(nombre, SIN_SOMBRA)
 				local centro = Vector3.new(unpack(malla.centro))
 				local movil = buscar(datos.moviles, nombre)
 				local esPuerta = buscar(datos.puertas, nombre) ~= nil
@@ -148,7 +162,7 @@ return function(datos, prefijo)
 					pieza.Size = base.Size * i[5]
 					pieza.CFrame = lugar(i[1], i[2], i[3], i[4]) * CFrame.new(centro * i[5])
 					if movil then
-						animar(pieza, movil, numero)
+						animar(pieza, movil, numero, lugar(i[1], i[2], i[3], i[4]), i[5])
 					end
 					if esPuerta then
 						hacerPuerta(pieza, datos.puertas)
@@ -183,6 +197,18 @@ return function(datos, prefijo)
 		local medida = Vector3.new(c[6], c[7], c[8])
 		invisible("Choque", c[1], lugar(c[2], c[3], c[4], c[5]), medida, true).Parent =
 			carpetas.Choques
+	end
+
+	-- Zonas seguras de la Estampida.
+	if datos.zonas then
+		local zonas = Instance.new("Folder")
+		zonas.Name = "Zonas"
+		zonas.Parent = mapa
+		for _, z in datos.zonas do
+			local centro, medida = Vector3.new(unpack(z.centro)), Vector3.new(unpack(z.medida))
+			local sitio = lugar(centro.X, centro.Y, centro.Z)
+			invisible(z.n, "box", sitio, medida, false).Parent = zonas
+		end
 	end
 
 	-- Mar lejano: una malla mide 2048 como máximo, así que el horizonte se completa con losas.

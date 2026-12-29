@@ -865,6 +865,10 @@ function SelfTests.run(): (number, number)
 	checkEnd(20, 1, 20, true)
 	checkEnd(19.9, 1, 19.9, false)
 
+	check("llegaron todos", StampedeRules.everyoneArrived(3, 3))
+	check("falta uno por llegar", not StampedeRules.everyoneArrived(3, 2))
+	check("sin humanos no hay llegada", not StampedeRules.everyoneArrived(0, 0))
+
 	local function checkWinner(humans: number, zombies: number, done: boolean, want: string?)
 		check(
 			`getWinner {humans} {zombies} {done}`,
@@ -2164,6 +2168,20 @@ function SelfTests.run(): (number, number)
 		check("piso encendido", ObstacleRules.blink(0, 4, 0, 0.5, 0.5) == "On")
 		check("piso avisa", ObstacleRules.blink(1.6, 4, 0, 0.5, 0.5) == "Warning")
 		check("piso apagado", ObstacleRules.blink(2.5, 4, 0, 0.5, 0.5) == "Off")
+		-- Flipper cada 4 s: el golpe empieza 0.79 s antes de que acabe el ciclo.
+		local rest, restUp = ObstacleRules.swing(1, 4, 0)
+		check("flipper descansa", rest == 0 and not restUp)
+		local up, rising = ObstacleRules.swing(4 - 0.79 + 0.07, 4, 0)
+		check("flipper sube", close(up, 0.5) and rising)
+		local top, topRising = ObstacleRules.swing(4 - 0.79 + 0.2, 4, 0)
+		check("flipper arriba no golpea", top == 1 and not topRising)
+		local down, downRising = ObstacleRules.swing(4 - 0.225, 4, 0)
+		check("flipper baja", close(down, 0.5) and not downRising)
+		check("bola da una vuelta", close(ObstacleRules.rollAngle(16 * math.pi, 8), 2 * math.pi))
+		check("bola del primer cruce", ObstacleRules.hasEntered(1, 1))
+		check("bola del primer cruce al visitar", ObstacleRules.hasEntered(1, 0))
+		check("bola que aún no entra", not ObstacleRules.hasEntered(3, 2))
+		check("pieza sin cruce", ObstacleRules.hasEntered(0, 0))
 		local bar = CFrame.new(0, 2, 0)
 		local size = Vector3.new(10, 1, 1)
 		local function hits(position: Vector3): boolean

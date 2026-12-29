@@ -168,7 +168,7 @@ Cada línea es una subfase: **ID · título** (semanas). Detalle en [plan/SUBFAS
 - 4.21 · Ciudad invadida: metro y apagón (S9) · jugable; falta el teléfono
 - 4.24 · Votación de mapa ✔
 - 4.22 · Esmeralda grande con marea (S10) · jugable; falta el teléfono
-- 4.23 · Arcade pinball (S10–S11)
+- 4.23 · Arcade pinball (S10–S11) · jugable; falta el teléfono
 
 **4D · Lobby "La Plaza"**
 - 4.25 · Diseño de La Plaza ✔

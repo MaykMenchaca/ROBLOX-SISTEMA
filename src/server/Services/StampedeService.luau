@@ -119,6 +119,19 @@ local function sampleArrivals(zone: StampedeRules.Zone)
 	end
 end
 
+-- ¿Ya llegaron todos los humanos que siguen en la ronda? Solo cuentan los que aún son humanos:
+-- quien llegó, se salió de la zona y lo atraparon ya no.
+local function everyoneArrived(): boolean
+	local humans = InfectionService.getHumans()
+	local count = 0
+	for _, player in humans do
+		if arrived[player] then
+			count += 1
+		end
+	end
+	return StampedeRules.everyoneArrived(#humans, count)
+end
+
 -- Una vuelta del bucle de guardia.
 local function guardStep()
 	local current = zones
@@ -160,6 +173,7 @@ end
 local function resolveCross(targetName: StampedeRules.ZoneName, target: StampedeRules.Zone)
 	GrabService.endRound()
 	PlayerStateService.resetAll()
+	home = targetName -- va primero: también vale si queda un solo humano (prueba en solitario)
 	-- Con un solo humano, gana él: no se convierte aunque no haya llegado.
 	if #InfectionService.getHumans() == 1 then
 		return
@@ -184,7 +198,6 @@ local function resolveCross(targetName: StampedeRules.ZoneName, target: Stampede
 			RoundStatsService.recordCross(player)
 		end
 	end
-	home = targetName
 end
 
 -- ¿El mapa permite jugar Estampida? (tiene las dos zonas)
@@ -258,7 +271,11 @@ function StampedeService.runCrosses(hooks: CrossHooks): boolean
 		setCross(index, targetName, target.cframe.Position)
 		GrabService.enable()
 		local seconds = StampedeRules.crossTime(index, rules.first, rules.step, rules.minimum)
-		if not hooks.countdown(seconds, hooks.isOver) then
+		-- El cruce se corta si ya hay ganador o si ya llegaron todos (no se espera el reloj).
+		local finished = hooks.countdown(seconds, function()
+			return hooks.isOver() or everyoneArrived()
+		end)
+		if not finished and hooks.isOver() then
 			return false
 		end
 
