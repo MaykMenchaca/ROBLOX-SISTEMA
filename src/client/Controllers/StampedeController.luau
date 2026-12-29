@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
 local Config = require(Shared:WaitForChild("Config"))
 local HudText = require(Shared:WaitForChild("HudText"))
+local Maps = require(Shared:WaitForChild("Maps"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
 
 local HudController = require(script.Parent.HudController)
@@ -106,6 +107,18 @@ local function updateArrow()
 	billboard.Enabled = true
 end
 
+-- Desde el segundo cruce, algunos mapas cambian algo (p. ej. entra otra bola).
+local function crossNews(): string?
+	local number = ReplicatedStorage:GetAttribute(Attributes.CROSS_NUMBER)
+	local mapa = workspace:FindFirstChild("Mapa")
+	local id = mapa and mapa:GetAttribute("MapId")
+	if typeof(number) ~= "number" or number < 2 or typeof(id) ~= "string" then
+		return nil
+	end
+	local info = Maps.get(id)
+	return if info then info.crossNews else nil
+end
+
 -- Silbato y aviso grande al empezar un cruce (el servidor pone el destino antes que el número).
 -- El aviso lo dibuja el HudController: así nunca se encima con otros avisos.
 local function onCrossNumberChanged()
@@ -118,7 +131,7 @@ local function onCrossNumberChanged()
 		SoundService:PlayLocalSound(whistle)
 	end
 	HudController.announce(
-		`¡SILBATO! ¡A la zona {zone}!`,
+		`{crossNews() or "¡SILBATO!"} ¡A la zona {zone}!`,
 		ZONE_COLORS[target],
 		Config.CROSS_BANNER_TIME
 	)

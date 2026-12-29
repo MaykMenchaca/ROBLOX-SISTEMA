@@ -5,6 +5,11 @@
 
 export type BlinkState = "On" | "Warning" | "Off"
 
+-- Flipper: segundos que tarda en subir, en quedarse arriba y en volver a su lugar.
+local SWING_UP = 0.14
+local SWING_HOLD = 0.2
+local SWING_DOWN = 0.45
+
 local ObstacleRules = {}
 
 -- Ángulo (radianes) de una barra que gira a `speed` rad/s.
@@ -34,6 +39,33 @@ function ObstacleRules.blink(
 		return "Warning"
 	end
 	return "On"
+end
+
+-- Flipper: cuánto está levantado (0 = descansa, 1 = arriba) y si va subiendo (solo ahí golpea).
+-- El golpe va al final del ciclo: casi todo el tiempo descansa.
+function ObstacleRules.swing(now: number, period: number, phase: number): (number, boolean)
+	local move = SWING_UP + SWING_HOLD + SWING_DOWN
+	local safePeriod = math.max(period, move)
+	local elapsed = ((now / safePeriod + phase) % 1) * safePeriod - (safePeriod - move)
+	if elapsed < 0 then
+		return 0, false
+	elseif elapsed < SWING_UP then
+		return elapsed / SWING_UP, true
+	elseif elapsed < SWING_UP + SWING_HOLD then
+		return 1, false
+	end
+	return 1 - (elapsed - SWING_UP - SWING_HOLD) / SWING_DOWN, false
+end
+
+-- Bola que rueda: giro (radianes) después de avanzar `travel` studs.
+function ObstacleRules.rollAngle(travel: number, radius: number): number
+	return travel / math.max(radius, 0.1)
+end
+
+-- ¿Ya entró al juego una pieza que sale hasta el cruce `from`? Fuera de Estampida
+-- (cruce 0) se ven las del primero.
+function ObstacleRules.hasEntered(from: number, crossNumber: number): boolean
+	return math.max(crossNumber, 1) >= from
 end
 
 -- ¿La caja (`cframe`, `size`) toca al personaje? Se le trata como un cilindro: centro

@@ -61,7 +61,11 @@ L += ['\t},', '\tmarcas = {'] + ['\t\t%s,' % fila(c) for c in ex['marcas']]
 L += ['\t},', '\tvuelos = {'] + ['\t\t["%s"] = %s,' % (m[1], num(vuelo(m, llegadas[m[1]], llegadas[m[1]][3] - m[3]))) for m in ex['marcas'] if m[0] == 'LanzadorA']
 L += ['\t},', '\tpuertas = {'] + ['\t\t%s,' % tabla(p) for p in ex.get('puertas', [])]
 L += ['\t},', '\tmoviles = {'] + ['\t\t%s,' % tabla(p) for p in ex.get('moviles', [])]
-L += ['\t},'] + (['\tagua = %s,' % tabla(ex['agua'])] if ex.get('agua') else []) + ['}', '']
+L += ['\t},']
+if ex.get('agua'): L += ['\tagua = %s,' % tabla(ex['agua'])]
+if ex.get('zonas'): L += ['\tzonas = {'] + ['\t\t%s,' % tabla(z) for z in ex['zonas']] + ['\t},']
+if ex.get('neon'): L += ['\tneon = %s,' % tabla(ex['neon'])]
+L += ['}', '']
 open(A + 'datos.luau', 'w', encoding='utf-8', newline='\n').write('\n'.join(L))
 print('triángulos', sum(m['t'] * len(m['i']) for m in man), 'mallas', len(man),
       'piezas', sum(len(m['i']) for m in man), 'choques', len(ex['cols']), 'sin subir', sum(m['f'] not in ids for m in man))

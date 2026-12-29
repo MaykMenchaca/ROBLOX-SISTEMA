@@ -36,6 +36,7 @@ export type MapInfo = {
 	color: Color3, -- color del nombre en los menús
 	photo: string?, -- foto para la tarjeta de votar
 	cross: CrossRules?,
+	crossNews: string?, -- aviso desde el segundo cruce (qué cambió en el mapa)
 	mood: Mood?,
 	event: MapEventRules.EventInfo?, -- evento durante la ronda (lo corre MapEventService)
 }
@@ -87,6 +88,7 @@ local LIST: { [string]: MapInfo } = {
 		modes = { "Stampede" },
 		color = Color3.fromRGB(240, 90, 220),
 		cross = { first = 54, step = 3, minimum = 45, count = 4, coins = 6 },
+		crossNews = "¡ENTRA OTRA BOLA!",
 		mood = {
 			clockTime = 14, -- de noche Roblox apaga el cielo pintado
 			brightness = 1.2,

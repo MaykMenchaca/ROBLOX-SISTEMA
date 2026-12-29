@@ -73,6 +73,11 @@ function StampedeRules.shouldEndCross(
 	return now >= lastOpenAt + grace
 end
 
+-- ¿Ya llegaron todos los humanos que quedan? Entonces no hay que esperar el reloj.
+function StampedeRules.everyoneArrived(humans: number, arrivedHumans: number): boolean
+	return humans > 0 and arrivedHumans >= humans
+end
+
 -- Ganador de la Estampida, o nil si la ronda sigue. Un solo humano gana al instante.
 function StampedeRules.getWinner(
 	humans: number,

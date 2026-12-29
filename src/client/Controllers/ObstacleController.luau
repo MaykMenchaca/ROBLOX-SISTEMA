@@ -4,6 +4,10 @@
 --   Spin  = gira alrededor de "Pivot" (Vector3) a "Speed" rad/s. "Axis" es su eje (de pie si falta).
 --   Slide = va y viene "Offset" (Vector3) cada "Period" segundos.
 --   Blink = piso que se apaga: "Period" y "OnFraction".
+--   Swing = flipper: gira "Angle" (radianes) alrededor de "Pivot" con un golpe rápido cada "Period".
+--   Roll  = bola que va y viene "Offset" rodando. Su radio es la mitad de su alto.
+--   Bump  = tope quieto que rebota a quien lo toca y brilla.
+-- "FromCross" = la pieza aparece hasta ese cruce de la Estampida.
 -- "Phase" las desfasa y "Knock" (studs/s) dice cuánto empujan (sin él, no empujan).
 -- La posición sale de la hora del servidor, así que todos ven lo mismo sin mensajes.
 -- Los géiseres llevan la etiqueta "Launcher", con "Target" (Vector3) y "Flight" (segundos).
@@ -28,6 +32,8 @@ local LAUNCHER_TAG = "Launcher"
 local BLINK_WARNING = 0.9 -- segundos que parpadea un piso antes de apagarse
 local HIT_COOLDOWN = 0.8 -- segundos entre golpes (da tiempo de quitarse)
 local HIT_TIME = 0.28 -- cuánto dura el empujón (segundos)
+local BUMP_COOLDOWN = 0.35 -- segundos entre rebotes en los topes: más seguido, como en un pinball
+local BUMP_GLOW = 0.18 -- segundos que brilla un tope al rebotar
 local HIT_LIFT = 34 -- brinco del golpe (studs/s hacia arriba)
 local BODY_RADIUS = 1.4 -- medio ancho del personaje (studs)
 local BODY_BELOW = 2.8 -- del centro a los pies (studs)
@@ -47,6 +53,9 @@ type Obstacle = {
 	phase: number,
 	onFraction: number,
 	knock: number,
+	angle: number,
+	fromCross: number,
+	hidden: boolean, -- todavía no entra al juego
 	color: Color3,
 	transparency: number,
 	canCollide: boolean,
@@ -89,6 +98,9 @@ local function watchObstacle(instance: Instance)
 		phase = numberOf(instance, "Phase", 0),
 		onFraction = numberOf(instance, "OnFraction", 0.6),
 		knock = numberOf(instance, "Knock", 0),
+		angle = numberOf(instance, "Angle", 0),
+		fromCross = numberOf(instance, "FromCross", 0),
+		hidden = false,
 		color = instance.Color,
 		transparency = instance.Transparency,
 		canCollide = instance.CanCollide,
@@ -120,9 +132,10 @@ end
 -- Dirección (horizontal) del golpe: hacia donde se mueve la pieza en ese punto.
 local function hitDirection(info: Obstacle, cframe: CFrame, position: Vector3, now: number): Vector3
 	local direction: Vector3
-	if info.kind == "Spin" then
+	if info.kind == "Spin" or info.kind == "Swing" then
 		local arm = position - info.pivot
-		direction = Vector3.new(arm.Z, 0, -arm.X) * info.speed
+		local turn = if info.kind == "Spin" then info.speed else info.angle
+		direction = Vector3.new(arm.Z, 0, -arm.X) * turn
 	else
 		local ahead = ObstacleRules.slide(now + 0.05, info.period, info.phase)
 			- ObstacleRules.slide(now, info.period, info.phase)
@@ -140,6 +153,46 @@ local function hitDirection(info: Obstacle, cframe: CFrame, position: Vector3, n
 	return direction.Unit
 end
 
+-- Dónde va la pieza en este momento y si puede golpear.
+local function place(info: Obstacle, now: number): (CFrame, boolean)
+	if info.kind == "Spin" or info.kind == "Swing" then
+		local angle: number
+		local strikes = true
+		if info.kind == "Spin" then
+			angle = ObstacleRules.spinAngle(now, info.speed, info.phase)
+		else
+			local amount, rising = ObstacleRules.swing(now, info.period, info.phase)
+			angle = info.angle * amount
+			strikes = rising
+		end
+		local pivot = CFrame.new(info.pivot)
+		return pivot * CFrame.fromAxisAngle(info.axis, angle) * pivot:ToObjectSpace(info.base),
+			strikes
+	elseif info.kind == "Bump" then
+		return info.base, true
+	end
+	return info.base + info.offset * ObstacleRules.slide(now, info.period, info.phase), true
+end
+
+-- La bola se dibuja girada según lo que avanzó; para los golpes cuenta sin girar.
+local function rolled(info: Obstacle, cframe: CFrame): CFrame
+	local travel = cframe.Position - info.base.Position
+	local axis = -info.offset:Cross(Vector3.yAxis) -- horizontal, de lado al avance
+	if axis.Magnitude < 0.001 then
+		return cframe
+	end
+	local signed = travel:Dot(info.offset.Unit)
+	local turn = CFrame.fromAxisAngle(axis.Unit, ObstacleRules.rollAngle(signed, info.size.Y / 2))
+	return CFrame.new(cframe.Position) * turn * info.base.Rotation
+end
+
+local function glow(part: BasePart, info: Obstacle)
+	part.Color = Color3.new(1, 1, 1)
+	task.delay(BUMP_GLOW, function()
+		part.Color = info.color
+	end)
+end
+
 local function step()
 	if next(obstacles) == nil and next(launchers) == nil then
 		return
@@ -147,7 +200,9 @@ local function step()
 	local now = Workspace:GetServerTimeNow()
 	local root, humanoid = LocalPush.getRoot()
 	local position = root and root.Position
-	local canHit = os.clock() - lastHit >= HIT_COOLDOWN
+	local sinceHit = os.clock() - lastHit
+	local wasHit = false
+	local crossNumber = numberOf(ReplicatedStorage, Attributes.CROSS_NUMBER, 0)
 	local parts: { BasePart } = {}
 	local cframes: { CFrame } = {}
 
@@ -158,19 +213,27 @@ local function step()
 			applyBlink(part, info, state, now)
 			continue
 		end
-		local cframe: CFrame
-		if info.kind == "Spin" then
-			local angle = ObstacleRules.spinAngle(now, info.speed, info.phase)
-			local pivot = CFrame.new(info.pivot)
-			cframe = pivot * CFrame.fromAxisAngle(info.axis, angle) * pivot:ToObjectSpace(info.base)
-		else
-			local amount = ObstacleRules.slide(now, info.period, info.phase)
-			cframe = info.base + info.offset * amount
+		local hidden = not ObstacleRules.hasEntered(info.fromCross, crossNumber)
+		if hidden ~= info.hidden then
+			info.hidden = hidden
+			part.Transparency = if hidden then 1 else info.transparency
 		end
-		table.insert(parts, part)
-		table.insert(cframes, cframe)
+		if hidden then
+			continue
+		end
+		local cframe, strikes = place(info, now)
+		if info.kind == "Swing" then
+			-- Quieto estorba el paso; mientras se mueve no, para no aplastar a nadie.
+			part.CanCollide = info.canCollide and cframe:FuzzyEq(info.base, 0.001)
+		end
+		if info.kind ~= "Bump" then
+			table.insert(parts, part)
+			table.insert(cframes, if info.kind == "Roll" then rolled(info, cframe) else cframe)
+		end
 
-		if canHit and info.knock > 0 and root and humanoid and position then
+		local ready = not wasHit
+			and sinceHit >= (if info.kind == "Bump" then BUMP_COOLDOWN else HIT_COOLDOWN)
+		if ready and strikes and info.knock > 0 and root and humanoid and position then
 			if
 				ObstacleRules.touches(
 					cframe,
@@ -181,8 +244,11 @@ local function step()
 					BODY_ABOVE
 				)
 			then
-				canHit = false
+				wasHit = true
 				lastHit = os.clock()
+				if info.kind == "Bump" then
+					glow(part, info)
+				end
 				local push = hitDirection(info, cframe, position, now) * info.knock
 				LocalPush.apply(root, humanoid, push + Vector3.new(0, HIT_LIFT, 0), HIT_TIME)
 				if hitSound then
