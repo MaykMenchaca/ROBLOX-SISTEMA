@@ -101,6 +101,7 @@ SkillService ──► HeldItemService
 TrainingService ──► SkillService, InfectionService
 
 SprintService ──► MovementService, PlayerStateService
+MapEventService ──► SprintService (susto del apagón)
 BuffService ──► SprintService, SkillService, InfectionService, PlayerStateService
 
 ShopService ──► DataService, SkillService, SkinService
@@ -178,6 +179,12 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `AimRules` (en `src/shared`) | existe | 1b | Lógica pura de la mira: valida dirección (largo unitario, `WATER_AIM_MIN_Y`, `WATER_AIM_MIN_FACING`) y el acierto por cono (`WATER_AIM_CONE`, `WATER_AIM_RADIUS`, `WATER_AIM_VERTICAL_SLACK`) |
 | `CameraRig` | existe | 1b | Cliente: único dueño de `Humanoid.CameraOffset` (temblor y hombro) y de `Camera.FieldOfView` |
 | `SkillController` | existe | 4.8 | Botón de habilidad con recarga visible; solo pide (`RequestSkill`) y muestra. Ya no tiene "cambiar": la habilidad se elige en la tienda (4.6) |
+| `HotbarController` | existe | A oscuras | Barra de abajo del humano: elige herramienta (`RequestSelectSkill`) y prende o apaga la linterna (`RequestLamp`); solo pide y muestra |
+| `LampService` | existe | A oscuras | Dueño del atributo `LampOff`; lo borra al cambiar de bando |
+| `FlashlightController` + `LampModel` | existe | A oscuras | Dibuja la linterna en la mano, su luz y los ojos de los zombies, en mapas de noche y durante el apagón |
+| `SilhouetteController` | existe | A oscuras | Solo para el zombie: siluetas de los humanos al empezar (`Revealing`) y destellos a oscuras |
+| `NameTagController` | existe | A oscuras | Dueño de `Humanoid.DisplayDistanceType`: sin nombres en los mapas |
+| `SightRules` (en `src/shared`) | existe | A oscuras | Reglas puras: cuándo está oscuro, cuándo hay linternas y cuándo se ven las siluetas |
 | `StampedeController` (cliente) | existe | 5.2 | Silbato, aviso del cruce (con `HudController.announce`) y flecha "¡AQUÍ!" (solo humanos); solo lee `CrossNumber`, `CrossTarget` y `CrossTargetPosition` y muestra |
 | `CoinsController` (cliente) | existe | 4.5 / v2 | Píldora de monedas arriba al centro (fila compartida `UiTheme.topRow`), con "+N" que vuela hacia ella; solo lee el atributo `Coins` |
 | `ShopController` | existe | 4.6 | Muestra la tienda y pide comprar o equipar (`RequestBuyItem`, `RequestEquipItem`); solo pide y muestra |
@@ -198,6 +205,7 @@ Compras con Robux (Fase 5) irán en un único `MonetizationService` con `Process
 | `TimeLeft` | number (s) | RoundService | HudController |
 | `PlayerCount` | number | RoundService | HudController |
 | `HumansLeft` | number | RoundService | HudController |
+| `Revealing` | boolean o nil (los zombies, quietos, ven las siluetas) | RoundService | SilhouetteController, HudController |
 | `Winner` | string (`""`, Humanos, Zombies) | RoundService | HudController |
 | `LastSurvivor` | string (DisplayName) | RoundService | HudController |
 | `Mode` | string (`Types.Mode`: Infection, Stampede) | RoundService | HudController, StampedeController (5.2) |
@@ -214,9 +222,10 @@ Compras con Robux (Fase 5) irán en un único `MonetizationService` con `Process
 | `GrabEndsAt` | number (hora del servidor) | GrabService | GrabController (dibuja la barra con `workspace:GetServerTimeNow()`, sin mandar datos cada frame), GrabFxController, RescueController | existe |
 | `Stamina` | number (energía del sprint, 0 a 1) | SprintService | SprintController | existe (D-20) |
 | `Sprinting` | boolean | SprintService | SprintController | existe (D-20) |
+| `LampOff` | boolean o nil (`true` = apagó su linterna) | LampService | FlashlightController, HotbarController | existe |
 | `ShieldUntil` | number (hora de `GetServerTimeNow` hasta la que hay burbuja) | BuffService | GrabService, GrabButtonController, BuffFxController | existe |
 | `ScentTarget` | number (UserId marcado por el Olfato) | BuffService | BuffFxController | existe |
-| `HumanSkill` | string (id de habilidad) | SkillService | SkillController | existe (4.8) |
+| `HumanSkill` | string (id de habilidad) | SkillService | SkillController, HotbarController | existe (4.8) |
 | `ZombieSkill` | string (id de habilidad) | SkillService | SkillController | existe (4.8) |
 | `TrialSkill` | string o nil (habilidad prestada en el lobby; siempre nil con bando) | SkillService | SkillController, AimController, HeldItemService | existe |
 | `SkillReadyAt` | number (hora del servidor) | SkillService | SkillController (dibuja la recarga con `workspace:GetServerTimeNow()`) | existe (4.8) |
@@ -254,7 +263,10 @@ Todos los remotes del cliente al servidor son **de intención** ("quiero agarrar
 | `ZombieWon` (existe) | servidor → cliente (`Net.fireClient`, sumidero) | `(id, copies)`: el zombie que ganaste y cuántos llevas | lo envía `HumanNpcService`; el cliente solo lo muestra |
 | `BuffTaken` (existe) | servidor → cliente (`Net.fireClient`, sumidero) | `(buffId)`: power-up que acabas de tomar | el cliente solo lo muestra |
 | `RequestSkill(aim: Vector3?)` (existe 4.8; `aim` desde 1b) | cliente → servidor | `aim` opcional: hacia dónde pega el bate | `aim` debe ser Vector3 finito, de largo ≈1 (`AIM_UNIT_TOLERANCE`) y con Y ≥ `AIM_MIN_Y`; si no vale, se usa hacia donde mira el personaje. Vale en los 360°. El agua no la usa: el servidor elige al zombie visible más cercano. Además `Net.on`: máx. por segundo por jugador; el servidor usa la habilidad equipada de su bando; `SkillRules.canUse` revisa fase `Round`, bando con habilidad y `State` (los humanos, si están Libres o Inmunes; los zombies, solo Libres); `SkillRules.isReady` revisa la recarga del servidor (`SkillReadyAt`) |
-Se borró `RequestEquipSkill` (4.8) en la 4.6: la habilidad equipada se elige en la tienda con `RequestEquipItem`, y ya no se cambia durante la ronda.
+| `RequestSelectSkill` (existe) | cliente → servidor | `itemId: string` | `Net.on`: máx. `SKILL_SELECT_MAX_PER_SECOND` (6); mismas revisiones de id; solo habilidades de humano que ya son suyas; vale en plena ronda y no toca la recarga |
+| `RequestLamp` (existe) | cliente → servidor | `on: boolean` | `Net.on`: máx. `LAMP_MAX_PER_SECOND` (5); tipo booleano y bando Humano |
+
+Se borró `RequestEquipSkill` (4.8) en la 4.6. En la tienda se equipa con `RequestEquipItem`; durante la ronda, el humano cambia de herramienta con `RequestSelectSkill`.
 
 Validación común (en `Net`): si el tipo no es el esperado o pasa el límite de frecuencia, se ignora el mensaje y se anota un `warn` limitado. Nunca se usa `RemoteFunction` del servidor al cliente (el cliente podría no responder nunca). Los remotes se conectan en `Start()`, no en `Init()`.
 

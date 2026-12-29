@@ -12,6 +12,8 @@ local JUMP_SMALL = 70
 local JUMP_LARGE = 120
 local BUTTON_SMALL = 72 -- lado del botón de habilidad en pantalla chica
 local BUTTON_LARGE = 92
+local SLOT_SMALL = 48 -- lado de cada cuadro de la barra de abajo en pantalla chica
+local SLOT_LARGE = 62
 local GAP = 10 -- espacio entre botones vecinos
 local EDGE = 4 -- margen mínimo con el borde de abajo (píxeles)
 -- ¡RESCATAR! (RescueController) termina en este alto de la pantalla (fracción, su Position.Y).
@@ -52,6 +54,11 @@ function TouchLayout.skillRect(screenGui: ScreenGui): (Vector2, Vector2)
 	local top = math.max(bottom - side, screen.Y * RESCUE_BOTTOM + GAP)
 	side = math.max(math.min(side, screen.Y - EDGE - top), JUMP_SMALL * 0.8)
 	return Vector2.new(jumpPos.X - GAP - side, top), Vector2.new(side, side)
+end
+
+-- Barra de herramientas: abajo al centro. Devuelve el lado de cada cuadro (píxeles).
+function TouchLayout.hotbarSlot(screenGui: ScreenGui): number
+	return if isSmall(screenGui) then SLOT_SMALL else SLOT_LARGE
 end
 
 return TouchLayout

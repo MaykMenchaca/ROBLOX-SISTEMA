@@ -58,6 +58,7 @@ local ObstacleRules = require(ReplicatedStorage.Shared.ObstacleRules)
 local ZoneRules = require(ReplicatedStorage.Shared.ZoneRules)
 local BlackoutRules = require(ReplicatedStorage.Shared.BlackoutRules)
 local CameraRules = require(ReplicatedStorage.Shared.CameraRules)
+local SightRules = require(ReplicatedStorage.Shared.SightRules)
 local DoorRules = require(ReplicatedStorage.Shared.DoorRules)
 local FlashlightRules = require(ReplicatedStorage.Shared.FlashlightRules)
 local FogRules = require(ReplicatedStorage.Shared.FogRules)
@@ -2307,6 +2308,42 @@ function SelfTests.run(): (number, number)
 		check("mapa sin linternas", kindFor("Humano", "Libre", true, false) == "None")
 		check("mapa sin ojos", kindFor("Zombie", "Libre", true, false) == "None")
 		check("linterna sin rol", kindFor(nil, "Libre", true, true) == "None")
+		check("linterna apagada", kindFor("Humano", "Libre", true, true, true) == "Off")
+		check("apagada y atrapado", kindFor("Humano", "Atrapado", true, true, true) == "None")
+		check("ojos no se apagan", kindFor("Zombie", "Libre", true, true, true) == "Eyes")
+
+		-- A oscuras: linternas y siluetas
+		check("oscuro en apagón", SightRules.isDark("Blackout", "Active"))
+		check("oscuro en niebla", SightRules.isDark("Fog", "Active"))
+		check("aviso no es oscuro", not SightRules.isDark("Blackout", "Warning"))
+		check("marea no es oscuro", not SightRules.isDark("Tide", "Active"))
+		check("linternas de noche", SightRules.hasLamps(true, false))
+		check("linternas en el apagón", SightRules.hasLamps(false, true))
+		check("sin linternas de día", not SightRules.hasLamps(false, false))
+		check("destello al empezar", SightRules.pulseOn(100, 100, 4, 0.8))
+		check("destello termina", not SightRules.pulseOn(101, 100, 4, 0.8))
+		check("destello se repite", SightRules.pulseOn(108.5, 100, 4, 0.8))
+		check("destello no antes", not SightRules.pulseOn(99.9, 100, 4, 0.8))
+		check("siluetas al empezar", SightRules.seesHumans("Zombie", true, false))
+		check("siluetas en destello", SightRules.seesHumans("Zombie", false, true))
+		check("siluetas nada más zombie", not SightRules.seesHumans("Humano", true, true))
+		check("siluetas sin rol", not SightRules.seesHumans(nil, true, true))
+		check("siluetas entre destellos", not SightRules.seesHumans("Zombie", false, false))
+		check(
+			"siluetas caben en la ventaja",
+			Config.REVEAL_TIME > 0 and Config.REVEAL_TIME < Config.HEAD_START_TIME
+		)
+
+		-- Barra de abajo: lo gratis y lo comprado
+		local toolOrder = Config.SKILL_ORDER.Humano
+		local gratis = ShopRules.carried(toolOrder, Config.SHOP_ITEMS, {})
+		check("barra con lo gratis", #gratis == 1 and gratis[1] == "Water")
+		local bought =
+			ShopRules.carried(toolOrder, Config.SHOP_ITEMS, { Pusher = true, Roar = true })
+		check(
+			"barra con lo comprado",
+			#bought == 2 and bought[1] == "Water" and bought[2] == "Pusher"
+		)
 		local closest = FlashlightRules.nearest({
 			{ id = 1, distance = 50 },
 			{ id = 2, distance = 5 },

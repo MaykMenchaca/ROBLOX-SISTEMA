@@ -9,6 +9,10 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Agregado
 
+- Al empezar cada ronda, en todos los mapas, los zombies aparecen quietos y ven la silueta de los humanos durante 5 segundos; después empieza la persecución. Los humanos reciben un aviso.
+- Barra de herramientas abajo: el humano lleva todo lo que compró y elige con un toque (teclas 1 y 2) si usa la pistola de agua o el bate, también a media ronda. La recarga es compartida.
+- Linterna en la mano del humano. Se prende y se apaga desde la barra (tecla F) para esconderse. Sale en el Pueblo de la Niebla y, en la Ciudad, durante el apagón.
+- A oscuras (niebla o apagón), los zombies ven la silueta de los humanos un instante cada 4 segundos.
 - Mapa nuevo "Pueblo de la Niebla" (Infección, de noche): los humanos llevan linterna y a los zombies les brillan los ojos. Cuando suena la campana de la iglesia sube la niebla, se apagan los faroles, los zombies pierden su brillo verde y se abren las puertas con tablas de 6 casas. Se atraviesan la iglesia, el panteón, la gasolinera, la milpa, el granero y las casas; tiene 4 tirolesas, 8 colchones para brincar y palancas que abren la cripta, el granero y el taller.
 - Lobby nuevo "La Plaza", de día y colorido: mano gigante de zombie con el letrero, tienda a la que entras y se abre sola, práctica de habilidades con muñecos, poderes, 2 trampolines, circuito de obstáculos con un trofeo en una nube, coches y globos en movimiento. Si te caes, regresas.
 - Tabla "Mejores de la semana" en el lobby: los 5 con más rescates y los 5 con más atrapados, con foto, tus propios puntos y cuánto falta para reiniciar. Empieza de cero cada lunes. Los servidores privados no suman.
@@ -77,6 +81,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Cambiado
 
+- En los mapas ya no se ven los nombres de los jugadores; en el lobby sí.
+- Cuando se va la luz, el susto deja a todos sin energía una vez; luego se recarga normal.
 - Mapas más despejados. En "Planeta Esmeralda" ya no hay medusas ni islitas flotantes, y el caracol gigante ahora es un cerro de roca con un camino hasta el mirador; también hay menos plantas y 5 trampolines menos. En "Ciudad invadida" hay menos mesas, vallas, conos, manos de zombie, charcos, macetas y árboles, y 12 trampolines menos.
 - El bate se apunta desde su botón: arrástralo hacia donde quieras (360°) y suelta para pegar; si regresas al centro, se cancela. Con un toque va directo al zombie más cercano. El abanico del piso gira hacia donde pegarías y se ve mejor de día.
 - La pistola de agua va sola al zombie más cercano que se vea, también por la espalda, con un aro que marca a quién le va a dar. Ya no hay cruz ni cámara al hombro, así que corres y ves normal.

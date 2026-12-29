@@ -103,6 +103,7 @@ return table.freeze({
 	INTERMISSION_TIME = 20, -- espera antes de la ronda (segundos)
 	VOTE_CLOSE_TIME = 6, -- lo que falta de esa espera al cerrar la votación: ahí se pone el mapa (segundos)
 	HEAD_START_TIME = 10, -- ventaja de los humanos antes de soltar al zombie (segundos)
+	REVEAL_TIME = 5, -- final de esa ventaja: los zombies, quietos en el mapa, ven las siluetas (segundos)
 	-- Zombies al inicio según cuántos juegan (D-09, provisional): desde `minPlayers` jugadores salen `zombies`.
 	INITIAL_ZOMBIE_STEPS = table.freeze({
 		table.freeze({ minPlayers = 1, zombies = 1 }),
@@ -207,6 +208,7 @@ return table.freeze({
 	ROAR_EXHAUST_TIME = 3, -- segundos sin energía (no recarga) de los humanos alcanzados
 	ROAR_COOLDOWN = ROAR_COOLDOWN, -- recarga del rugido (segundos)
 	SKILL_MAX_PER_SECOND = 4, -- tope de peticiones de usar habilidad (mensajes/segundo)
+	SKILL_SELECT_MAX_PER_SECOND = 6, -- tope de cambios en la barra de abajo (mensajes/segundo)
 	SKILL_ID_MAX_LENGTH = 32, -- largo máximo del nombre de habilidad que manda el cliente (caracteres)
 	SKILLS = SKILLS,
 	-- Habilidades de cada bando; la primera es la equipada por defecto.
@@ -270,6 +272,10 @@ return table.freeze({
 	-- Mapas interactivos (docs/mapas/interactivo.md; propuesta hasta el playtest)
 	EVENT_WARNING = 3, -- aviso antes de un evento de mapa (segundos)
 	EVENT_END_MARGIN = 10, -- el evento termina al menos así de lejos del final de la ronda (segundos)
+	BLACKOUT_EXHAUST_TIME = 1, -- susto del apagón: la energía de todos baja a cero y espera esto para recargar (segundos)
+	SIGHT_PULSE_EVERY = 4, -- a oscuras, cada cuánto ve el zombie las siluetas (segundos)
+	SIGHT_PULSE_TIME = 0.8, -- cuánto dura cada destello (segundos)
+	LAMP_MAX_PER_SECOND = 5, -- tope de prender o apagar la linterna (mensajes/segundo)
 	TIDE_RAMP = 5, -- lo que tarda en subir la marea, y en bajar (segundos)
 	TIDE_GRACE = 1.5, -- tiempo que el servidor deja estar en el agua antes de sacarte (segundos)
 	DOOR_MOVE_TIME = 1.2, -- lo que tarda una puerta en abrirse o cerrarse (segundos)

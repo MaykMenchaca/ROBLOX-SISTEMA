@@ -56,6 +56,22 @@ function ShopRules.isOwned(item: ItemInfo, inInventory: boolean): boolean
 	return item.price == 0 or inInventory
 end
 
+-- Habilidades de `order` que el jugador lleva a la ronda: las gratis y las que compró.
+function ShopRules.carried(
+	order: { string },
+	catalog: { [string]: ItemInfo },
+	owned: { [string]: true }
+): { string }
+	local list: { string } = {}
+	for _, id in order do
+		local item = catalog[id]
+		if item and ShopRules.isOwned(item, owned[id] == true) then
+			table.insert(list, id)
+		end
+	end
+	return list
+end
+
 function ShopRules.canBuy(item: ItemInfo?, owned: boolean, coins: number?): BuyResult
 	if item == nil then
 		return "Unknown"

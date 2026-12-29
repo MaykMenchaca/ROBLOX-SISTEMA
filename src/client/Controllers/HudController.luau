@@ -310,6 +310,19 @@ local function onPhaseChanged()
 	end
 end
 
+-- Segundos antes de empezar: los zombies ven dónde está cada humano, y los humanos lo saben.
+local function onRevealing()
+	if ReplicatedStorage:GetAttribute(Attributes.REVEALING) ~= true then
+		return
+	end
+	local rol = Players.LocalPlayer:GetAttribute(Attributes.ROL)
+	if rol == "Zombie" then
+		HudController.announce("¡MIRA DÓNDE ESTÁN!", Colors.Zombie, Config.REVEAL_TIME - 1)
+	elseif rol == "Humano" then
+		HudController.announce("¡LOS ZOMBIES TE ESTÁN VIENDO!", Colors.Orange)
+	end
+end
+
 -- Si te convierten durante la ronda, un aviso verde.
 local function onRolChanged()
 	local isZombie = Players.LocalPlayer:GetAttribute(Attributes.ROL) == "Zombie"
@@ -341,6 +354,7 @@ function HudController.Start()
 	render()
 	ReplicatedStorage.AttributeChanged:Connect(render)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(onPhaseChanged)
+	ReplicatedStorage:GetAttributeChangedSignal(Attributes.REVEALING):Connect(onRevealing)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.MODE):Connect(onMapDecided)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.MAP):Connect(onMapDecided)
 	Players.LocalPlayer:GetAttributeChangedSignal(Attributes.ROL):Connect(onRolChanged)

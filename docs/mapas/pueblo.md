@@ -27,10 +27,11 @@ Un pueblo abandonado de noche: casas tapiadas, hotel, iglesia con campana, pante
 
 ## La noche y la niebla
 
-- **Linterna:** cada humano libre lleva una y todos la ven. En cada pantalla alumbran de verdad la tuya y las 6 más cercanas, para cuidar el teléfono.
+- **Linterna:** cada humano libre lleva una en la mano y todos la ven. La puede apagar para esconderse. En cada pantalla alumbran de verdad la tuya y las 6 más cercanas, para cuidar el teléfono.
 - **Ojos:** a los zombies les brillan los ojos.
 - **Niebla:** la campana dobla 3 segundos antes, la niebla dura **18 segundos** y se repite unos 32 segundos después. A 35 studs aún se distingue a alguien; a 90 ya casi no.
 - **En la niebla el zombie pierde su resplandor verde**, porque lo delataba desde lejos. Regresa al terminar.
+- **Siluetas:** en la niebla, el zombie ve la silueta de los humanos 0.8 segundos cada 4, aunque tengan la linterna apagada.
 
 Los tiempos y distancias son **propuesta** hasta el playtest. Están en `Maps.luau`, `FogRules.luau` y `FlashlightController.luau`.
 

@@ -22,6 +22,11 @@ return table.freeze({
 	TRIAL_SKILL = "TrialSkill",
 	-- Habilidad que presta un pedestal de práctica (atributo de la parte, lo pone el mapa).
 	SKILL_ID = "SkillId",
+	-- true los segundos en que los zombies, quietos, ven la silueta de los humanos antes de
+	-- empezar. Solo lo escribe RoundService.
+	REVEALING = "Revealing",
+	-- true si el humano apagó su linterna (nil = prendida). Solo lo escribe LampService.
+	LAMP_OFF = "LampOff",
 	MODE = "Mode",
 	-- Mapa puesto (id de Maps). Solo lo escribe MapService.
 	MAP = "Map",

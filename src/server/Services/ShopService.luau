@@ -75,6 +75,29 @@ function ShopService.tryEquip(player: Player, itemId: unknown): ShopRules.EquipR
 	return "Ok"
 end
 
+-- Elegir en la barra de abajo qué herramienta usar. A diferencia de equipar en la tienda, vale en
+-- plena ronda, pero solo con habilidades de humano que ya son suyas. No toca la recarga.
+function ShopService.trySelect(player: Player, itemId: unknown): ShopRules.EquipResult
+	if player.Parent ~= Players then
+		return "Unknown"
+	end
+	local id, item = ShopRules.findItem(itemId, Config.SHOP_ITEMS, Config.SHOP_ID_MAX_LENGTH)
+	if id == nil or item == nil or not canSee(player, item) then
+		return "Unknown"
+	end
+	if item.kind ~= "Skill" or item.side ~= "Humano" then
+		return "Unknown"
+	end
+	if not DataService.isLoaded(player) then
+		return "NoData"
+	end
+	local result = ShopRules.canEquip(item, ownsItem(player, id, item))
+	if result ~= "Ok" then
+		return result
+	end
+	return if applyEquip(player, id, item) then "Ok" else "NoData"
+end
+
 -- Las revisiones de compra, en orden; devuelve el resultado sin imprimir nada.
 local function decideBuy(player: Player, itemId: unknown): ShopRules.BuyResult
 	if player.Parent ~= Players then
@@ -163,6 +186,13 @@ function ShopService.Start()
 		Config.SHOP_EQUIP_MAX_PER_SECOND,
 		function(player, itemId)
 			ShopService.tryEquip(player, itemId)
+		end
+	)
+	Net.on(
+		RemoteNames.REQUEST_SELECT_SKILL,
+		Config.SKILL_SELECT_MAX_PER_SECOND,
+		function(player, itemId)
+			ShopService.trySelect(player, itemId)
 		end
 	)
 end

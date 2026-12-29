@@ -16,7 +16,7 @@ Todo lo decide el servidor. Los números salen de `src/shared/Config.luau`.
 |---|---|---|
 | 1. Lobby | Espera a tener jugadores suficientes. HUD: "Esperando jugadores (1/2)". | hasta 2 jugadores |
 | 2. Intermedio | Cuenta regresiva y votación de mapa (tarjeta o portal; un voto, se puede cambiar). Cierra cuando quedan 6 s. | 20 s |
-| 3. Ventaja | Los humanos van al mapa. El Paciente Cero se queda en el lobby con brillo verde. | 10 s |
+| 3. Ventaja | Los humanos van al mapa. A los 5 s llegan los zombies, quietos, y ven la silueta de los humanos otros 5 s. | 10 s |
 | 4. Ronda | El zombie entra al mapa y persigue. Tocar = convertir al instante. | 120 s |
 | 5. Resultados | Se ve quién ganó y los premios de la ronda; luego todos vuelven al lobby. | 8 s |
 
@@ -49,6 +49,9 @@ Detalle en [mapas/gris.md](mapas/gris.md). Resumen:
 | `INTERMISSION_TIME` | 20 | s | Espera antes de la ronda |
 | `VOTE_CLOSE_TIME` | 6 | s | Lo que falta de esa espera al cerrar la votación: ahí se pone el mapa |
 | `HEAD_START_TIME` | 10 | s | Ventaja de los humanos |
+| `REVEAL_TIME` | 5 | s | Final de la ventaja: los zombies, quietos, ven las siluetas |
+| `SIGHT_PULSE_EVERY` / `SIGHT_PULSE_TIME` | 4 / 0.8 | s | A oscuras, cada cuánto y cuánto tiempo ve el zombie las siluetas |
+| `BLACKOUT_EXHAUST_TIME` | 1 | s | Susto del apagón: energía a cero y esta espera para recargar |
 | `INITIAL_ZOMBIE_STEPS` | 1 / 2 desde 15 / 3 desde 21 | zombies | Zombies al inicio según jugadores (D-09) |
 | `ROUND_TIME` | 120 | s | Duración de la ronda |
 | `RESULTS_TIME` | 8 | s | Tiempo del resultado y los premios |
@@ -218,7 +221,7 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 - El rugido no afecta a Atrapados ni cambia la barra. El salto no atraviesa paredes y el agarre posterior sigue las reglas normales.
 - El servidor elige los objetivos; no hay empuje a través de paredes.
 
-**Controles:** un solo botón grande de habilidad (unos 90 px) abajo a la derecha, encima del de salto, sin tapar FORCEJEAR ni RESCATAR, con icono y recarga visible. **Bate:** un toque pega hacia el zombie más cercano; si arrastras el botón, apuntas a cualquier lado (360°), al soltar pega y si regresas al centro se cancela. **Agua:** un toque y va sola. En PC, tecla **Q** (o arrastrar el botón con el ratón); en mando, **R1**. Las teclas siempre van al más cercano.
+**Controles:** un solo botón grande de habilidad (unos 90 px) abajo a la derecha, encima del de salto, sin tapar FORCEJEAR ni RESCATAR, con icono y recarga visible. **Bate:** un toque pega hacia el zombie más cercano; si arrastras el botón, apuntas a cualquier lado (360°), al soltar pega y si regresas al centro se cancela. **Agua:** un toque y va sola. La **barra de abajo** elige qué herramienta llevas (teclas 1 y 2; cruceta en mando) y prende la linterna (F). En PC, tecla **Q** (o arrastrar el botón con el ratón); en mando, **R1**. Las teclas siempre van al más cercano.
 
 **Notas de la subfase 4.8 (prototipo):**
 - `PUSH_TIME` = 0.25 s de duración del empuje *(propuesta)*.

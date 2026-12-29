@@ -28,6 +28,8 @@ local Trove = require(ReplicatedStorage.Packages.Trove)
 
 type TroveObject = typeof(Trove.new())
 
+local REVEAL_ID = "Reveal" -- modificador que deja quietos a los zombies
+
 local rng = Random.new()
 local playerTroves: { [Player]: TroveObject } = {}
 
@@ -47,6 +49,7 @@ local soloTest = false
 -- Mapa de la última ronda (para no repetirlo) y el elegido por el dueño (nil = al azar).
 local lastMap: string? = nil
 local forcedMap: string? = nil
+local revealing = false -- los zombies están quietos viendo las siluetas
 local stampedeDone = false -- true cuando ya se jugaron todos los cruces
 
 -- Único lugar que cambia el modo (variable y atributo visible).
@@ -101,8 +104,62 @@ local function countdown(
 	return true
 end
 
+-- Posiciones de los humanos vivos en el mapa (para que el zombie aparezca lejos de ellos).
+local function humanPositions(): { Vector3 }
+	local positions: { Vector3 } = {}
+	for player in participants do
+		if InfectionService.getRol(player) == "Humano" then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				table.insert(positions, root.Position)
+			end
+		end
+	end
+	return positions
+end
+
+-- Lleva a un zombie al mapa, lejos de `avoid`, y suma su lugar para que no caigan juntos.
+local function placeZombie(player: Player, avoid: { Vector3 })
+	if MapService.teleportToMap(player, avoid) then
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			table.insert(avoid, root.Position)
+		end
+	end
+end
+
+local function freezeZombie(player: Player)
+	MovementService.add(player, REVEAL_ID, { walkOverride = 0, jumpOverride = 0 })
+end
+
+-- Final de la ventaja: los zombies ya están en el mapa, quietos, y ven dónde está cada humano.
+local function startReveal(list: { Player })
+	revealing = true
+	local avoid = humanPositions()
+	for _, player in list do
+		if InfectionService.getRol(player) == "Zombie" then
+			freezeZombie(player)
+			-- En Estampida ya los colocó StampedeService.
+			if currentMode == "Infection" then
+				placeZombie(player, avoid)
+			end
+		end
+	end
+	ReplicatedStorage:SetAttribute(Attributes.REVEALING, true)
+end
+
+-- Se acabó: los zombies ya se mueven. Se puede llamar aunque no hubiera empezado.
+local function endReveal()
+	revealing = false
+	ReplicatedStorage:SetAttribute(Attributes.REVEALING, nil)
+	for player in participants do
+		MovementService.remove(player, REVEAL_ID)
+	end
+end
+
 -- Cierra la ronda y devuelve a todos al lobby.
 local function cleanupRound()
+	endReveal()
 	HumanNpcService.endRound() -- antes de reaparecer a nadie: suelta a los que van cargados
 	-- Primero los agarres: si el State se resetea con una sesión viva, la red de
 	-- seguridad de GrabService convertiría a la víctima.
@@ -126,20 +183,6 @@ local function cleanupRound()
 			task.spawn(MapService.sendToLobby, player)
 		end
 	end
-end
-
--- Posiciones de los humanos vivos en el mapa (para que el zombie aparezca lejos de ellos).
-local function humanPositions(): { Vector3 }
-	local positions: { Vector3 } = {}
-	for player in participants do
-		if InfectionService.getRol(player) == "Humano" then
-			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			if root and root:IsA("BasePart") then
-				table.insert(positions, root.Position)
-			end
-		end
-	end
-	return positions
 end
 
 -- Elige modo y mapa de la siguiente ronda y pone el mapa. Manda el que fijó el dueño, luego el
@@ -308,10 +351,14 @@ local function runCycle()
 	end
 
 	if
-		countdown("HeadStart", Config.HEAD_START_TIME, function()
+		countdown("HeadStart", Config.HEAD_START_TIME, function(timeLeft: number)
+			if not revealing and timeLeft <= Config.REVEAL_TIME then
+				startReveal(list)
+			end
 			return check(Config.ROUND_TIME)
 		end)
 	then
+		endReveal()
 		if currentMode == "Stampede" then
 			-- Los cruces (y sus agarres) los lleva StampedeService; aquí solo se le
 			-- presta la cuenta atrás y el chequeo de ganador.
@@ -332,19 +379,6 @@ local function runCycle()
 			})
 			check(0)
 		else
-			-- Se calcula una vez; cada zombie colocado se suma para que no caigan juntos.
-			local avoid = humanPositions()
-			for _, player in list do
-				if InfectionService.getRol(player) == "Zombie" then
-					if MapService.teleportToMap(player, avoid) then
-						local root = player.Character
-							and player.Character:FindFirstChild("HumanoidRootPart")
-						if root and root:IsA("BasePart") then
-							table.insert(avoid, root.Position)
-						end
-					end
-				end
-			end
 			GrabService.enable()
 			if countdown("Round", Config.ROUND_TIME, check) then
 				check(0)
@@ -352,6 +386,7 @@ local function runCycle()
 		end
 	end
 
+	endReveal() -- por si la ventaja se cortó antes de tiempo
 	-- Se cierran los agarres YA (sin esperas desde el último check). endRound convierte
 	-- a las víctimas cuyo tiempo ya venció y corta sin convertir los agarres a medias.
 	GrabService.endRound()
@@ -407,6 +442,11 @@ local function onCharacterAdded(player: Player, character: Model)
 		MapService.teleportToMap(player, avoid) -- puede devolver false; no pasa nada
 	elseif currentPhase == "HeadStart" and rol == "Humano" then
 		MapService.teleportToMap(player)
+	elseif currentPhase == "HeadStart" and revealing then
+		placeZombie(player, humanPositions())
+	end
+	if revealing and rol == "Zombie" then
+		freezeZombie(player) -- el cuerpo nuevo no trae el freno
 	end
 end
 
