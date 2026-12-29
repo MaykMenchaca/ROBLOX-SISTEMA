@@ -3,6 +3,12 @@
 -- (¿está vivo?, ¿hay pared en medio?). Módulo de apoyo: el arranque no lo carga
 -- como servicio. No guarda estado y no hace require de ningún servicio.
 
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local ObstacleRules = require(ReplicatedStorage.Shared.ObstacleRules)
+local Pieces = require(ReplicatedStorage.Shared.Pieces)
+
 local CharacterQuery = {}
 
 -- Las partes de un personaje vivo que necesitan el agarre y el rescate.
@@ -25,11 +31,27 @@ function CharacterQuery.getAlive(player: Player): AliveParts?
 	return { character = character, humanoid = humanoid, root = root }
 end
 
+-- Las puertas del elevador se mueven solo en cada pantalla: aquí siempre están cerradas.
+-- Por eso las que ya van a la mitad o más de abrirse se suman a lo que el rayo ignora.
+local function withOpenLiftDoors(ignore: { Instance }): { Instance }
+	local all = table.clone(ignore)
+	local now = workspace:GetServerTimeNow()
+	for _, door in CollectionService:GetTagged(Pieces.TAGS.LIFT_DOOR) do
+		local period = Pieces.number(door, "Period", 16)
+		local phase = Pieces.number(door, "Phase", 0)
+		local stop = Pieces.number(door, "Stop", 1)
+		if ObstacleRules.liftDoor(now, period, phase, stop) >= 0.5 then
+			table.insert(all, door)
+		end
+	end
+	return all
+end
+
 -- Parámetros de rayo comunes: solo paredes sólidas, sin agua, ignorando `ignore`.
 local function solidParams(ignore: { Instance }): RaycastParams
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = ignore
+	params.FilterDescendantsInstances = withOpenLiftDoors(ignore)
 	params.RespectCanCollide = true
 	params.IgnoreWater = true
 	return params

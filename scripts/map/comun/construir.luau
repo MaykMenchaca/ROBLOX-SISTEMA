@@ -90,6 +90,7 @@ local function animar(pieza, movil, numero, sitio, escala)
 	end
 	if movil.Kind == "LiftDoor" then
 		pieza:SetAttribute("Stop", numero) -- la primera es la de abajo
+		CollectionService:AddTag(pieza, "LiftDoor") -- el servidor pregunta por ellas al agarrar
 	end
 	if table.find({ "Blink", "Swing", "LiftDoor" }, movil.Kind) or movil.Solid then
 		pieza.CanCollide = true

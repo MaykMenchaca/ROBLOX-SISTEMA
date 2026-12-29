@@ -45,6 +45,7 @@ Los tiempos y distancias son **propuesta** hasta el playtest. Están en `Maps.lu
 ## Qué revisar jugando
 
 - **No se ha probado:** agarrar a alguien dentro del elevador, usar en vivo las tirolesas, los extractores, los tubos y las palancas, ni jugar con varias personas.
+- Si alguien te agarra dentro del elevador en marcha, los dos se quedan a esa altura hasta que termina el agarre y luego caen al fondo; el elevador los recoge al bajar. ¿Se ve raro?
 - En teléfono: ¿se ve el camino en el apagón? ¿Va lento con 71 luces?
 - ¿Es fácil perderse? ¿Se entienden los letreros?
 - ¿Los humanos se esconden demasiado con tantos cuartos?
