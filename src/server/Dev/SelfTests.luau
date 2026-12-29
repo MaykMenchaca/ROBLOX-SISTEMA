@@ -2187,6 +2187,26 @@ function SelfTests.run(): (number, number)
 		check("flipper arriba no golpea", top == 1 and not topRising)
 		local down, downRising = ObstacleRules.swing(4 - 0.225, 4, 0)
 		check("flipper baja", close(down, 0.5) and not downRising)
+		-- Elevador cada 16 s: descansa 4.5 s, se mueve 3.5 s, y lo mismo arriba.
+		check("elevador abajo", ObstacleRules.lift(4.4, 16, 0) == 0)
+		check("elevador a medio subir", close(ObstacleRules.lift(6.25, 16, 0), 0.5))
+		check(
+			"elevador arriba",
+			ObstacleRules.lift(8, 16, 0) == 1 and ObstacleRules.lift(12.4, 16, 0) == 1
+		)
+		check("elevador a medio bajar", close(ObstacleRules.lift(14.25, 16, 0), 0.5))
+		check("puerta abierta con el elevador", ObstacleRules.liftDoor(2, 16, 0, 1) == 1)
+		check("puerta de arriba espera", ObstacleRules.liftDoor(2, 16, 0, 2) == 0)
+		check("puerta de arriba abre", ObstacleRules.liftDoor(10, 16, 0, 2) == 1)
+		local safe = true
+		for tenth = 0, 320 do
+			local height = ObstacleRules.lift(tenth / 10, 16, 0.3)
+			for stop = 1, 2 do
+				local open = ObstacleRules.liftDoor(tenth / 10, 16, 0.3, stop)
+				safe = safe and (open == 0 or math.abs(height - (stop - 1)) < 0.001)
+			end
+		end
+		check("puerta del elevador nunca abre al hueco", safe)
 		check("bola da una vuelta", close(ObstacleRules.rollAngle(16 * math.pi, 8), 2 * math.pi))
 		check("bola del primer cruce", ObstacleRules.hasEntered(1, 1))
 		check("bola del primer cruce al visitar", ObstacleRules.hasEntered(1, 0))
@@ -2251,6 +2271,18 @@ function SelfTests.run(): (number, number)
 			check("apagón no toca el original", mood.brightness == before)
 			check("apagón no es negro", dark.brightness >= 0.4 and dark.ambient.R > 0.25)
 			check("apagón es de noche", dark.clockTime < 5 or dark.clockTime > 19)
+		end
+		local hospital = Maps.get("Hospital")
+		local ward = hospital and hospital.mood
+		if ward then
+			local dark = BlackoutRules.darken(ward)
+			check(
+				"apagón oscurece un mapa de noche",
+				dark.brightness < ward.brightness
+					and dark.ambient.B < ward.ambient.B
+					and dark.outdoorAmbient.B < ward.outdoorAmbient.B
+			)
+			check("apagón de noche no es negro", dark.ambient.R > 0.15 and dark.fog ~= nil)
 		end
 
 		-- Niebla: más cerrada, pero nunca negra

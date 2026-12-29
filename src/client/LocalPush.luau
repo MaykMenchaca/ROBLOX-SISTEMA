@@ -7,7 +7,9 @@ local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Attributes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Attributes"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Attributes = require(Shared:WaitForChild("Attributes"))
+local DoorRules = require(Shared:WaitForChild("DoorRules"))
 
 local MAX_FORCE = 60000 -- fuerza horizontal para sostener la velocidad durante el vuelo
 
@@ -27,6 +29,23 @@ function LocalPush.getRoot(): (BasePart?, Humanoid?)
 		return nil, nil
 	end
 	return root, humanoid
+end
+
+-- Si TU personaje quedó dentro de una pieza que va a chocar, lo saca. Devuelve false si estorba
+-- y no se puede mover (está en un agarre): hay que esperar a que lo suelten.
+function LocalPush.clear(cframe: CFrame, size: Vector3): boolean
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if character and root and root:IsA("BasePart") then
+		local out = DoorRules.pushOut(cframe, size, root.Position)
+		if out then
+			if not LocalPush.getRoot() then
+				return false
+			end
+			character:PivotTo(character:GetPivot() + out)
+		end
+	end
+	return true
 end
 
 -- Lanza al personaje: la parte vertical es un impulso y la horizontal se sostiene

@@ -129,7 +129,7 @@ Estilo **caricatura / low poly**, de tamaño mediano y con rutas de escape en fo
 
 **Entra en el MVP:**
 - Modo Infección con agarre, forcejeo y rescate.
-- 3 mapas grandes e interactivos: Ciudad invadida, que sustituye al patio de la escuela, y Planeta Esmeralda (Infección), y Dentro del arcade (Estampida) ([D-22](DECISIONES.md), [D-27](DECISIONES.md)). El [Pueblo de la Niebla](mapas/pueblo.md) ya está hecho como cuarto; falta decidir si entra al lanzamiento.
+- 3 mapas grandes e interactivos: Ciudad invadida, que sustituye al patio de la escuela, y Planeta Esmeralda (Infección), y Dentro del arcade (Estampida) ([D-22](DECISIONES.md), [D-27](DECISIONES.md)). El [Pueblo de la Niebla](mapas/pueblo.md) y el [Hospital en Cuarentena](mapas/hospital.md) ya están hechos aparte; falta decidir si entran al lanzamiento.
 - Zombies coleccionables: atrapas o rescatas humanos del mapa y ganas un zombie que se queda contigo ([D-24](DECISIONES.md)).
 - Un evento grande por mapa ([D-25](DECISIONES.md)) y el lobby nuevo "La Plaza" con votación de mapa ([D-27](DECISIONES.md)).
 - 2 habilidades por bando.

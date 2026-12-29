@@ -7,6 +7,8 @@
 --   Swing = flipper: gira "Angle" (radianes) alrededor de "Pivot" con un golpe rápido cada "Period".
 --   Roll  = bola que va y viene "Offset" rodando. Su radio es la mitad de su alto.
 --   Bump  = tope quieto que rebota a quien lo toca y brilla.
+--   Lift  = elevador: sube "Offset", espera y baja cada "Period". La pieza que choca te lleva.
+--   LiftDoor = su puerta en la parada "Stop" (1 = abajo, 2 = arriba): se recorre "Offset".
 -- "FromCross" = la pieza aparece hasta ese cruce de la Estampida.
 -- "Phase" las desfasa y "Knock" (studs/s) dice cuánto empujan (sin él, no empujan).
 -- La posición sale de la hora del servidor, así que todos ven lo mismo sin mensajes.
@@ -55,6 +57,7 @@ type Obstacle = {
 	knock: number,
 	angle: number,
 	fromCross: number,
+	stop: number,
 	hidden: boolean, -- todavía no entra al juego
 	color: Color3,
 	transparency: number,
@@ -100,6 +103,7 @@ local function watchObstacle(instance: Instance)
 		knock = numberOf(instance, "Knock", 0),
 		angle = numberOf(instance, "Angle", 0),
 		fromCross = numberOf(instance, "FromCross", 0),
+		stop = numberOf(instance, "Stop", 1),
 		hidden = false,
 		color = instance.Color,
 		transparency = instance.Transparency,
@@ -170,6 +174,11 @@ local function place(info: Obstacle, now: number): (CFrame, boolean)
 			strikes
 	elseif info.kind == "Bump" then
 		return info.base, true
+	elseif info.kind == "Lift" then
+		return info.base + info.offset * ObstacleRules.lift(now, info.period, info.phase), false
+	elseif info.kind == "LiftDoor" then
+		local open = ObstacleRules.liftDoor(now, info.period, info.phase, info.stop)
+		return info.base + info.offset * open, false
 	end
 	return info.base + info.offset * ObstacleRules.slide(now, info.period, info.phase), true
 end
@@ -241,6 +250,16 @@ local function step()
 						BODY_ABOVE
 					)
 				)
+		end
+		if info.kind == "Lift" and info.canCollide and position then
+			-- Si bajó encima de ti, te sube a la plataforma.
+			if position.Y < cframe.Position.Y then
+				LocalPush.clear(cframe, info.size)
+			end
+		elseif info.kind == "LiftDoor" and info.canCollide then
+			-- Moviéndose no estorba; al cerrar, primero saca a quien quedó en medio.
+			part.CanCollide = cframe == info.base
+				and (part.CanCollide or LocalPush.clear(cframe, info.size))
 		end
 		if info.kind ~= "Bump" then
 			table.insert(parts, part)

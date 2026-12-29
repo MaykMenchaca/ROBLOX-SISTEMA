@@ -5,7 +5,6 @@
 -- Mientras se mueve, la pieza no choca; al llegar, primero saca a TU personaje si quedó en medio
 -- y después vuelve a chocar. Así no aplasta ni encierra a nadie.
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -38,16 +37,8 @@ end
 -- Devuelve el choque a una pieza quieta. Si tu personaje estorba, primero lo saca; si está
 -- anclado por un agarre, espera a que lo suelten.
 local function solidify(part: BasePart, door: Door)
-	local character = Players.LocalPlayer.Character
-	local anyRoot = character and character:FindFirstChild("HumanoidRootPart")
-	if character and anyRoot and anyRoot:IsA("BasePart") then
-		local out = DoorRules.pushOut(part.CFrame, part.Size, anyRoot.Position)
-		if out then
-			if not LocalPush.getRoot() then
-				return
-			end
-			character:PivotTo(character:GetPivot() + out)
-		end
+	if not LocalPush.clear(part.CFrame, part.Size) then
+		return
 	end
 	door.solid = true
 	part.CanCollide = true
