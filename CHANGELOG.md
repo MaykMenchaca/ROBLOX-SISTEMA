@@ -9,6 +9,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Agregado
 
+- Mapas interactivos (falta poner las piezas en los mapas): **apagón** en la ciudad y **marea** en Planeta Esmeralda, con aviso de 3 segundos; **Mostro Metro** que te lleva de una parada a otra; **tirolesas** de las que te sueltas brincando, y **palancas** que abren puertas y puentes. Nada de esto convierte a nadie, y quien agarra, está atrapado o mareado no puede usarlo.
 - Zombies coleccionables (primera parte): atrapar o rescatar a un jugador te da un zombie que se queda guardado, hasta 2 por ronda. Sale a tu lado con su nombre y rareza. Con 3 iguales es DORADO y con 9, NEÓN. Por ahora hay 2 de prueba, que solo les salen al dueño del juego y a sus amigos; los demás reciben monedas.
 - Humanos extra en el mapa: caminan, piden ayuda y huyen de los zombies. Si eres zombie, los atrapas con AGARRAR; si eres humano, los cargas con RESCATAR y los llevas al refugio (o a una zona segura en Estampida). También dan un zombie.
 - El juego ahora se llama **Atrapa al Humano**: el nombre sale en pantalla al entrar y en el letrero gigante del lobby.

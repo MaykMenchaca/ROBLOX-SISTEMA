@@ -32,6 +32,24 @@ return table.freeze({
 	MAP_ID = "MapId",
 	-- true si el jugador puede elegir y visitar mapas (el dueño). Solo FriendAccessService.
 	MAP_ACCESS = "MapAccess",
+	-- Mapas que existen en este lugar, separados por coma. Solo lo escribe MapService.
+	MAP_LIST = "MapList",
+	-- Evento del mapa: cuál ("" = ninguno), cuándo empieza (antes de eso es el aviso) y cuándo
+	-- termina, con la hora de GetServerTimeNow. Solo los escribe MapEventService.
+	MAP_EVENT = "MapEvent",
+	MAP_EVENT_STARTS_AT = "MapEventStartsAt",
+	MAP_EVENT_ENDS_AT = "MapEventEndsAt",
+	-- Puertas y puentes (atributos de la pieza): dónde va cerrada y a qué hora empieza a abrirse
+	-- y a cerrarse (sin ellas = cerrada). Solo los escribe DoorService.
+	DOOR_CLOSED = "ClosedCFrame",
+	DOOR_OPENED_AT = "OpenedAt",
+	DOOR_CLOSES_AT = "ClosesAt",
+	-- Metro: segundos que se corre el horario, a qué parada lleva cada una (atributo de la
+	-- parada; sin él no hay viaje) y, en el jugador que viaja, a cuál va.
+	-- Solo los escribe MetroService.
+	METRO_OFFSET = "MetroOffset",
+	METRO_NEXT = "NextStop",
+	METRO_RIDE = "MetroRide",
 	CROSS_NUMBER = "CrossNumber",
 	-- Cruces de la ronda (depende del mapa). Solo lo escribe StampedeService.
 	CROSS_COUNT = "CrossCount",

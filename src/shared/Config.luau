@@ -273,6 +273,23 @@ return table.freeze({
 	ZONE_SPAWN_INSET = 3, -- distancia mínima al borde al aparecer en una zona (studs, propuesta)
 	CROSS_BANNER_TIME = 2, -- tiempo que se ve el cartel del cruce (segundos, propuesta)
 
+	-- Mapas interactivos (docs/mapas/interactivo.md; propuesta hasta el playtest)
+	EVENT_WARNING = 3, -- aviso antes de un evento de mapa (segundos)
+	EVENT_END_MARGIN = 10, -- el evento termina al menos así de lejos del final de la ronda (segundos)
+	TIDE_RAMP = 5, -- lo que tarda en subir la marea, y en bajar (segundos)
+	TIDE_GRACE = 1.5, -- tiempo que el servidor deja estar en el agua antes de sacarte (segundos)
+	DOOR_MOVE_TIME = 1.2, -- lo que tarda una puerta en abrirse o cerrarse (segundos)
+	DOOR_DURATION = 6, -- cuánto queda abierta si la pieza no lo dice (segundos)
+	LEVER_DISTANCE = 10, -- distancia para usar una palanca (studs)
+	LEVER_DISTANCE_MARGIN = 4, -- tolerancia extra del servidor por latencia (studs)
+	LEVER_COOLDOWN = 8, -- espera después de que se cierran sus puertas (segundos)
+	-- Horario del metro: puertas cerradas, aviso y abiertas (segundos).
+	METRO_TIMES = table.freeze({ closed = 14, warning = 3, open = 5 }),
+	METRO_FADE = 0.4, -- lo que tarda la pantalla en taparse antes del viaje (segundos)
+	METRO_STREAM_TIMEOUT = 2, -- espera máxima a que el cliente reciba la otra parada (segundos)
+	ZIPLINE_SPEED = 40, -- velocidad de la tirolesa si la pieza no lo dice (studs/s)
+	ZIPLINE_HEIGHT = 6, -- altura del cuerpo sobre la línea de A a B si la pieza no lo dice (studs)
+
 	-- Humanos del mapa y zombies coleccionables (4.14; GDD 12, propuesta hasta el playtest 4.9)
 	-- Humanos extra del mapa y zombie de premio: en pausa (D-27). Con true vuelven a salir.
 	COLLECTIBLES_ENABLED = false,
