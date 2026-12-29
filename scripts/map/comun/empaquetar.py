@@ -63,6 +63,7 @@ L += ['\t},', '\tpuertas = {'] + ['\t\t%s,' % tabla(p) for p in ex.get('puertas'
 L += ['\t},', '\tmoviles = {'] + ['\t\t%s,' % tabla(p) for p in ex.get('moviles', [])]
 L += ['\t},']
 if ex.get('agua'): L += ['\tagua = %s,' % tabla(ex['agua'])]
+if ex.get('luz'): L += ['\tluz = %s,' % tabla(ex['luz'])]
 if ex.get('zonas'): L += ['\tzonas = {'] + ['\t\t%s,' % tabla(z) for z in ex['zonas']] + ['\t},']
 if ex.get('neon'): L += ['\tneon = %s,' % tabla(ex['neon'])]
 L += ['}', '']

@@ -16,6 +16,9 @@ export type CrossRules = {
 	coins: number, -- monedas por cruce logrado
 }
 
+-- Neblina que tapa lo lejano: a `start` studs empieza y a `finish` ya no se ve nada detrás.
+export type Fog = { color: Color3, start: number, finish: number }
+
 -- Luz del mapa. La pone cada cliente solo mientras su personaje está en el mapa.
 export type Mood = {
 	clockTime: number,
@@ -27,6 +30,7 @@ export type Mood = {
 	airDecay: Color3,
 	airDensity: number,
 	airHaze: number,
+	fog: Fog?, -- si trae, se usa en lugar del aire (air…): se ve clara también de noche
 	sky: { [string]: string }?, -- imágenes del cielo por cara (Ft, Bk, Lf, Rt, Up, Dn)
 }
 
@@ -39,6 +43,7 @@ export type MapInfo = {
 	crossNews: string?, -- aviso desde el segundo cruce (qué cambió en el mapa)
 	mood: Mood?,
 	event: MapEventRules.EventInfo?, -- evento durante la ronda (lo corre MapEventService)
+	flashlight: boolean?, -- humanos con linterna y zombies con ojos que brillan
 }
 
 local LIST: { [string]: MapInfo } = {
@@ -110,11 +115,40 @@ local LIST: { [string]: MapInfo } = {
 			},
 		},
 	},
+	Pueblo = {
+		name = "PUEBLO DE LA NIEBLA",
+		photo = "rbxassetid://103295341661781",
+		modes = { "Infection" },
+		color = Color3.fromRGB(150, 175, 255),
+		event = { kind = "Fog", duration = 18, every = 32 },
+		flashlight = true,
+		-- Noche azul que sí deja ver en un teléfono.
+		mood = {
+			clockTime = 14, -- de noche Roblox apaga el cielo pintado
+			brightness = 0.9,
+			exposure = 0,
+			ambient = Color3.fromRGB(78, 88, 128),
+			outdoorAmbient = Color3.fromRGB(92, 104, 150),
+			airColor = Color3.fromRGB(70, 86, 124),
+			airDecay = Color3.fromRGB(36, 44, 80),
+			airDensity = 0.28,
+			airHaze = 1.2,
+			fog = { color = Color3.fromRGB(48, 66, 118), start = 40, finish = 620 },
+			sky = {
+				Ft = "rbxassetid://119959440031084",
+				Bk = "rbxassetid://118157978775642",
+				Lf = "rbxassetid://118790013273645",
+				Rt = "rbxassetid://73461270902985",
+				Up = "rbxassetid://122976357215806",
+				Dn = "rbxassetid://104606139728254",
+			},
+		},
+	},
 }
 
 local Maps = {
 	DEFAULT = "Patio", -- el modelo de Workspace.Mapa que no dice su id
-	ORDER = table.freeze({ "Ciudad", "Esmeralda", "Arcade" }), -- orden en los menús
+	ORDER = table.freeze({ "Ciudad", "Esmeralda", "Arcade", "Pueblo" }), -- orden en los menús
 	LIST = LIST,
 }
 

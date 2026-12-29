@@ -1,6 +1,6 @@
 --!strict
--- MapEventController: avisos del evento del mapa y focos que se apagan en el apagón
--- (etiqueta "EventLight"). La luz general la baja MapMoodController y el agua la mueve
+-- MapEventController: avisos del evento del mapa y focos que se apagan en el apagón y en la
+-- niebla (etiqueta "EventLight"). La luz general la cambia MapMoodController y el agua la mueve
 -- TideController. Solo dibuja en esta pantalla; el evento lo decide el servidor.
 
 local Players = game:GetService("Players")
@@ -34,6 +34,12 @@ local TEXTS: { [string]: Texts } = {
 		warning = "SUBE EL AGUA EN",
 		start = "¡MAREA ALTA! SUBE",
 		finish = "¡BAJÓ EL AGUA!",
+		color = Colors.Turquoise,
+	},
+	Fog = {
+		warning = "SUBE LA NIEBLA EN",
+		start = "¡NIEBLA!",
+		finish = "SE FUE LA NIEBLA",
 		color = Colors.Turquoise,
 	},
 }
@@ -126,7 +132,7 @@ end
 local function update()
 	local state = MapEventState.get()
 	local on = true
-	if state.kind == "Blackout" then
+	if state.kind == "Blackout" or state.kind == "Fog" then
 		on = state.stage == "Warning" and MapEventRules.flickerOn(state.now)
 	end
 	setLights(on)

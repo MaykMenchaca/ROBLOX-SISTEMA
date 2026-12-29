@@ -9,6 +9,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Agregado
 
+- Mapa nuevo "Pueblo de la Niebla" (Infección, de noche): los humanos llevan linterna y a los zombies les brillan los ojos. Cuando suena la campana de la iglesia sube la niebla, se apagan los faroles, los zombies pierden su brillo verde y se abren las puertas con tablas de 6 casas. Se atraviesan la iglesia, el panteón, la gasolinera, la milpa, el granero y las casas; tiene 4 tirolesas, 8 colchones para brincar y palancas que abren la cripta, el granero y el taller.
 - Lobby nuevo "La Plaza", de día y colorido: mano gigante de zombie con el letrero, tienda a la que entras y se abre sola, práctica de habilidades con muñecos, poderes, 2 trampolines, circuito de obstáculos con un trofeo en una nube, coches y globos en movimiento. Si te caes, regresas.
 - Tabla "Mejores de la semana" en el lobby: los 5 con más rescates y los 5 con más atrapados, con foto, tus propios puntos y cuánto falta para reiniciar. Empieza de cero cada lunes. Los servidores privados no suman.
 - Botón VER LA RONDA: si llegas a media ronda, la ves en vivo desde el lobby y cambias de jugador con las flechas. Al terminar vuelves solo a tu personaje.

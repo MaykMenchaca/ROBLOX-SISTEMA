@@ -11,8 +11,8 @@ Con esto se vuelven a crear los efectos, los sonidos y los cielos del juego. Nad
 |---|---|
 | `efectos/dibujar.py` | Blender dibuja 16 cuadros de un efecto: `flash` (destello), `ring` (onda) o `puff` (humo) |
 | `efectos/hojas.py` | Junta los cuadros en una hoja de 4x4 (1024 px) lista para subir a Roblox |
-| `sonidos/` | Los sonidos propios del juego: bate, agua, salto, rugido y avisos |
-| `cielos/` | Los cielos de Esmeralda y del arcade |
+| `sonidos/` | Los sonidos propios del juego: bate, agua, salto, rugido, avisos y la campana (`campana.py`) |
+| `cielos/` | Los cielos de Esmeralda, del arcade y del Pueblo de la Niebla |
 | `arcade/pintar.py` | Pantallas, letreros y alfombra del mapa del arcade |
 | `animaciones_cuerpo.luau` | Las 7 animaciones del cuerpo, pose por pose (bate, pistola, forcejeo y zombie) |
 | `sonidos/recetas/bate.json` | Receta de los sonidos del bate para la skill `sound-effects` |

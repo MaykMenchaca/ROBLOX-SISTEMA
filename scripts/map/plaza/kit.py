@@ -3,7 +3,9 @@ import bpy,bmesh,math,random,os,sys
 from mathutils import Vector as V,Matrix as M,Euler
 from mathutils.bvhtree import BVHTree
 RAIZ=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../..'))
-def hx(s): s=s.lstrip('#'); return tuple(int(s[i:i+2],16)/255 for i in (0,2,4))
+def hx(s):
+    if not isinstance(s,str): return tuple(s)
+    s=s.lstrip('#'); return tuple(int(s[i:i+2],16)/255 for i in (0,2,4))
 def mix(a,b,t): return tuple(x+(y-x)*t for x,y in zip(a,b))
 def esc(c,k): return tuple(max(0,min(1,x*k)) for x in c)
 class Mod:

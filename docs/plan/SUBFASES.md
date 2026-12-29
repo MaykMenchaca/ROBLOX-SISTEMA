@@ -1,6 +1,6 @@
 # Subfases del proyecto — fuente de verdad
 
-Este archivo define las **79 subfases** de "Atrapa al Humano" y es de donde salen los issues del [tablero](https://github.com/users/MaykMenchaca/projects/1).
+Este archivo define las **80 subfases** de "Atrapa al Humano" y es de donde salen los issues del [tablero](https://github.com/users/MaykMenchaca/projects/1).
 - Para crear o completar issues: `/orquestador tablero` (o `bash scripts/tablero/crear-issues.sh`). El script **no borra ni reescribe** nada: solo crea lo que falta y completa etiquetas, milestone y tablero.
 - Si cambias una subfase, hazlo por PR como cualquier cambio. El resumen por fase está en [../PLAN.md](../PLAN.md).
 
@@ -1358,6 +1358,32 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 **Criterio de salida:**
 - [ ] 30 cuadros por segundo o más en el teléfono de prueba *(propuesta)*
 - [ ] Todos los botones se alcanzan con el pulgar
+
+**Bloque 4F · Mapas después de los tres**
+
+### 4.30 · Pueblo de la Niebla
+- **Fase:** 4
+- **Tipo:** mapa
+- **Etiquetas:** tarea, mapa, código
+- **Área:** Mapas y arte
+- **Semanas:** —
+- **Depende de:** 4.19, 4.24
+- **Decisión pendiente:** ¿entra al lanzamiento como cuarto mapa?
+- **Agentes:** programador-luau, auditor-mundo, probador
+- **Skills:** roblox-dev:roblox-performance
+- **Issue:**
+
+**Objetivo:** un mapa de zombies serio, de noche, sin dejar de ser para todas las edades.
+
+**Entregables:**
+- Mapa grande con calle, iglesia, panteón, gasolinera, milpa, granero y casas que se atraviesan
+- Evento de niebla con campana, linternas para los humanos y ojos que brillan en los zombies
+- `docs/mapas/pueblo.md`
+
+**Criterio de salida:**
+- [x] Se llega a todas las apariciones, power-ups, palancas y tirolesas
+- [x] Durante la niebla solo se distinguen los ojos de los zombies y las linternas
+- [ ] En un teléfono de verdad se ve el camino y no va lento
 
 ---
 

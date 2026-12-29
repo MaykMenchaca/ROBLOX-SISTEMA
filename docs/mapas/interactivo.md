@@ -42,6 +42,9 @@ Las piezas que se mueven por su cuenta van en `MOVILES` (un renglón por modelo,
 
 Un mapa de Estampida trae además `zonas` en `extras.json`: `ZonaA` (X negativa) y `ZonaB`, cada una con `n`, `centro` y `medida`. Los colores de neón van en `neon`: nombre del modelo y color de 0 a 255.
 
+- Un modelo llamado `Campana` recibe solo la etiqueta `EventBell`.
+- `luz` (`alcance`, `brillo`) cambia la fuerza de los focos `Luz`; sin ella son 26 studs y 0.7.
+
 ### Lo que lee el código
 
 Una pieza = una parte (`BasePart`), no un modelo. Las posiciones son del mundo (ya con el centro en 300, 1, 0). Lo que tiene valor por defecto se puede omitir.
@@ -53,6 +56,7 @@ Una pieza = una parte (`BasePart`), no un modelo. Las posiciones son del mundo (
 | `Lever` | `Group` | El letrero para activarla sale solo. |
 | `EventDoor` | `Group`, `Offset` Vector3 (sube su propia altura), `Duration` (6) | Se guarda en la posición **cerrada**; abierta = cerrada + `Offset`. Mientras se mueve no choca, así que no sirve de elevador. Las mallas de la misma puerta llevan la misma etiqueta y atributos. |
 | `EventLight` | — | Una luz, una pieza de neón, o una pieza con luces dentro. |
+| `EventBell` | `Pivot` Vector3, `Axis` Vector3 | Campana que se mece y suena en el aviso de la niebla. Va en un modelo que siempre está cargado, para que se oiga desde todo el mapa. |
 | `TideWater` | `LowY`, `HighY` | Se guarda en la posición **baja**; en la marea sube `HighY` − `LowY`. |
 
 El código distingue lobby y mapa por la distancia (`Config.LOBBY_MIN_Z`), no por la altura: puede haber islas o azoteas tan altas como haga falta.
@@ -65,6 +69,7 @@ Cada mapa tiene uno en `Maps.luau`. El servidor escoge el momento, avisa 3 segun
 |---|---|---|
 | Ciudad | `Blackout` | se va la luz unos 15 segundos, brillan ventanas y letreros, y se abren las puertas de grupo `Evento` |
 | Esmeralda | `Tide` | el agua sube y tapa las islas bajas unos 20 segundos. Tocar el agua no convierte: regresas a piso firme |
+| Pueblo | `Fog` | dobla la campana de la iglesia, sube la niebla 18 segundos, se apagan los faroles y las tablas de 6 casas se abren. Los zombies pierden el resplandor verde: solo se les ven los ojos |
 
 ## Reglas
 

@@ -15,6 +15,7 @@ Pieces.TAGS = table.freeze({
 	LEVER = "Lever",
 	EVENT_DOOR = "EventDoor",
 	EVENT_LIGHT = "EventLight",
+	EVENT_BELL = "EventBell",
 	TIDE_WATER = "TideWater",
 })
 

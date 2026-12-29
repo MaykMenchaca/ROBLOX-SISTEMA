@@ -25,6 +25,7 @@ local CARD_HEIGHT = 112
 local GAP = 12
 local FULL_HEIGHT = 720 -- alto de pantalla desde el que se ven a tamaño completo (píxeles)
 local MIN_SCALE = 0.72
+local SIDE_MARGIN = 24 -- aire entre las tarjetas y las orillas (píxeles, los dos lados juntos)
 
 type Card = {
 	root: TextButton,
@@ -217,7 +218,10 @@ function MapVoteController.Init()
 	local camera = Workspace.CurrentCamera
 	local function fit()
 		if camera then
-			scale.Scale = math.clamp(camera.ViewportSize.Y / FULL_HEIGHT, MIN_SCALE, 1)
+			local screenSize = camera.ViewportSize
+			local byHeight = math.clamp(screenSize.Y / FULL_HEIGHT, MIN_SCALE, 1)
+			-- Con el teléfono parado, todas las tarjetas tienen que caber a lo ancho.
+			scale.Scale = math.min(byHeight, (screenSize.X - SIDE_MARGIN) / row.Size.X.Offset)
 		end
 	end
 	if camera then

@@ -159,6 +159,7 @@ return function(datos, prefijo)
 				local esPuerta = buscar(datos.puertas, nombre) ~= nil
 				for numero, i in malla.lugares do
 					local pieza = base:Clone()
+					local destino: Instance = carpetas.Vista
 					pieza.Size = base.Size * i[5]
 					pieza.CFrame = lugar(i[1], i[2], i[3], i[4]) * CFrame.new(centro * i[5])
 					if movil then
@@ -170,13 +171,24 @@ return function(datos, prefijo)
 					if SE_APAGAN[nombre] then
 						CollectionService:AddTag(pieza, "EventLight")
 					end
+					if nombre == "Campana" then -- la mece BellController; se oye desde todo el mapa
+						local sitio = lugar(i[1], i[2], i[3], i[4])
+						pieza:SetAttribute("Pivot", sitio.Position)
+						pieza:SetAttribute("Axis", sitio.RightVector)
+						CollectionService:AddTag(pieza, "EventBell")
+						local campanario = Instance.new("Model")
+						campanario.Name = "Campanario"
+						campanario.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+						campanario.Parent = carpetas.Vista
+						destino = campanario
+					end
 					if esAgua then
 						pieza.Transparency = 0.25
 						pieza:SetAttribute("LowY", CENTRO.Y + datos.agua.bajo)
 						pieza:SetAttribute("HighY", CENTRO.Y + datos.agua.alto)
 						CollectionService:AddTag(pieza, "TideWater")
 					end
-					pieza.Parent = carpetas.Vista
+					pieza.Parent = destino
 					piezas += 1
 				end
 			end)
@@ -292,8 +304,8 @@ return function(datos, prefijo)
 		elseif tipo == "Luz" then
 			parte = invisible("Luz", "box", donde, Vector3.one, false)
 			local luz = Instance.new("PointLight")
-			luz.Range = 26
-			luz.Brightness = 0.7
+			luz.Range = if datos.luz then datos.luz.alcance else 26
+			luz.Brightness = if datos.luz then datos.luz.brillo else 0.7
 			luz.Color = Color3.fromRGB(255, 226, 170)
 			luz.Parent = parte
 			etiqueta = "EventLight"

@@ -3,7 +3,7 @@
 Juego de Roblox de **persecución por rondas**: un zombie empieza persiguiendo a todos y cada persona que atrapa se vuelve zombie… pero mientras te tiene agarrado, **otro jugador puede llegar a rescatarte**. Basado en el juego que inventamos en el recreo de la primaria.
 
 - 🎮 Qué juego hacemos: [docs/CONCEPTO.md](docs/CONCEPTO.md)
-- 🗺️ Plan por fases: [docs/PLAN.md](docs/PLAN.md) · 79 subfases: [docs/plan/SUBFASES.md](docs/plan/SUBFASES.md) · [tablero](https://github.com/users/MaykMenchaca/projects/1)
+- 🗺️ Plan por fases: [docs/PLAN.md](docs/PLAN.md) · 80 subfases: [docs/plan/SUBFASES.md](docs/plan/SUBFASES.md) · [tablero](https://github.com/users/MaykMenchaca/projects/1)
 - 🤖 Trabajar con Claude (orquestador y agentes): [docs/AGENTES.md](docs/AGENTES.md) — empieza con `/orquestador estado`
 - 🤝 Cómo colaborar (ramas, commits, PRs): [CONTRIBUTING.md](CONTRIBUTING.md)
 - 💡 ¿Tienes una idea? Agrégala a [docs/IDEAS.md](docs/IDEAS.md) o abre un *Issue* con la plantilla **Idea**.
@@ -76,7 +76,7 @@ ROBLOX-SISTEMA/
 │   ├── CONCEPTO.md        #   qué juego hacemos
 │   ├── GDD.md             #   las reglas y los números, con detalle
 │   ├── PLAN.md            #   fases, roles, ritmo y metas
-│   ├── plan/SUBFASES.md   #   las 79 subfases (de aquí salen los issues)
+│   ├── plan/SUBFASES.md   #   las 80 subfases (de aquí salen los issues)
 │   ├── DECISIONES.md      #   decisiones tomadas y pendientes
 │   ├── IDEAS.md           #   ideas por evaluar
 │   ├── ARQUITECTURA.md    #   cómo está organizado el código
