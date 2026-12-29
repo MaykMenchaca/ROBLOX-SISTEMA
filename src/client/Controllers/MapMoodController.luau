@@ -1,7 +1,7 @@
 --!strict
 -- MapMoodController: cambia la luz y el color del cielo mientras TU personaje (o a quien miras
 -- desde el lobby) está en un mapa que trae la suya (Maps.LIST[id].mood). En el lobby y en el patio queda la luz de siempre.
--- También baja la luz durante el apagón: es el ÚNICO dueño de Lighting, así nada pelea con él.
+-- También la cambia durante el apagón y la niebla: es el ÚNICO dueño de Lighting, así nada pelea con él.
 -- Solo cambia esta pantalla.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -15,18 +15,26 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
 local BlackoutRules = require(Shared:WaitForChild("BlackoutRules"))
 local Config = require(Shared:WaitForChild("Config"))
+local FogRules = require(Shared:WaitForChild("FogRules"))
 local Maps = require(Shared:WaitForChild("Maps"))
 
 local MapEventState = require(script.Parent.Parent.MapEventState)
 
 local INTERVAL = 0.3 -- cada cuánto se revisa dónde estás (segundos)
 local FADE = TweenInfo.new(0.8, Enum.EasingStyle.Sine)
+local FOG_FADE = TweenInfo.new(2.5, Enum.EasingStyle.Sine) -- la niebla sube y se va despacio
+
+-- Eventos que cambian la luz: de la luz del mapa a la del evento.
+local EFFECTS: { [string]: (mood: Maps.Mood) -> Maps.Mood } = {
+	Blackout = BlackoutRules.darken,
+	Fog = FogRules.thicken,
+}
 
 local MapMoodController = {}
 
 local base: Maps.Mood? = nil -- la luz con la que se guardó el lugar
 local applied = "" -- id del mapa cuya luz está puesta ("" = la de siempre)
-local dark = false -- la luz puesta es la del apagón
+local effect = "" -- evento cuya luz está puesta ("" = ninguno)
 
 local baseSky: Sky? = nil -- el cielo con el que se guardó el lugar
 local skies: { [string]: Sky } = {} -- un cielo por mapa, creado una sola vez
@@ -79,16 +87,16 @@ local function readBase(air: Atmosphere): Maps.Mood
 	}
 end
 
-local function apply(mood: Maps.Mood, air: Atmosphere)
+local function apply(mood: Maps.Mood, air: Atmosphere, fade: TweenInfo)
 	-- La hora se cambia de golpe: animada, el sol cruzaría el cielo.
 	Lighting.ClockTime = mood.clockTime
-	TweenService:Create(Lighting, FADE, {
+	TweenService:Create(Lighting, fade, {
 		Brightness = mood.brightness,
 		ExposureCompensation = mood.exposure,
 		Ambient = mood.ambient,
 		OutdoorAmbient = mood.outdoorAmbient,
 	}):Play()
-	TweenService:Create(air, FADE, {
+	TweenService:Create(air, fade, {
 		Color = mood.airColor,
 		Decay = mood.airDecay,
 		Density = mood.airDensity,
@@ -129,17 +137,24 @@ local function update()
 	local inMap = root ~= nil and root.Position.Z < Config.LOBBY_MIN_Z
 	local wanted = if inMap and info and info.mood then id :: string else ""
 	local event = MapEventState.get()
-	local wantDark = inMap == true and event.kind == "Blackout" and event.stage == "Active"
-	if wanted == applied and wantDark == dark then
+	local wantedEffect = if inMap
+			and event.stage == "Active"
+			and EFFECTS[event.kind]
+		then event.kind
+		else ""
+	if wanted == applied and wantedEffect == effect then
 		return
 	end
+	-- Lento solo si la niebla sube o se va estando en el mapa; al entrar o salir, lo normal.
+	local isFog = wanted == applied and (wantedEffect == "Fog" or effect == "Fog")
 	if wanted ~= applied then
 		applySky(skyFor(wanted))
 	end
 	applied = wanted
-	dark = wantDark
+	effect = wantedEffect
 	local mood = if wanted ~= "" and info and info.mood then info.mood else normal
-	apply(if dark then BlackoutRules.darken(mood) else mood, air)
+	local change = EFFECTS[effect]
+	apply(if change then change(mood) else mood, air, if isFog then FOG_FADE else FADE)
 end
 
 function MapMoodController.Start()

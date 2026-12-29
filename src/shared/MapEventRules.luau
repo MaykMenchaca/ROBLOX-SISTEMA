@@ -1,8 +1,8 @@
 --!strict
--- Reglas puras de los eventos de mapa (apagón y marea): cuándo tocan y en qué momento van.
+-- Reglas puras de los eventos de mapa (apagón, marea y niebla): cuándo tocan y en qué momento van.
 -- Todo sale de la hora del servidor, así todos ven lo mismo sin mensajes.
 
-export type Kind = "Blackout" | "Tide"
+export type Kind = "Blackout" | "Tide" | "Fog"
 
 -- Evento de un mapa (campo `event` de Maps).
 export type EventInfo = {

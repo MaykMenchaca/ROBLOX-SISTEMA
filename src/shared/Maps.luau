@@ -39,6 +39,7 @@ export type MapInfo = {
 	crossNews: string?, -- aviso desde el segundo cruce (qué cambió en el mapa)
 	mood: Mood?,
 	event: MapEventRules.EventInfo?, -- evento durante la ronda (lo corre MapEventService)
+	flashlight: boolean?, -- humanos con linterna y zombies con ojos que brillan
 }
 
 local LIST: { [string]: MapInfo } = {
@@ -110,11 +111,30 @@ local LIST: { [string]: MapInfo } = {
 			},
 		},
 	},
+	Pueblo = {
+		name = "PUEBLO DE LA NIEBLA",
+		modes = { "Infection" },
+		color = Color3.fromRGB(150, 175, 255),
+		event = { kind = "Fog", duration = 18, every = 32 },
+		flashlight = true,
+		-- Noche azul que sí deja ver en un teléfono.
+		mood = {
+			clockTime = 14, -- de noche Roblox apaga el cielo pintado
+			brightness = 0.9,
+			exposure = 0,
+			ambient = Color3.fromRGB(78, 88, 128),
+			outdoorAmbient = Color3.fromRGB(92, 104, 150),
+			airColor = Color3.fromRGB(70, 86, 124),
+			airDecay = Color3.fromRGB(36, 44, 80),
+			airDensity = 0.28,
+			airHaze = 1.2,
+		},
+	},
 }
 
 local Maps = {
 	DEFAULT = "Patio", -- el modelo de Workspace.Mapa que no dice su id
-	ORDER = table.freeze({ "Ciudad", "Esmeralda", "Arcade" }), -- orden en los menús
+	ORDER = table.freeze({ "Ciudad", "Esmeralda", "Arcade", "Pueblo" }), -- orden en los menús
 	LIST = LIST,
 }
 

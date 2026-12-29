@@ -59,6 +59,8 @@ local ZoneRules = require(ReplicatedStorage.Shared.ZoneRules)
 local BlackoutRules = require(ReplicatedStorage.Shared.BlackoutRules)
 local CameraRules = require(ReplicatedStorage.Shared.CameraRules)
 local DoorRules = require(ReplicatedStorage.Shared.DoorRules)
+local FlashlightRules = require(ReplicatedStorage.Shared.FlashlightRules)
+local FogRules = require(ReplicatedStorage.Shared.FogRules)
 local MapEventRules = require(ReplicatedStorage.Shared.MapEventRules)
 local MetroRules = require(ReplicatedStorage.Shared.MetroRules)
 local TideRules = require(ReplicatedStorage.Shared.TideRules)
@@ -2244,6 +2246,67 @@ function SelfTests.run(): (number, number)
 			check("apagón no es negro", dark.brightness >= 0.4 and dark.ambient.R > 0.25)
 			check("apagón es de noche", dark.clockTime < 5 or dark.clockTime > 19)
 		end
+
+		-- Niebla: más cerrada, pero nunca negra
+		local pueblo = Maps.get("Pueblo")
+		local night = pueblo and pueblo.mood
+		check(
+			"pueblo con linternas y luz",
+			night ~= nil and pueblo ~= nil and pueblo.flashlight == true
+		)
+		if night then
+			local density, bright, air = night.airDensity, night.brightness, night.airColor
+			local fog = FogRules.thicken(night)
+			check("niebla más densa", fog.airDensity > density and fog.airHaze > night.airHaze)
+			check("niebla baja un poco la luz", fog.brightness < bright)
+			check(
+				"niebla no toca el original",
+				night.airDensity == density and night.brightness == bright and night.airColor == air
+			)
+			check("niebla no es negra", fog.brightness >= 0.4 and fog.airColor.B > 0.5)
+			local dim = table.clone(night)
+			dim.brightness = 0
+			check("niebla con piso de brillo", close(FogRules.thicken(dim).brightness, 0.4))
+		end
+
+		-- Campana: aviso de 3 s, el evento empieza en 100
+		check("campana antes del aviso", FogRules.bellAngle(96.9, 100, 3) == 0)
+		check("campana al terminar", FogRules.bellAngle(104, 100, 3) == 0)
+		check("campana después", FogRules.bellAngle(110, 100, 3) == 0)
+		check("campana sin sonar antes", FogRules.bellStrike(96.9, 100, 3) == 0)
+		check("campana sin sonar después", FogRules.bellStrike(104, 100, 3) == 0)
+		check("campana primera", FogRules.bellStrike(97.5, 100, 3) == 1)
+		check("campana segunda", FogRules.bellStrike(99, 100, 3) == 2)
+		local widest, narrowest = 0, 0
+		for tick = 0, 140 do
+			local angle = FogRules.bellAngle(97 + tick * 0.05, 100, 3)
+			widest = math.max(widest, angle)
+			narrowest = math.min(narrowest, angle)
+		end
+		local limit = math.rad(32) + 0.001
+		check("campana no se pasa", widest <= limit and narrowest >= -limit)
+		check("campana a los dos lados", widest > limit * 0.9 and narrowest < -limit * 0.9)
+
+		-- Linternas y ojos
+		local kindFor = FlashlightRules.kindFor
+		check("linterna humano", kindFor("Humano", "Libre", true, true) == "Light")
+		check("linterna atrapado", kindFor("Humano", "Atrapado", true, true) == "None")
+		check("ojos zombie", kindFor("Zombie", "Agarrando", true, true) == "Eyes")
+		check("linterna en el lobby", kindFor("Humano", "Libre", false, true) == "None")
+		check("ojos en el lobby", kindFor("Zombie", "Libre", false, true) == "None")
+		check("mapa sin linternas", kindFor("Humano", "Libre", true, false) == "None")
+		check("mapa sin ojos", kindFor("Zombie", "Libre", true, false) == "None")
+		check("linterna sin rol", kindFor(nil, "Libre", true, true) == "None")
+		local closest = FlashlightRules.nearest({
+			{ id = 1, distance = 50 },
+			{ id = 2, distance = 5 },
+			{ id = 3, distance = 90 },
+			{ id = 4, distance = 20 },
+		}, 2)
+		check("linternas con tope", #closest == 2)
+		check("linternas más cercanas", closest[1].id == 2 and closest[2].id == 4)
+		check("linternas de sobra", #FlashlightRules.nearest({ { id = 1, distance = 5 } }, 6) == 1)
+		check("sin linternas", #FlashlightRules.nearest({}, 6) == 0)
 
 		-- Cámara: solo la acercan las paredes y los pisos
 		check("cámara: pared", CameraRules.blocksView(Vector3.new(1, 12, 20)))
