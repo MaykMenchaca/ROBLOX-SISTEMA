@@ -20,6 +20,13 @@ def pon(n,x=0,y=0,z=0,rz=0,s=1): I.append((n,M.Translation((x,y,z))@M.Rotation(r
 def marca(t,d,x,y,z,rz=0): MARCAS.append((t,str(d),M.Translation((x,y,z))@M.Rotation(rz,4,'Z')))
 def vari(k=.05): return lambda f,c:c*(1+(R.random()-.5)*k)
 rad=math.radians
+class azar:
+    "lo nuevo usa su propio azar: así no se mueve nada de lo que ya se probó jugando"
+    def __init__(s,n): s.n=n
+    def __enter__(s): s.e=R.getstate(); R.seed(s.n)
+    def __exit__(s,*a): R.setstate(s.e)
+FAROS=[]    # luces de los postes en puentes bajos
+NUEVO=[]    # (x,y,r) piezas de la segunda parte: ahí no se dibuja pasto
 def suma_color(mod,bm):
     "promedio por vértice de las caras marcadas con suave=2: degradado sin caras marcadas"
     d={}
@@ -236,6 +243,7 @@ def hacer_isla(s,m,L,paso=4.4,capas=None,circ=None,roca=True):
     choque_isla(s,L)
     for x,y,r in circ or []: L.append(('cyl',(x,y,s.z+.15-3),(2*r-7,2*r-7,6),0))
 # ---------- puentes
+FARO=1.4     # punta de los postes en puentes bajos: la marea alta llega a -3
 def cruce(s,a,b):
     a,b=V(a),V(b); q=[a.lerp(b,k/600) for k in range(601)]; d=dentro(s.poly,[p.x for p in q],[p.y for p in q]); k=max(i for i in range(601) if d[i]); return q[k]
 def puente(m,L,A,B,a=None,b=None,w=14,arco=True,hondo=None,col=('madera','madera2'),bola='coral',saca=1.4):
@@ -250,9 +258,15 @@ def puente(m,L,A,B,a=None,b=None,w=14,arco=True,hondo=None,col=('madera','madera
     np_=max(2,round(Lg/8)); pz=[]
     for j in range(np_+1):
         x=1.2+(Lg-2.4)*j/np_; z=A.z+(B.z-A.z)*x/Lg; pz.append((x,z))
-        for sy in(-1,1): m.cyl((x,sy*(w/2+.7),z+1.2),.62,4.4,P['blanco'],8,m=T); m.ball((x,sy*(w/2+.7),z+3.7),.95,P[bola] if j%2 else P['amar'],1,m=T)
+        for sy in(-1,1):
+            y=sy*(w/2+.7)
+            if z>-3.4: m.cyl((x,y,z+1.2),.62,4.4,P['blanco'],8,m=T); m.ball((x,y,z+3.7),.95,P[bola] if j%2 else P['amar'],1,m=T)
+            else: m.cyl((x,y,z+.8),.62,3.6,P['blanco'],8,m=T); m.cyl((x,y,(z+2.6+FARO)/2),.55,FARO-z-2.6,P['coral'],8,m=T); FAROS.append(T@V((x,y,FARO+.9)))
     for (x0,z0),(x1,z1) in zip(pz,pz[1:]):
-        for sy in(-1,1): serpiente(m,[(x0+(x1-x0)*t,sy*(w/2+.7),z0+(z1-z0)*t+2.7-1.1*(1-(2*t-1)**2)) for t in(0,.3,.7,1)],.26,4,lambda j,i:P['crema'],T)
+        for sy in(-1,1):
+            serpiente(m,[(x0+(x1-x0)*t,sy*(w/2+.7),z0+(z1-z0)*t+2.7-1.1*(1-(2*t-1)**2)) for t in(0,.3,.7,1)],.26,4,lambda j,i:P['crema'],T)
+            if min(z0,z1)<-3.4:      # segunda cuerda, arriba de la marea alta: marca el puente hundido
+                a0,a1=[FARO-.3 if q<-3.4 else q+3.2 for q in(z0,z1)]; serpiente(m,[(x0+(x1-x0)*t,sy*(w/2+.7),a0+(a1-a0)*t-.9*(1-(2*t-1)**2)) for t in(0,.3,.7,1)],.3,4,lambda j,i:P['amar'],T)
     if arco:
         k=14; h0=hondo or (min(A.z,B.z)+15); F=[]; ww=w/2-1.4; pr=[]
         for i in range(k+1):
@@ -327,9 +341,9 @@ def cristal(m,x,y,z,r,h,inc=0,az=0,tw=None,n=6):
     T=M.Translation((x,y,z))@M.Rotation(az,4,'Z')@M.Rotation(inc,4,'Y')@M.Rotation(R.random() if tw is None else tw,4,'Z')
     def colf(d,ce): return mix(H('esm3'),H('esm2'),[.35,.75,.2,.95,.5,.85][d[1]%6]) if d[0]<2 else H('esm')
     anillos(m,[[T@V((q*math.cos(i*2*math.pi/n),q*math.sin(i*2*math.pi/n),zz)) for i in range(n)] for q,zz in((.02,h),(r,h*.72),(r*.8,-1.2))],lambda d,ce:colf((d[0]+(d[1]%2)*0,d[1]+d[0]*2),ce))
-def rizo(m,T,r,g,vueltas=1.6,col='teal',n=7,pun='esm2'):
+def rizo(m,T,r,g,vueltas=1.6,col='teal',n=7,pun='esm2',pasos=11):
     "espiral de helecho o de caracol, parada en el plano XZ"
-    k=int(11*vueltas); pts=[];rs=[]
+    k=int(pasos*vueltas); pts=[];rs=[]
     for i in range(k+1):
         t=i/k; a=math.pi-t*vueltas*2*math.pi; q=r*(1-t*.86); pts.append((q*math.cos(a)+r,0,q*math.sin(a))); rs.append(g*(1-.62*t))
     serpiente(m,pts,rs,n,lambda j,i:mix(H(col),H(pun),min(1,j/k)),T)
@@ -340,40 +354,41 @@ def arbol(n,al,r,semilla,curva):
     top=V(pts[-1]); C=[(0,0,r*.55,r),(r*.62,r*.2,-r*.05,r*.6),(-r*.55,-r*.35,.1*r,r*.55),(0,r*.6,.0,r*.5)]
     for x,y,z,rr in C:
         m.ball(tuple(top+V((x,y,z))),rr,P['pasto'],2,(1,1,.86),.12,smooth=2,fn=lambda f,c:V(mix(mix(H('#1746B8'),H('pasto'),min(1,max(0,.5+.75*f.normal.z))),H('#7CC8FF'),max(0,f.normal.z-.45)*1.1)))
-    rizo(m,M.Translation(top+V((-r*.1,0,r*1.32)))@M.Rotation(curva,4,'Z')@M.Rotation(.2,4,'Y'),r*.34,r*.13)
+    rizo(m,M.Translation(top+V((-r*.1,0,r*1.32)))@M.Rotation(curva,4,'Z')@M.Rotation(.2,4,'Y'),r*.34,r*.13,n=5,pasos=8)
     for i in range(6): a=i*1.047+q.random(); m.ball(tuple(top+V((math.cos(a)*r*.86,math.sin(a)*r*.86,r*(.15+.35*q.random())))),r*.13,P['esm2'],1)
     COL[n]=[('cyl',(0,0,al/2),(3,3,al),0)]
 arbol('ArbolA',24,8.2,1,1.6); arbol('ArbolB',33,9.4,2,-2.2)
 m=mod('Helecho'); 
 for i,(a,h,r) in enumerate(((.3,15,3.4),(2.3,10.5,2.6),(4.2,12.5,2.9))):
-    T=M.Rotation(a,4,'Z'); serpiente(m,[(.5+.8*t*t*2.2,0,h*t-.4) for t in(0,.25,.5,.75,1)],[.95,.75,.65,.6,.62],6,lambda j,i:mix(H('#0E8F8E'),H('teal'),j/4),T); rizo(m,T@M.Translation((.5+1.76,0,h-.4)),r,.62,1.7,n=6)
+    T=M.Rotation(a,4,'Z'); serpiente(m,[(.5+.8*t*t*2.2,0,h*t-.4) for t in(0,.25,.5,.75,1)],[.95,.75,.65,.6,.62],5,lambda j,i:mix(H('#0E8F8E'),H('teal'),j/4),T); rizo(m,T@M.Translation((.5+1.76,0,h-.4)),r,.62,1.7,n=5,pasos=8)
     for q in range(3): z=h*(.34+.2*q); [m.ball((.7+q*.3,sy*1.5,z),1.3,P['teal'],1,(.35,1.1,.5),m=T) for sy in(-1,1)]
 COL['Helecho']=[('cyl',(.4,0,5),(2.6,2.6,10),0)]
 m=mod('PlantaLuz')
 for a,h,r in((0,4.6,1.25),(2.1,3.3,.95),(4,2.5,.8)):
-    T=M.Rotation(a,4,'Z'); serpiente(m,[(.2+.9*t*t,0,h*t-.2) for t in(0,.4,.7,1)],[.3,.22,.2,.2],6,lambda j,i:P['mor2'],T); m.ball((1.1,0,h+.5),r,P['amar'],2 if a==0 else 1,(1,1,1.15),m=T,smooth=2,fn=lambda f,c:V(mix(H('#FF9F3C'),H('#FFF6B0'),.5+.5*f.normal.z))); m.cyl((1.1,0,h+.5+r*1.02),r*.62,r*.5,P['mor'],8,r2=.1,m=T)
+    T=M.Rotation(a,4,'Z'); serpiente(m,[(.2+.9*t*t,0,h*t-.2) for t in(0,.4,.7,1)],[.32,.24,.22,.22],4,lambda j,i:P['mor2'],T); m.ball((1.1,0,h+.5),r,P['amar'],2 if a==0 else 1,(1,1,1.15),m=T,smooth=2,fn=lambda f,c:V(mix(H('#FF9F3C'),H('#FFF6B0'),.5+.5*f.normal.z))); m.cyl((1.1,0,h+.5+r*1.02),r*.62,r*.5,P['mor'],8,r2=.1,m=T)
 for i in range(6): a=i*1.05; m.cyl((.95*math.cos(a),.95*math.sin(a),.35),.55,1.9,P['mor'],5,r2=.08,rot=(0,rad(66),a),smooth=False)
 def casa(n,r,col,techo):
-    m=mod(n); al=r*1.45; k=30; niv=15; vt=3.1; A=[]
-    for j in range(niv+1):
-        t=1-j/niv; fila=[]
-        for i in range(k):
-            a=2*math.pi*i/k; ph=(t*vt-i/k)%1; b=abs(math.sin(math.pi*ph))**.55
-            base=r*(1-t**2.3)**.62 if t<.995 else 0; q=base*(.9+.13*b); s_=(t**3)*r*.22; fila.append((q*math.cos(a)+s_,q*math.sin(a),.2+al*t*(1+.12*t**4)))
-        A.append(fila)
-    def colf(d,ce):
-        t=1-(d[0]+.5)/niv; ph=(t*vt-(d[1]+.5)/k)%1; return H(techo) if t>.8 else mix(H(col),H('blanco'),.35) if ph<.1 or ph>.9 else H('blanco') if t>.1 else H('crema')
-    anillos(m,A,colf,True); rizo(m,M.Translation((r*.2,0,al*1.06))@M.Rotation(.3,4,'Y'),r*.2,r*.085,1.5,techo,7,'crema')
-    m.cyl((0,0,.35),r*1.06,.9,P['roca2'],28,bev=.25)
-    dy=-r*.93; T=M.Translation((0,dy,0))        # puerta con concha encima
+    "tres pisos redondos con dos franjas parejas (anillos cerrados, orilla limpia) y techo de concha con alero"
+    m=mod(n); al=r*1.45; k=26; rr=lambda t:r*(1-t**2.3)**.62; L_=[]
+    for a,b,co in((.56,.41,0),(.41,.345,1),(.345,.185,0),(.185,.12,1),(.12,0,0)):     # de arriba a abajo
+        for q in((0,.25,.5,.75,1) if not co else (0,1)): t=a+(b-a)*q; L_.append((rr(t)*(1.0 if co else .955+.075*math.sin(math.pi*q)**.7),t,co))
+    A=[[V((f*math.cos(2*math.pi*i/k),f*math.sin(2*math.pi*i/k),.2+al*t)) for i in range(k)] for f,t,_ in L_]
+    anillos(m,A,lambda d,c:H(col) if L_[d[0]][2] and L_[d[0]+1][2] else H('blanco'))
+    n2=24; A=[]
+    for j,(q,z) in enumerate(((.03,1.2),(.17,1.13),(.44,1.0),(.74,.85),(.9,.69),(.97,.575),(.95,.52),(.78,.545))): A.append([V((q*r*(1+(.05 if i%2 else -.03)*(0<j<7))*math.cos(2*math.pi*i/n2),q*r*(1+(.05 if i%2 else -.03)*(0<j<7))*math.sin(2*math.pi*i/n2),.2+al*z)) for i in range(n2)])
+    cl=mix(H(techo),H('blanco'),.45); anillos(m,A,lambda d,c:H('crema') if d[0]==6 else H('blanco') if d[0]==5 else H(techo) if (d[1]//2)%2 else cl)
+    rizo(m,M.Translation((-r*.02,0,al*1.19))@M.Rotation(.2,4,'Y'),r*.17,r*.075,1.4,techo,5,'crema',pasos=8)
+    m.cyl((0,0,.35),r*1.06,.9,P['roca2'],26,bev=.25)
+    e=min(1,r/8.2); dy=-r*.95; T=M.Translation((0,dy,0))@M.Scale(e,4)      # puerta
     arc=[(-2.1,0),(2.1,0)]+[(2.1*math.cos(a),3.4+2.1*math.sin(a)) for a in [math.pi*q/8 for q in range(9)]]
-    K=T@M.Rotation(math.pi/2,4,'X'); m.ext([(x*1.3,y*1.13) for x,y in arc],2.0,H(col),K@M.Translation((0,0,-1.2)),.15); m.ext(arc,.3,P['marino'],K@M.Translation((0,0,.75)),.0); m.toro((0,dy-1.1,3.3),.85,.2,P['amar'],16,6,rot=(math.pi/2,0,0)); m.ball((1.35,dy-1.15,2.2),.24,P['amar'],1)
-    for q in range(7): a=rad(-66+22*q); m.box((0,0,1.9),(1.35,.7,3.6),H(techo) if q%2 else H('blanco'),.3,m=T@M.Translation((0,-1.5,6.0))@M.Rotation(rad(-62),4,'X')@M.Rotation(a,4,'Y'),taper=1.25)
-    m.cyl((0,dy-1.6,.4),3.1,.5,P['crema'],16,bev=.12)
-    for a in(50,-50,130,-130):           # ventanas redondas
-        z=r*.52; q=r*(1-(z/al)**2.3)**.62*.97; W=M.Rotation(rad(a),4,'Z')@M.Translation((0,-q,z))@M.Rotation(rad(-16),4,'X'); m.toro((0,-.15,0),r*.19,r*.05,H(col),18,6,rot=(math.pi/2,0,0),m=W); m.cyl((0,-.1,0),r*.17,.35,'#FFE27A',14,rot=(math.pi/2,0,0),m=W)
-        for q_ in(0,1): m.box((0,-.35,0),(r*.34,.12,.16),H('blanco'),0,rot=(0,q_*math.pi/2,0),m=W)
-    COL[n]=[('cyl',(0,0,.35),(2.12*r,2.12*r,.9),0)]+[('cyl',(0,0,al*t/2),(2*r*(1-(t-.09)**2.3)**.62,)*2+(al*t,),0) for t in(.4,.58,.74,.87,.97)]+[('box',(0,dy-.3,2.8),(5.4,2.6,5.6),0)]
+    K=T@M.Rotation(math.pi/2,4,'X'); m.ext([(x*1.3,y*1.13) for x,y in arc],2.4,H(col),K@M.Translation((0,0,-1.2)),.15); m.ext(arc,.3,P['marino'],K@M.Translation((0,0,1.15)),.0); m.toro((0,-1.5,3.3),.85,.2,P['amar'],14,5,rot=(math.pi/2,0,0),m=T); m.ball((1.35,-1.55,2.2),.24,P['amar'],1,m=T)
+    for q in range(5): a=rad(-60+30*q); m.box((0,0,1.5),(1.3,.7,2.8),H(col) if q%2 else H('blanco'),.25,m=M.Translation((0,-r*1.04,al*.6))@M.Rotation(rad(-14),4,'X')@M.Rotation(a,4,'Y'),taper=1.3)
+    m.cyl((0,dy-1.7,.4),3.1,.5,P['crema'],16,bev=.12)
+    for a in(52,-52,130,-130):           # ventanas redondas, por fuera de la pared
+        z=al*.3; W=M.Rotation(rad(a),4,'Z')@M.Translation((0,-rr(.3)*1.02,z))@M.Rotation(rad(-9),4,'X'); m.toro((0,-.1,0),r*.17,r*.048,H(col),13,5,rot=(math.pi/2,0,0),m=W); m.cyl((0,-.05,0),r*.155,.35,'#FFE27A',14,rot=(math.pi/2,0,0),m=W)
+        for q_ in(0,1): m.box((0,-.3,0),(r*.31,.12,.16),H('blanco'),0,rot=(0,q_*math.pi/2,0),m=W)
+    cy=lambda q,a,b:('cyl',(0,0,.2+al*(a+b)/2),(2*r*q,2*r*q,al*(b-a)),0)
+    COL[n]=[('cyl',(0,0,.35),(2.12*r,2.12*r,.9),0),cy(.96,0,.52),cy(.95,.52,.64),cy(.88,.64,.76),cy(.68,.76,.88),cy(.45,.88,1.02),cy(.2,1.02,1.16),('box',(0,dy-.6,2.6*e),(5.4*e,2.4,5.4*e),0)]
 casa('CasaA',9,'coral','esm'); casa('CasaB',6.6,'teal','coral'); casa('CasaC',7.4,'amar','mor')
 m=mod('HongoTramp'); torno(m,[(.02,2.0),(2,1.95),(3.6,1.6),(4.4,.95),(4.3,.45),(1.9,.2),(1.6,-.4)],18,lambda d,c:P['rosa'] if d[0]<3 else '#E0569F' if d[0]==3 else P['crema'])
 for i in range(6): a=i*1.047; m.ball((2.9*math.cos(a),2.9*math.sin(a),1.72),.55,P['blanco'],1,(1,1,.35))
@@ -415,7 +430,8 @@ cristal(m,-1,.5,1,1.1,5.5,.1,0); cristal(m,.9,-.5,1,.7,3.4,.35,0); rizo(m,M.Tran
 m=mod('Nube'); q=random.Random(5)
 for i in range(6): x=-12+i*4.9; h=1-abs(i-2.4)/3.4; m.ball((x,q.uniform(-2,2),h*2.2),3.6+3.8*h,'#FFFFFF',2,(1.15,1,.82),.08,smooth=2,fn=lambda f,c:V(mix(H('#CFF5C8'),H('#FFFFFF'),min(1,.55+.6*f.normal.z))))
 for i,(r,h) in enumerate(((15,64),(20,44),(11,84))):      # picos lejanos
-    m=mod('Pico%d'%(i+1)); C=contorno([(0,0,r)],(0,0),14,r*.09,i); s=isla('pico',C,h,-15); IS.pop('pico'); s.pas=[]; fi=labio(m,s,h,1.6); caras(m,[(tuple((p.x,p.y,h+.35) for p in (fi[k],fi[(k+1)%len(fi)],V((0,0)))),0) for k in range(len(fi))],lambda d,c:P['pasto']); risco(m,s.fino[::2],s.nor[::2],h-1.6,-15,.5,.1+.03*i,capas=int(h/9)+3)
+    m=mod('Pico%d'%(i+1)); C=contorno([(0,0,r)],(0,0),14,r*.09,i); s=isla('pico',C,h,-15); IS.pop('pico'); s.pas=[]; fi=labio(m,s,h,1.6); caras(m,[(tuple((p.x,p.y,h+.35) for p in (fi[k],fi[(k+1)%len(fi)],V((0,0)))),0) for k in range(len(fi))],lambda d,c:P['pasto']); risco(Mod('x'),s.fino[::2],s.nor[::2],h-1.6,-15,.5,.1+.03*i,capas=int(h/9)+3)   # (solo gasta el mismo azar que antes)
+    with azar(20+i): risco(m,s.fino[::2],s.nor[::2],h-1.6,-15,.5,.1+.03*i,capas=int(h/14)+3)
     for x,y,k in((r*.2,r*.2,1),(-r*.4,-r*.2,.75)): m.cyl((x,y,h+8*k),.8*k,17*k,'#A274D6',7,bev=0); m.ball((x,y,h+18*k),5.4*k,P['pasto'],2,(1,1,.88),.1,smooth=2,fn=lambda f,c:V(mix(H('#1746B8'),H('pasto2'),.5+.5*f.normal.z)))
     cristal(m,r*.8,-r*.7,h*.35,2.4,13,.7,-.7); cristal(m,-r*.9,-r*.6,h*.6,2,10,.8,-2.4)
 # ---------- islas con su relieve
@@ -492,11 +508,13 @@ m=mod('AroEsmeralda'); m.toro((0,0,0),13,.7,P['amar'],40,6); [cristal(m,13*math.
 K_=mod('Risco'); CK=[]; hacer_isla(mes,K_,CK,roca=False); 
 und=[p-n*.4 for p,n in zip(mes.fino,mes.nor)]
 risco(K_,mes.fino,mes.nor,17.1,13.2,.3,0,capas=2); caras(K_,[(tuple((p.x,p.y,13.3) for p in (und[(k+1)%len(und)],und[k],V((-150,1)))),0) for k in range(len(und))],lambda d,c:P['roca3'])
-atr=denso(rect(-172,-20,-148,22,5),4); risco(K_,atr,normales(atr),13.6,-.5,.4,.06,capas=6,GR=1.2)
-CK[:]=[('box',(-150,1,15.65),(43,34,5),0),('box',(-150,1,15.65),(33,41,5),0),('box',(-160,1,6.6),(22.6,40.8,13.6),0)]
+atr=denso(rect(-172,-20,-148,22,5),4); risco(Mod('x'),atr,normales(atr),13.6,-.5,.4,.06,capas=6,GR=1.2)   # (solo gasta el mismo azar que antes)
+with azar(31):      # tres macizos de roca dejan una sala (22 de ancho) y un túnel de 11 que sale al otro lado
+    for a,b,c,d in((-172,10,-148,22),(-172,-20,-148,-12),(-172,-1,-160,10)): q=denso(rect(a,b,c,d,2.5),3.2); risco(K_,q,normales(q),13.6,-.5,.35,.0,capas=6,GR=.7)
+CK[:]=[('box',(-150,1,15.65),(43,34,5),0),('box',(-150,1,15.65),(33,41,5),0),('box',(-160,16,6.6),(23.2,11.6,13.6),0),('box',(-160,-16,6.6),(23.2,7.6,13.6),0),('box',(-166,4.6,6.6),(11.4,11,13.6),0)]
 for x,y in((-131.5,-16),(-131.5,18)):
     serpiente(K_,[(x,y,-.6),(x+.3,y,3),(x-.2,y,6.5),(x+.2,y,10),(x,y,14)],[3.6,2.9,3.1,2.8,3.8],9,lambda j,i:esc(H(('roca1','roca2','roca4','roca2')[j%4]),R.uniform(.96,1.04)),smooth=False); CK.append(('cyl',(x,y,6.8),(6.2,6.2,14),0)); obs(x,y,6)
-for i,(y,h,s_) in enumerate(((-15,9,1.3),(-9,12,1.7),(-4,6,1),(7,13,1.8),(12,8,1.2),(17,6,1))): cristal(K_,-148.2,y,.2+i%2*2,1.2*s_,h*.75,.55,0)
+for i,(y,h,s_) in enumerate(((-15,9,1.3),(-9,12,1.7),(-4,6,1),(7,13,1.8),(12,8,1.2),(17,6,1))): cristal(K_ if abs(y)>11 else Mod('x'),-148.2,y,.2+i%2*2,1.2*s_,h*.75,.55,0)
 ne=20; e0,e1=-173,-133          # escalera a la meseta: pasa como arco sobre la salida sur de la cueva
 for i in range(ne):
     x=e0+(e1-e0)*(i+.5)/ne; z=.15+18*(i+1)/ne-.02*(i==ne-1); c_=esc(H('crema' if i%2 else 'roca4'),R.uniform(.97,1.03)); K_.box((x,-27.2,z-.6),(2.06,14.2,1.2),c_,.14); CK.append(('box',(x,-27.2,z-1.2),(2.04,14,2.4),0))
@@ -626,6 +644,138 @@ def siembra(n,s,cuantos,r,esc_=(.85,1.15),**k):
     return h
 for n,(a,b,h,l,c) in dict(Aldea=(3,2,2,5,0),Cascada=(3,3,2,3,2),Hongos=(1,1,2,5,1),Caracol=(3,2,1,3,2),Molino=(2,1,1,2,1),Cristales=(1,1,1,3,2),Banco=(0,0,2,1,1),Playa=(0,0,4,2,2),Arrecife=(0,0,2,1,2),Flotante=(1,0,1,2,1),Meseta=(1,1,1,1,1)).items():
     s=FINO[n]; siembra('ArbolB',s,b,4.4); siembra('ArbolA',s,a,4); siembra('Helecho',s,h,3,al=16); siembra('Racimo',s,c,3.6,(.5,.75),al=12); siembra('PlantaLuz',s,l,1.6,(.8,1.3),cam=.4,orilla=2.5,al=8)
+# ---------- segunda parte: detalle (azar propio, nada de lo anterior se mueve)
+def nuevo(x,y,r): NUEVO.append((x,y,r))
+def ojo(m,x,y,z,r,az,T=None):
+    "ojo grande y amable que mira hacia az"
+    B=(T or M())@M.Translation((x,y,z))@M.Rotation(az,4,'Z')
+    m.ball((0,0,0),r,P['blanco'],2,m=B); m.ball((r*.72,0,0),r*.6,P['esm'],2,(.5,1,1),m=B); m.ball((r*.95,0,0),r*.4,'#1B2350',2,(.45,1,1),m=B); m.ball((r*1.1,r*.16,r*.2),r*.14,'#FFFFFF',1,m=B)
+def hueco(s,largo,libre,orilla=5):
+    "lugar despejado para una pantalla: lejos de todo lo que choca, de las marcas y del centro del camino"
+    x0,y0,x1,y1=min(p.x for p in s.poly),min(p.y for p in s.poly),max(p.x for p in s.poly),max(p.y for p in s.poly); mejor=None; n=len(s.poly)
+    for x in np.arange(x0,x1,1.5):
+        for y in np.arange(y0,y1,1.5):
+            if not dentro(s.poly,x,y): continue
+            d=min([math.hypot(x-a,y-b)-c for a,b,c in OBS+NUEVO]); ca=min([float(dseg(x,y,a,b)) for pts,w in s.cam for a,b in zip(pts,pts[1:])]); o=min(float(dseg(x,y,s.poly[i],s.poly[(i+1)%n])) for i in range(n))
+            if min(float(dseg(x,y,V(a),V(b))) for a,b in(((20.5,128.2),(42,12)),((83.3,52),(101,-74)),((-130.5,14),(-42,12))))<largo/2+5: continue     # nada bajo las tirolesas
+            v=min(d-libre,ca-largo/2-3,o-orilla)
+            if v>=0 and (mejor is None or v>mejor[0]): mejor=(v,float(x),float(y))
+    return mejor and mejor[1:]
+CRI=mod('Cristales')       # racimo que brilla (el armador le pone neón por su nombre)
+with azar(41):
+    for x,y,r,h,i_,az in((0,0,.95,5.2,.05,0),(.9,.4,.7,3.7,.4,.4),(-.8,.6,.65,3.2,.45,2.5),(-.2,-.95,.7,3.9,.35,-1.8),(.9,-.8,.45,2.2,.65,-.7)): cristal(CRI,x,y,0,r,h,i_,az)
+for f in CRI.bm.faces: f[CRI.col]=V(mix(tuple(f[CRI.col]),(1,1,1),.72))
+COL['Cristales']=[('cyl',(0,0,1.6),(3,3,3.4),0)]
+def brillo(x,y,z,s=1,a=0,r=2): pon('Cristales',x,y,z,a,s); nuevo(x,y,r)
+# --- 1) cueva: sala, túnel y cristales
+for x,y,s_,a in((-157.6,7.6,1.25,.4),(-157.4,-9.6,1.05,2),(-149.6,20.2,.9,1),(-150.4,-13.6,.01,0),(-174.2,1.6,.95,3),(-173.6,-13.4,.95,5),(-146.6,-18.2,.8,4),(-147.2,12.2,1.0,.9)):
+    if s_>.1: brillo(x,y,.1,s_,a)
+with azar(43):
+    for x,y,h in((-153,3,3.4),(-156,-3,2.6),(-151,-6,4.2),(-158,5,2.4),(-144,-6,3.2),(-142,7,3.8),(-164,-6.5,1.7),(-147,1,2.3)):    # colgados del techo, altos
+        T=M.Translation((x,y,13.5))@M.Rotation(math.pi,4,'X'); a=[[T@V((q*math.cos(i*math.pi/3),q*math.sin(i*math.pi/3),z)) for i in range(6)] for q,z in((.02,h),(.75,h*.62),(.62,-.4))]; anillos(K_,a,lambda d,c:mix(H('esm'),H('esm2'),[.35,.8,.2,.95,.5,.7][d[1]]))
+    for x,y,q in((-153.5,-1,5.6),(-146,-2,4.4),(-166,-6.4,4.2),(-146,12,3.6),(-142,-13,3.4),(-174.6,-6,3.2)):   # piso de losas
+        k=9; K_.ext([(q*(.86+.2*R.random())*math.cos(2*math.pi*i/k),q*(.78+.2*R.random())*math.sin(2*math.pi*i/k)) for i in range(k)],.24,H(R.choice(('arena2','roca4','crema'))),M.Translation((x,y,.24+.02*(q*10%7))),.08); nuevo(x,y,q)     # alturas distintas: si se enciman no parpadean
+# --- 2) isla de Cristales: escalera de cristal, corona de agujas y tortuga-islote
+GE=mod('Gemas'); CG=[]
+def losa(m,x,y,z,r,a,base=None):
+    n=6; an=[(r*math.cos(a+i*math.pi/3),r*math.sin(a+i*math.pi/3)) for i in range(n)]; T=M.Translation((x,y,0))
+    A=[[T@V((px*q,py*q,zz)) for px,py in an] for q,zz in((.02,z),(.86,z),(1,z-.35),(.94,z-1.2))]
+    A+=[[T@V((px*.8,py*.8,base)) for px,py in an]] if base is not None else [[T@V((px*.3,py*.3,z-2.6)) for px,py in an]]
+    anillos(m,A,lambda d,c:H('esm2') if d[0]==0 else H('espuma') if d[0]==1 else mix(H('esm3'),H('esm2'),[.35,.75,.2,.9,.5,.65][d[1]]))
+with azar(47):
+    for i in range(8):
+        a=rad(20+40*i); q=11.6 if i<7 else 13; r_=3.7 if i<7 else 5.2; x,y=112+q*math.cos(a),-98+q*math.sin(a); z=8.4+2.4*i
+        losa(GE,x,y,z,r_,a,5.6 if i<2 else None); h=(z-5) if i<2 else 1.3; CG.append(('cyl',(x,y,z-h/2),(r_*1.86,r_*1.86,h),0)); nuevo(x,y,r_ if i<2 else 0)
+        if i>1:    # brazo de cristal que la sostiene desde el centro
+            c=V((112+5*math.cos(a),-98+5*math.sin(a),z-7)); d=V((x-1.5*math.cos(a),y-1.5*math.sin(a),z-1.2)); L_=(d-c).length; T=M.Translation(c)@(d-c).to_track_quat('Z','Y').to_matrix().to_4x4()
+            anillos(GE,[[T@V((w*math.cos(j*math.pi/3),w*math.sin(j*math.pi/3),zz)) for j in range(6)] for w,zz in((.9,L_),(1.5,0))],lambda d,c:mix(H('esm3'),H('esm2'),[.3,.7,.2,.85,.45,.6][d[1]]))
+    NG=len(GE.bm.faces)
+    for g,h,r_ in((56,46,4.3),(14,40,3.9),(-88,43,4.1),(-125,36,3.7)):    # agujas altas en la orilla: se ven desde todo el mapa
+        a=rad(g); x,y=112+43.5*math.cos(a),-98+43.5*math.sin(a); cristal(GE,x,y,-11,r_,h,.16,a); cristal(GE,x+3.2*math.cos(a+1.9),y+3.2*math.sin(a+1.9),-11,r_*.62,h*.68,.24,a+1); cristal(GE,x+3.2*math.cos(a-1.9),y+3.2*math.sin(a-1.9),-11,r_*.55,h*.58,.3,a-1)
+        CG.append(('cyl',(x+math.cos(a),y+math.sin(a),8),(r_*2.2,r_*2.2,30),0)); nuevo(x,y,r_+1)
+    for f in list(GE.bm.faces)[NG:]: q=f[GE.col]; w=min(1,max(0,(sum(q[:3])/3-.15)/.6)); f[GE.col]=V(mix(H('mor'),H('#F3B8FF'),w))
+    # tortuga-islote: su caparazón es una terraza pegada a la orilla
+    TX,TY=112+50*math.cos(rad(-45)),-98+50*math.sin(rad(-45)); T=M.Translation((TX,TY,0)); n=20
+    torno(GE,[(.02,6.2),(5.2,6.15),(9.6,5.9),(11.3,4.6),(12.3,1.5),(12.6,-1.5),(11.4,-2.6),(10.6,-5),(9.6,-11.5)],n,lambda d,c:(H('esm') if (d[1]//2)%2 else H('teal')) if d[0]<2 else H('crema') if d[0]==2 else (H('#0E8F8E') if (d[1]//2)%2 else H('teal')) if d[0]<5 else H('piel2') if d[0]==5 else H('#8FE388'),T,smooth=False)
+    CG.append(('cyl',(TX,TY,2.15),(22.4,22.4,8),0)); hd=V((-.94,-.34,0)); pv=V((.34,-.94,0)); c0=V((TX,TY,0))
+    serpiente(GE,[c0+hd*8+V((0,0,-3)),c0+hd*13+V((0,0,-1)),c0+hd*16.5+V((0,0,2.5)),c0+hd*18+V((0,0,5))],[3.8,3.4,3.2,3.4],10,lambda j,i:H('#8FE388'))
+    q=c0+hd*18.6+V((0,0,6.6)); GE.ball(tuple(q),5,'#8FE388',3,(1.08,1,.88),rot=(0,0,math.atan2(hd.y,hd.x))); az=math.atan2(hd.y,hd.x); CG.append(('cyl',(q.x,q.y,2),(9,9,16),0))
+    for sg in(-1,1):
+        e=q+hd*2.6+pv*sg*2.9+V((0,0,2.7)); ojo(GE,e.x,e.y,e.z,1.75,az+sg*.25); e=q+hd*3.9+pv*sg*2.9+V((0,0,-.9)); GE.ball(tuple(e),.95,P['rosa'],1,(1,1,.6))
+        for f in(-5,7): e=c0-hd*f+pv*sg*12.5+V((0,0,-8)); GE.ball(tuple(e),5,'#8FE388',2,(.8,1.25,.32),rot=(0,0,az+sg*(.5 if f<0 else -.5)))
+    serpiente(GE,[q+hd*(5.25-abs(x)*.42)+pv*x+V((0,0,-1.6+x*x*.16)) for x in(-2.4,-1.5,-.5,.5,1.5,2.4)],[.16,.24,.27,.27,.24,.16],5,lambda j,i:'#1E6B4A')
+    for x,y,r_,h,i_,b in((1,0,1.5,9,.05,0),(3,1.2,1.0,6,.35,.5),(-1,1.4,.9,5,.35,2.3),(.8,-1.8,1.0,6.4,.25,-1.6)): cristal(GE,TX+x,TY+y,5.8,r_,h,i_,b)
+    CG.append(('cyl',(TX+1,TY,8.6),(5.4,5.4,6),0)); nuevo(TX,TY,12)
+def pantalla(m,x,y,z,a,L,tipo):
+    T=M.Translation((x,y,z))@M.Rotation(a,4,'Z')
+    if tipo=='gema':
+        for i in range(5): cx=-3.4+1.7*i; c=T@V((cx,.3*(i%2),0)); cristal(m,c.x,c.y,z-.4,1.25,5.6+2.4*((i*7)%3)*.8,.12*(i-2)/2,a)
+    else:
+        c_,c2=tipo; pts=[(-1,0),(1,0)]+[((4.4+.35*(i%2))*math.cos(math.pi*i/12),1.2+(5.6+.45*(i%2))*math.sin(math.pi*i/12)) for i in range(13)]
+        m.ext(pts,1.0,H(c_),T@M.Translation((0,.5,-.3))@M.Rotation(math.pi/2,4,'X'),.18)
+        for i in range(5): b=rad(30+30*i); [m.tubo([(0,sy*.55,.4),(3.4*math.cos(b),sy*.6,.8+4.9*math.sin(b))],.3,H(c2),5,T) for sy in(-1,1)]
+    L.append(('box',tuple(T@V((0,.2,3.2))),(8.6,1.8,7),a)); nuevo(x,y,4.6)
+with azar(53):
+    for k_ in range(3):
+        h=hueco(cri,8.6,6.5)
+        if h: pantalla(GE,*h,6.1,math.atan2(h[1]+98,h[0]-112)+math.pi/2+(.5 if k_%2 else -.4),CG,'gema'); print('modelado: pantalla de cristal en',h)
+COL['Gemas']=CG; I.append(('Gemas',M()))
+for x,y,z,s_,a in((TX-5.5,TY+5.8,5.9,.8,1),(143.5,-119.5,6,1.0,2),(106,-137.5,6,.9,0),(76.5,-82.5,6,.9,3)): brillo(x,y,z,s_,a)
+# --- 3) arrecife: ruta alta de corales entre Hongos y el Caracol, cangrejo y corales gigantes
+CO=mod('Corales'); CC_=[]
+def plato(x,y,z,r,c,c2,tallo=True,base=-12):
+    torno(CO,[(.02,z),(r*.6,z),(r*.95,z-.15),(r*1.02,z-.75),(r*.78,z-1.3),(1.2,z-2.1)],16,lambda d,q:H(c) if d[0]<2 else H('crema') if d[0]==2 else H(c2),M.Translation((x,y,0)))
+    for i in range(5): a=i*1.257+x; CO.cyl((x+r*.62*math.cos(a),y+r*.62*math.sin(a),z+.01),r*.12,.12,P['crema'],8,smooth=False)
+    CC_.append(('cyl',(x,y,z-.7),(r*1.94,r*1.94,1.4),0))
+    if tallo: serpiente(CO,[(x,y,base),(x+.4,y,(z+base)/2),(x,y,z-1.4)],[2.1,1.15,1.7],8,lambda j,i:H(c2)); CC_.append(('cyl',(x,y,(z-1.4+max(base,-9))/2),(2.6,2.6,z-1.4-max(base,-9)),0))
+    nuevo(x,y,2.4)
+PL=[(147,64,1.0),(150,77,1.6),(152,90,2.2),(150,103,2.8),(142,113,3.4),(133,120,3.8),(128,130,4.0),(118,139,3.9),(95,153,4.5),(82.5,155.5,5.1),(71.5,157.5,5.7)]
+with azar(59):
+    for i,(x,y,z) in enumerate(PL): c,c2=(('coral','#D94A44'),('amar','#E59A2B'),('rosa','#D95AA6'))[i%3]; plato(x,y,z,5.5,c,c2,i!=6,-7.5 if 4<=i<=7 else -12)
+    serpiente(CO,[(133,120,-1.5),(130.2,123.5,.2),(128.4,127,1.6),(128,130,2.6)],[1.0,1.0,1.1,1.5],7,lambda j,i:H('#D95AA6'))     # rama que carga el plato del cruce
+    def coral(x,y,z,al,c,q,n=5):
+        "coral gigante de ramas gorditas"
+        serpiente(CO,[(x,y,z),(x+.8,y,z+al*.25),(x,y,z+al*.5)],[2.6*q,1.9*q,1.6*q],8,lambda j,i:H(c)); CC_.append(('cyl',(x,y,z+al*.3),(4.6*q,4.6*q,al*.6),0))
+        for i in range(n):
+            a=i*2*math.pi/n+R.random()*.5; h0=al*(.3+.05*(i%3)); L_=al*R.uniform(.2,.3); h1=al*R.uniform(.72,1); pts=[(x,y,z+h0),(x+L_*.75*math.cos(a),y+L_*.75*math.sin(a),z+h0+al*.12),(x+L_*math.cos(a),y+L_*math.sin(a),z+h1*.62),(x+L_*1.08*math.cos(a),y+L_*1.08*math.sin(a),z+h1)]
+            serpiente(CO,pts,[1.35*q,1.3*q,1.15*q,1.0*q],7,lambda j,i:H(c)); CO.ball(pts[-1],1.5*q,P['crema'],1,(1,1,.9))
+    coral(141,162,-12,40,'coral',1.35,6); coral(163,137,-12,34,'mor',1.2,5); coral(157,152,-12,24,'amar',1.0,5)
+    for a,b,w in((141,162,4),(163,137,4),(157,152,3.5)): nuevo(a,b,w)
+    # cangrejo-coral: su caparazón es parte de la ruta alta
+    KX,KY=108,150; T=M.Translation((KX,KY,0))@M.Rotation(rad(-98),4,'Z')     # mira hacia el puente
+    torno(CO,[(.02,-6.6),(8.5,-6.8),(9.6,-8.5),(9,-12)],12,lambda d,c:P[('arena','roca4','roca1')[d[0]]],M.Translation((KX,KY,0)),smooth=False)
+    torno(CO,[(.02,3.95),(5.2,3.9),(6.9,3.0),(7.9,.9),(7.7,-1.0),(6.2,-2.9),(3,-4)],20,lambda d,c:H('#FF8B4A') if d[0]<2 else H('coral') if d[0]<4 else H('piel2'),T)
+    for i in range(6): a=i*1.047+.5; CO.cyl(tuple(T@V((3.9*math.cos(a),3.9*math.sin(a),3.93))),.7,.12,P['crema'],8,smooth=False)
+    CC_.append(('cyl',(KX,KY,-1.6),(14,14,11),0)); nuevo(KX,KY,9)
+    for sy in(-1,1):
+        for i in range(3): a=sy*(1.35+.42*i); u=V((math.cos(a),math.sin(a),0)); serpiente(CO,[u*6+V((0,0,-1.6)),u*9.4+V((0,0,.2)),u*10.6+V((0,0,-3.4)),u*10.2+V((0,0,-7.2))],[1.15,1.05,.85,.5],7,lambda j,i:H('coral') if j<2 else H('#FF8B4A'),T)
+        serpiente(CO,[(5,sy*4.6,-1.2),(8.6,sy*6.6,-2.2),(11,sy*5.6,-1.2)],[1.2,1.15,1.3],7,lambda j,i:H('coral'),T)       # pinzas redondas, como guantes
+        CO.ball((12.4,sy*4.9,.8),2.7,P['coral'],2,(.95,.85,1.1),m=T); CO.ball((13.2,sy*3.5,3.0),1.35,P['#FF8B4A'] if '#FF8B4A' in P else '#FF8B4A',2,(.9,.7,1.35),m=T); CO.ball((13.2,sy*6.2,3.0),1.35,'#FF8B4A',2,(.9,.7,1.35),m=T)
+        serpiente(CO,[(6.4,sy*2.2,2),(7.3,sy*2.5,4.4),(7.6,sy*2.6,6)],[.6,.5,.55],6,lambda j,i:H('#FF8B4A'),T); ojo(CO,7.8,sy*2.6,7.2,1.65,0,T); CO.ball((7.45,sy*4.3,.7),.95,P['rosa'],1,(.4,1,.7),m=T)
+    serpiente(CO,[(8.15-abs(y)*.13,y,-.35+y*y*.13) for y in(-2.3,-1.4,-.5,.5,1.4,2.3)],[.16,.25,.28,.28,.25,.16],5,lambda j,i:'#8E2F2B',T)
+    for k_,t in enumerate((('mor','rosa'),('coral','amar'),('teal','esm2'))):
+        h=hueco(arr,8.6,4.6,4.5)
+        if h: pantalla(CO,*h,-7,math.atan2(h[1]-130,h[0]-130)+math.pi/2+(.4 if k_%2 else -.4),CC_,t); print('modelado: abanico en',h)
+COL['Corales']=CC_; I.append(('Corales',M()))
+# --- 4) faroles de los puentes bajos
+FO=mod('Focos')
+for p in FAROS: torno(FO,[(.02,.95),(.82,.45),(.82,-.45),(.02,-.95)],7,lambda d,c:(1,1,1),M.Translation(p))
+I.append(('Focos',M()))
+# --- 5) Burbujón y su cría: dan la vuelta al archipiélago nadando
+BB=mod('Burbujon'); n=18; T=M.Rotation(math.pi/2,4,'Y'); PB=[(.02,13.2),(4.6,12.3),(7.4,9.6),(8.7,5),(8.8,0),(7.7,-5),(5.4,-10),(3,-14.5),(1.5,-18)]
+torno(BB,PB,n,lambda d,c:H('piel2') if d[0]>0 and math.atan2(c.z,abs(c.y))<-.5 else H('#7A95FF'),T)
+for sy in(-1,1):
+    BB.ball((-20,sy*3.6,1.2),3.6,'#7A95FF',2,(.8,1.25,.3),rot=(0,-.35,sy*.6)); BB.ball((1.5,sy*10.2,-3),4.2,'#5B7BFF',2,(.75,1.2,.28),rot=(sy*-.35,0,sy*-.4))
+    ojo(BB,8.8,sy*6.3,3.4,2.1,sy*.55); BB.ball((11.4,sy*4.7,-.2),1.2,P['rosa'],1,(.6,1,.7))
+for x,a,q in((5.5,52,1.5),(-4.5,40,1.7),(-9.5,58,1.1)):
+    for sy in(-1,1): w=float(np.interp(x,[-10,-5,0,5,9.6],[5.4,7.7,8.8,8.7,7.4])); BB.ball((x,sy*w*.97*math.cos(rad(a)),w*.97*math.sin(rad(a))),q,'#5B7BFF',2,(1,1,.25),rot=(-sy*rad(90-a),0,0))
+serpiente(BB,[(12.95-y*y*.075,y,-1.5+y*y*.11) for y in(-3.4,-2.2,-.8,.8,2.2,3.4)],[.2,.32,.36,.36,.32,.2],6,lambda j,i:'#2B3A78')
+BB.ball((-1,0,8.1),5.4,P['pasto'],2,(1.25,.85,.32),.1,smooth=2,fn=lambda f,c:V(mix(H('pasto3'),H('pasto2'),.5+.5*f.normal.z)))
+with azar(61):
+    for x,y,r_,h,i_,a in((-3,.6,1.1,6.5,.1,0),(-4.6,-.6,.8,4.4,.4,3),(-2,-1.6,.7,3.8,.35,-1)): cristal(BB,x,y,9,r_,h,i_,a)
+rizo(BB,M.Translation((1.2,0,9.2)),2,.6,1.6,'teal',6); serpiente(BB,[(1.3,0,8.6),(1.2,0,9.4)],[.8,.6],6,lambda j,i:H('teal'))
+for a,s_ in((200,1.15),(191.5,.55)): b=rad(a); pon('Burbujon',246*math.cos(b),246*math.sin(b),-6.2 if s_>1 else -7.2,b+math.pi/2,s_)
+MOVILES.append(dict(n='Burbujon',Kind='Spin',Pivot=[0,0,0],Speed=.035,nota='animal marino y su cría: rodean el archipiélago a 246 studs del centro, fuera del alcance; sin choque'))
 # pasto, piedras, conchitas y losas: una malla por isla
 for n,s in FINO.items():
     m=Ms['Isla'+n] if n!='Meseta' else Ms['Risco']; x0,y0,x1,y1=min(p.x for p in s.poly),min(p.y for p in s.poly),max(p.x for p in s.poly),max(p.y for p in s.poly); ar=(x1-x0)*(y1-y0); F=[]
@@ -645,13 +795,13 @@ for n,s in FINO.items():
             LS.append((x,y)); cu[1]+=1; k=R.randint(5,7); q=R.uniform(1,1.9); m.ext([(q*R.uniform(.85,1.1)*math.cos(j*2*math.pi/k),q*R.uniform(.85,1.1)*math.sin(j*2*math.pi/k)) for j in range(k)],.2,esc(H(R.choice(('crema','roca4','arena2'))),R.uniform(.97,1.03)),M.Translation((x,y,s.z-.02)),.06)
         elif cu[2]<top*.12 and cerca>1 and a>.5:
             cu[2]+=1; q=R.uniform(.5,1.3); m.ball((x,y,s.z+.3),q,P[R.choice(('roca1','roca2','roca4'))],1,(1.2,1,.75),.35,smooth=False)
-    caras(m,F,lambda d,c:P.get(d,d))
+    F=[f for f in F if all(math.hypot(f[0][0][0]-a,f[0][0][1]-b)>c for a,b,c in NUEVO)]; caras(m,F,lambda d,c:P.get(d,d))
     if s.baja:       # coral y estrellas
         for _ in range(60):
             x,y=R.uniform(x0,x1),R.uniform(y0,y1)
             if cu[2]>top*.12+9 or not sitio(s,x,y,1.8,1.5,3,0): continue
             cu[2]+=1; obs(x,y,2); c_=R.choice(('coral','rosa','mor','amar'))
-            for j in range(5): a=j*1.257+R.random(); h=R.uniform(2,4.2); serpiente(m,[(x,y,s.z-.2),(x+.6*math.cos(a),y+.6*math.sin(a),s.z+h*.5),(x+1.5*math.cos(a),y+1.5*math.sin(a),s.z+h)],[.6,.45,.5],6,lambda j,i,c_=c_:H(c_) if j<2 else H('crema'))
+            for j in range(5): a=j*1.257+R.random(); h=R.uniform(2,4.2); serpiente(Mod('x') if any(math.hypot(x-p,y-q)<w+1.5 for p,q,w in NUEVO) else m,[(x,y,s.z-.2),(x+.6*math.cos(a),y+.6*math.sin(a),s.z+h*.5),(x+1.5*math.cos(a),y+1.5*math.sin(a),s.z+h)],[.6,.45,.5],6,lambda j,i,c_=c_:H(c_) if j<2 else H('crema'))
 # ---------- mar, picos lejanos y nubes
 m=mod('Agua')
 def f_costa(X,Y):
@@ -667,14 +817,51 @@ tapa(m,B2,lambda X,Y:(lambda f:np.where(f<-1.5,1,np.where(f<3.4,0,np.where(f<11,
 Z=1020   # tope de Roblox: 2048 studs por malla
 caras(m,[(((-Z,-Z,0),(Z,-Z,0),(240,-240,0),(-240,-240,0)),0),(((Z,-Z,0),(Z,Z,0),(240,240,0),(240,-240,0)),0),(((Z,Z,0),(-Z,Z,0),(-240,240,0),(240,240,0)),0),(((-Z,Z,0),(-Z,-Z,0),(-240,-240,0),(-240,240,0)),0)],lambda d,c:P['agua'])
 I.append(('Agua',M.Translation((0,0,AGUA_ALTA if os.environ.get('MAREA') else AGUA_BAJA))))
-for i,(a,d,k,s_) in enumerate(((8,262,1,1),(43,268,3,.95),(62,300,1,1.25),(78,262,2,.9),(97,300,3,1.2),(115,268,1,1.05),(133,280,2,1.15),(150,262,3,1.0),(188,255,2,.9),(205,290,3,1.1),(240,305,2,1.1),(262,300,2,.8),(282,320,3,.8),(318,290,2,1.1),(338,262,3,.95),(352,310,1,1.3))): d+=45+30*(i%3); pon('Pico%d'%k,d*math.cos(rad(a)),d*math.sin(rad(a)),-15+15*s_,i*2.2,s_)
+for i,(a,d,k,s_) in enumerate(((8,262,1,1),(43,268,3,.95),(62,300,1,1.25),(78,262,2,.9),(97,300,3,1.2),(115,268,1,1.05),(133,280,2,1.15),(150,262,3,1.0),(188,255,2,.9),(205,290,3,1.1),(240,305,2,1.1),(262,300,2,.8),(282,320,3,.8),(318,290,2,1.1),(338,262,3,.95),(352,310,1,1.3))): d+=45+30*(i%3); pon('Pico%d'%k,d*math.cos(rad(a)),d*math.sin(rad(a)),-15+15*s_,rad(a)+(i%3-1)*.4,s_)
 for i in range(12): a=i*.5236+.2; d=R.uniform(470,640); pon('Nube',d*math.cos(a),d*math.sin(a),R.uniform(95,200),a+math.pi/2+R.uniform(-.4,.4),R.uniform(2.4,4.2))
 # muro invisible
 COL['Agua']=[]; MURO=[('box',(sx*199,0,60),(2,400,150),0) for sx in(-1,1)]+[('box',(0,sy*199,60),(400,2,150),0) for sy in(-1,1)]
 print('modelado',round(time.time()-t0,1))
 # ---------- sombras y archivos (mismo formato que la plaza)
-kit.SINAO.update({'Agua','Cascada','CaidaMar','Chorro','Cuerdas','Pico1','Pico2','Pico3','Medusa','Esmeralda','AroEsmeralda','Llegada'})
+kit.SINAO.update({'Agua','Cascada','CaidaMar','Chorro','Cuerdas','Pico1','Pico2','Pico3','Medusa','Esmeralda','AroEsmeralda','Llegada','Cristales','Focos','Burbujon'})
 out=hornear2(Ms,I,not RAPIDO); print('sombras',round(time.time()-t0,1))
+# ---------- recorte: caras que nadie puede ver (enterradas, bajo el agua o a espaldas del mapa)
+def recorta(out):
+    from collections import Counter
+    fuera=('Agua','Tramo','Medusa','Islita','Chorro','Nube','Esmeralda','Aro','Rueda','Burbujon'); vs=[];fs=[]; lu={}
+    for n,mt in I:
+        lu.setdefault(n,[]).append(mt)
+        if n.startswith(fuera) or n.startswith('Pico'): continue
+        bm=Ms[n].bm; b=len(vs); bm.verts.index_update(); vs+=[mt@v.co for v in bm.verts]; fs+=[[b+v.index for v in f.verts] for f in bm.faces]
+    tree=BVHTree.FromPolygons(vs,fs); del vs,fs; DI=[]
+    for i in range(20): z=(i+.5)/20; a=i*2.39996; q=math.sqrt(1-z*z); DI.append(V((q*math.cos(a),q*math.sin(a),z)))
+    ojos=[V((215*math.cos(a*math.pi/6),215*math.sin(a*math.pi/6),z)) for a in range(12) for z in(-8,60,150)]+[V((0,0,z)) for z in(0,150)]
+    def se_ve(pt,nn,lejos):
+        ce=sum(pt,V())/3
+        if max(p.z for p in pt)<AGUA_BAJA-.35: return False
+        if lejos: return any((o-ce).dot(nn)>0 for o in ojos)
+        q=nn.to_track_quat('Z','Y'); ds=[q@d for d in DI]
+        for p in [ce]+[ce.lerp(x,.84) for x in pt]:
+            o=p+nn*.03
+            for d in ds:
+                h=tree.ray_cast(o,d)
+                if h[0] is None:
+                    if d.z>-.2: return True
+                elif h[1].dot(d)<0: return True      # aire libre hasta la cara de enfrente
+        return False
+    qu=0
+    for n,(VV,FF) in list(out.items()):
+        if n.startswith(fuera): continue
+        P_=[V((p[0],-p[2],p[1])) for p,_,_ in VV]; sal=[]
+        for t in FF:
+            a,b,c=(P_[k] for k in t); nl=(b-a).cross(c-a)
+            if nl.length<1e-7: continue
+            nl.normalize()
+            if any(se_ve([mt@a,mt@b,mt@c],(mt.to_3x3()@nl).normalized(),n.startswith('Pico')) for mt in lu[n]): sal.append(t)
+        g=(len(FF)-len(sal))*len(lu[n])
+        if g>=90 and g>=.05*len(FF)*len(lu[n]): out[n]=(VV,sal); qu+=g     # si casi no ahorra, la malla se queda idéntica
+    print('sombras: recorte de caras ocultas',qu,round(time.time()-t0,1))
+if not RAPIDO: recorta(out)
 os.makedirs('mallas',exist_ok=True); v=os.environ.get('VER','e1'); tot=0; man=[]
 gir=lambda mt:[mt.to_translation().x,mt.to_translation().z,-mt.to_translation().y,mt.to_euler('ZYX').z,mt.to_scale().x]
 for n,(VV,FF) in out.items():
