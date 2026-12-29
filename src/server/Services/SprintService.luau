@@ -197,8 +197,7 @@ function SprintService.OnPlayerAdded(player: Player)
 	if dataByPlayer[player] then
 		return
 	end
-	-- Shift ahora es correr, así que se apaga el shift-lock de Roblox
-	-- (la cámara al hombro llega con la mira de la pistola).
+	-- Shift ahora es correr, así que se apaga el shift-lock de Roblox.
 	player.DevEnableMouseLock = false
 
 	local trove = Trove.new()

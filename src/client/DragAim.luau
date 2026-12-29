@@ -14,7 +14,7 @@ type TroveObject = typeof(Trove.new())
 
 export type Handlers = {
 	canAim: () -> boolean, -- ¿lo que llevas se apunta?
-	onMove: (drag: Vector2?) -> (), -- arrastre en fracciones del botón; nil = se terminó
+	onMove: (drag: Vector2?) -> (), -- arrastre en fracciones del botón; nil = ya no apunta
 	onRelease: (drag: Vector2) -> (), -- soltó apuntando
 }
 
@@ -75,7 +75,8 @@ function DragAim.bind(trove: TroveObject, button: GuiButton, handlers: Handlers)
 			return
 		end
 		aimed = true
-		handlers.onMove(drag)
+		-- De regreso en el centro ya no apunta a ningún lado: soltar ahí cancela.
+		handlers.onMove(if drag.Magnitude < DEAD_ZONE then nil else drag)
 	end)
 
 	trove:Connect(UserInputService.InputEnded, function(input: InputObject)
@@ -90,9 +91,15 @@ function DragAim.bind(trove: TroveObject, button: GuiButton, handlers: Handlers)
 		end
 		local drag = dragOf(input)
 		local cancelled = input.UserInputState == Enum.UserInputState.Cancel
-		if finish() and not cancelled and drag.Magnitude >= DEAD_ZONE then
+		-- `canAim` otra vez: a medio arrastre pudiste cambiar de bando o de habilidad.
+		if finish() and not cancelled and drag.Magnitude >= DEAD_ZONE and handlers.canAim() then
 			handlers.onRelease(drag)
 		end
+	end)
+
+	-- Al cambiar de ventana a medio arrastre se puede perder el aviso de soltar.
+	trove:Connect(UserInputService.WindowFocusReleased, function()
+		finish()
 	end)
 
 	-- Si el botón se esconde a medio arrastre (por ejemplo, te atraparon), se olvida.

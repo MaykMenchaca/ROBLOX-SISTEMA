@@ -140,6 +140,11 @@ local function pushZombie(
 		Config.PUSH_SLOW_TIME
 	)
 	protectedUntil[target] = os.clock() + Config.PUSH_PROTECTION_TIME
+	-- Copia para que el cliente no apunte a quien no se puede empujar.
+	target:SetAttribute(
+		Attributes.PUSH_SAFE_UNTIL,
+		workspace:GetServerTimeNow() + Config.PUSH_PROTECTION_TIME
+	)
 end
 
 -- Los muñecos del lobby, como objetivos.
@@ -395,6 +400,9 @@ local function clearRound()
 	end
 	for player in motions do
 		stopMotion(player)
+	end
+	for player in protectedUntil do
+		player:SetAttribute(Attributes.PUSH_SAFE_UNTIL, nil)
 	end
 	table.clear(protectedUntil)
 end

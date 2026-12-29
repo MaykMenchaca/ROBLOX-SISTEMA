@@ -220,6 +220,7 @@ Compras con Robux (Fase 5) irán en un único `MonetizationService` con `Process
 | `ZombieSkill` | string (id de habilidad) | SkillService | SkillController | existe (4.8) |
 | `TrialSkill` | string o nil (habilidad prestada en el lobby; siempre nil con bando) | SkillService | SkillController, AimController, HeldItemService | existe |
 | `SkillReadyAt` | number (hora del servidor) | SkillService | SkillController (dibuja la recarga con `workspace:GetServerTimeNow()`) | existe (4.8) |
+| `PushSafeUntil` | number (hora del servidor) o nil: hasta cuándo no se puede volver a empujar a ese zombie | SkillService | SkillTargets (para no apuntarle) | existe (4.8) |
 | `Coins` | number | DataService | CoinsController (HUD de monedas), ShopController | existe (4.4) |
 | `Owned` | string (lo comprado, codificado con `ShopRules`) | DataService | ShopController (dibuja "QUITAR"/"EQUIPAR" y el borde) | existe (4.6) |
 | `HumanSkin` | string (id de skin; `""` = sin skin) | DataService (a pedido de ShopService) | SkinService, controladores | existe (4.6) |

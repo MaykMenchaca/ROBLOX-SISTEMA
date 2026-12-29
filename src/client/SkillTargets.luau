@@ -1,6 +1,6 @@
 --!strict
 -- A quién le pueden pegar el bate y el agua, visto desde este cliente: zombies que no estén
--- agarrando o, al practicar en el lobby, los muñecos. Son las mismas reglas del servidor,
+-- agarrando ni recién empujados o, al practicar en el lobby, los muñecos. Son las mismas reglas del servidor,
 -- pero solo para apuntar y dibujar: a quién le das lo decide él.
 -- Módulo de apoyo: el arranque no lo carga como controlador.
 
@@ -45,11 +45,14 @@ local function list(): { Target }
 		end
 		return targets
 	end
+	local now = Workspace:GetServerTimeNow()
 	for _, player in Players:GetPlayers() do
+		local safeUntil = player:GetAttribute(Attributes.PUSH_SAFE_UNTIL)
 		if
 			player ~= me
 			and player:GetAttribute(Attributes.ROL) == "Zombie"
 			and player:GetAttribute(Attributes.STATE) ~= "Agarrando"
+			and not (type(safeUntil) == "number" and now < safeUntil)
 		then
 			local _, root = SkillTargets.aliveBody(player)
 			if root then

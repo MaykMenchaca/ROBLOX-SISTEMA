@@ -60,7 +60,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Skins hechas con colores y piezas simples; los zombies conservan las manos verdes y el resplandor.
 - Correr: todos pueden correr más rápido manteniendo Shift (PC) o subiendo la palanca (celular), con una barra de energía que se gasta en 4 s y se recarga sola en unos 10 s.
 
-- Mira con cruz para la pistola de agua: cámara al hombro, el agua va a donde apuntas y una X te avisa si le diste. La pistola y el bate se ven en la mano.
+- La pistola de agua y el bate se ven en la mano.
 - Más emoción: avisos de racha (¡x2 RESCATES!, ¡x3 CONVERSIONES!), ¡CONVERTIDO! con confeti para el zombie, ¡POR POCO! al rescatar en el último momento, cuenta regresiva de los últimos 10 segundos y efecto de velocidad al correr.
 - Animaciones del cuerpo hechas a mano: apuntar y disparar la pistola de agua, batazo, forcejeo del humano atrapado, y agarre, salto y rugido del zombie.
 - Botones AGARRAR y ¡RESCATAR! rediseñados: redondos, oscuros con neón, con mano de zombie y flotador. AGARRAR lanza ondas y marca en verde al humano que vas a agarrar, destella al tocarlo, se sacude si fallas y muestra la espera.
@@ -87,7 +87,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - En celular hay que subir más la palanca para correr (95 px; antes 42), así ya no se corre sin querer al caminar; el candado también queda más arriba.
 - El bate ahora es redondo, con aros de luz, y barre de lado a lado.
 - Pantalla más cómoda: marcador, monedas, botones y tienda más chicos, con el mismo estilo; el marcador y las monedas van en la barra de arriba para no tapar la vista.
-- El empujador inflable ahora es el bate inflable (mismo efecto): arco de golpe y ¡BONK! sobre el zombie. La pistola de agua apunta en un cono más angosto y recarga en 4 s (antes 8).
+- El empujador inflable ahora es el bate inflable (mismo efecto): arco de golpe y ¡BONK! sobre el zombie. La pistola de agua recarga en 4 s (antes 8).
 - El zombie ya no agarra solo al acercarse: ahora pulsa el botón AGARRAR (E en PC), que brilla cuando tiene un humano al alcance. Si falla, espera medio segundo.
 - Pantalla v2 con estilo de caricatura: tienda con pestañas y tarjetas grandes, monedas y fase arriba al centro, botón TIENDA que brilla si alcanza para algo, botón de habilidad redondo con anillo de recarga y avisos grandes en el centro.
 - El patio ahora es el doble de grande (260 x 230) y menos amontonado: pocas áreas grandes (salones, comedor, cancha, castillo y fuente) con plazas abiertas y caminos anchos, y el piso lleva color, juegos pintados, pistas y murales.
@@ -120,6 +120,5 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - En PC, practicar con la pistola de agua ya no atrapa el ratón: puedes abrir la tienda.
 - Si te quedas sin energía, insistir con el botón de correr ya no la gasta de a pedacitos: espera un momento y arranca.
 - En celular, deslizar el dedo dentro de la tienda ya no te pone a correr por detrás.
-- Apuntar a la cabeza de un muñeco de práctica también cuenta.
 - «¡POR POCO!» ya no tapa el aviso de tu racha de rescates.
 

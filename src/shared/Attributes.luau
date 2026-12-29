@@ -15,6 +15,9 @@ return table.freeze({
 	HUMAN_SKILL = "HumanSkill",
 	ZOMBIE_SKILL = "ZombieSkill",
 	SKILL_READY_AT = "SkillReadyAt",
+	-- Zombie recién empujado: hasta cuándo no lo pueden volver a empujar (hora de
+	-- GetServerTimeNow; nil = nunca lo han empujado). Solo lo escribe SkillService.
+	PUSH_SAFE_UNTIL = "PushSafeUntil",
 	-- Habilidad prestada para practicar en el lobby. Solo la escribe SkillService.
 	TRIAL_SKILL = "TrialSkill",
 	-- Habilidad que presta un pedestal de práctica (atributo de la parte, lo pone el mapa).
