@@ -84,7 +84,7 @@ local LIST: { [string]: MapInfo } = {
 	},
 	Arcade = {
 		name = "DENTRO DEL ARCADE",
-		photo = "rbxassetid://140222117061331",
+		photo = "rbxassetid://134133551883204",
 		modes = { "Stampede" },
 		color = Color3.fromRGB(240, 90, 220),
 		cross = { first = 54, step = 3, minimum = 45, count = 4, coins = 6 },

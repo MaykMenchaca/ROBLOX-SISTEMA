@@ -2,9 +2,11 @@
 
 Eres del tamaño de un juguete y corres entre maquinitas gigantes encendidas, bajo un túnel de luces y con un sol retro al fondo. Los humanos la cruzan de punta a punta mientras los zombies los esperan en medio. Decisión: [D-22](../DECISIONES.md).
 
-> **En obra (subfase 4.23):** el arcade se rehace como un pinball gigante. El diseño nuevo está justo abajo; lo que sigue después describe la versión `arcade-2`, que sirve hasta que la nueva quede probada.
+- **Dibujo:** Blender, [escena.py](../../scripts/map/arcade/escena.py) (versión p1): 196,084 triángulos, 45 modelos, 232 piezas y 237 choques.
+- **Acuerdo de piezas** (flippers, topes, bolas, zonas): [interactivo.md](interactivo.md).
+- La versión anterior (`arcade-2`, de maquinitas) quedó guardada en `ServerStorage.MapasGuardados`.
 
-## Versión 3: pinball gigante
+## Pinball gigante
 
 Eres del tamaño de un juguete y cruzas una mesa de pinball encendida. **Cada cruce mete una bola gigante más:** en el último hay cuatro rodando a la vez. Ese es el momento para grabar.
 
@@ -23,51 +25,24 @@ Eres del tamaño de un juguete y cruzas una mesa de pinball encendida. **Cada cr
 - **El cruce termina antes si ya llegaron todos** (idea 26): no se espera el reloj.
 - Color: noche de neón. Cian en la zona azul, rosa en medio, naranja al final, sobre azul marino y morado.
 
-- **Versión:** `arcade-2`, 510 piezas. Constructor: [construir-mapas-extra.luau](../../scripts/map/construir-mapas-extra.luau).
-- **Tamaño:** 360 studs de zona a zona, 70 de ancho. Zona azul al oeste y zona naranja al este.
-- **Funciona en los dos sentidos:** los cruces van de ida y de vuelta.
+## Tiempos de los cruces (propuesta hasta el playtest)
 
-## Tramos (X desde el centro)
+4 cruces de 54, 51, 48 y 45 segundos, y 6 monedas por cruce. Si llegan todos, el cruce termina en el momento.
 
-| De | A | Qué hay | Cómo se pasa |
-|---|---|---|---|
-| −180 | −150 | Maquinitas | Sirven para taparse |
-| −150 | −90 | 5 barras que giran | Se saltan o se rodean; si te pegan, te empujan |
-| −70 | −10 | Hoyo con 3 caminos | Puente seguro (norte), pisos que se apagan (centro), botones para saltar (sur) |
-| −10 | 10 | Isla con una palanca gigante | Descanso y power-ups |
-| 10 | 70 | El mismo hoyo, al revés | El puente seguro queda al sur |
-| 90 | 150 | 4 monstruos de pixeles que van y vienen | Se espera el hueco |
-| 150 | 180 | Maquinitas | Sirven para taparse |
+Medido en Studio el 2026-12-28 con un jugador simulado que **solo camina** (16 studs por segundo) y no salta, sin zombies:
 
-Los pisos que se apagan parpadean en blanco 0.9 s antes. **Caer a un hoyo no convierte a nadie:** regresas al último piso firme, y solo pierdes tiempo.
+| Cruce | Bolas | Tardó | Golpes | Caídas al hoyo | Le daban |
+|---|---|---|---|---|---|
+| 1 | 1 | 26 s | 1 | 0 | 54 s |
+| 2 | 2 | 24 s | 2 | 0 | 51 s |
+| 3 | 3 | 34 s | 6 | 3 | 48 s |
+| 4 | 4 | 30 s | 10 | 1 | 45 s |
 
-## Cómo está hecho
-
-- **El color dice dónde estás:** cian en la zona azul, rosa en medio y naranja al final (arcos, orillas y maquinitas).
-- **Modelos propios** (maquinita, monstruo, palanca, barra, botón, loseta, moneda, corazón y estrella): [modelos-arcade.luau](../../scripts/map/modelos-arcade.luau). La maquinita y el monstruo son dos modelos cada uno, para pintar una parte sin cambiar la otra.
-- **Pantallas, letreros, alfombra y cuadrícula:** [pintar.py](../../scripts/arte/arcade/pintar.py). Los 8 juegos son inventados: nada de juegos reales.
-- **Cielo:** [arcade.py](../../scripts/arte/cielos/arcade.py). La hora del mapa es 14 aunque parezca de noche, porque de noche Roblox oscurece el cielo pintado.
-- **Los choques no cambiaron:** son cajas y cilindros invisibles con las mismas medidas que antes. Si mueves un modelo, mueve también su choque.
-- **Un modelo se sube siempre centrado en (0, 0, 0).** Si no, Roblox lo puede dibujar corrido de su pieza (nos pasó con las maquinitas y las casas de Esmeralda). Los dos archivos de modelos ya lo hacen solos con `centered`.
-
-## Reglas de los cruces (propuesta hasta el playtest)
-
-4 cruces de 54, 51, 48 y 45 segundos, y 6 monedas por cruce (en total, lo mismo que 8 cruces de 3).
-
-Antes eran 38, 35, 32 y 29 s y no alcanzaban. Medido en Studio el 2026-12-24 con jugadores simulados que cruzan sin zombies:
-
-| Estilo | Tiempo |
-|---|---|
-| Solo caminar, derecho y sin esquivar | 37 a 43 s |
-| Correr derecho sin esquivar | 30 a 35 s |
-| Correr por el puente seguro | 27 a 34 s |
-| Correr por los botones | 30 a 31 s |
-| Esperar los pisos que se apagan | 40 a 55 s |
-
-La regla: quien solo camina alcanza a llegar si nadie lo atrapa, y quien corre alcanza aunque lo atrapen y lo rescaten una vez. Si se alarga o se acorta la pista, hay que volver a medir.
+La regla: quien solo camina alcanza a llegar si nadie lo atrapa, y quien corre alcanza aunque lo atrapen y lo rescaten una vez. No se atoró ninguna vez. Si se alarga o se acorta la pista, hay que volver a medir.
 
 ## Qué revisar jugando
 
-- ¿Alcanza el tiempo en teléfono, sobre todo en el último cruce?
+- Con zombies de verdad, ¿sobra tiempo? El reloj da casi el doble de lo que tarda quien camina.
 - ¿Los zombies se amontonan en el puente seguro?
-- ¿Los golpes se sienten justos o desesperan?
+- ¿Los golpes se sienten divertidos o desesperan, sobre todo con 4 bolas?
+- En teléfono: ¿se ven bien los pisos que avisan antes de apagarse?
