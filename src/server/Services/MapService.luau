@@ -64,6 +64,11 @@ function MapService.listIds(): { string }
 	return ids
 end
 
+-- Avisa a los clientes qué mapas existen, para no ofrecer uno que aún no tiene modelo.
+local function publishList()
+	ReplicatedStorage:SetAttribute(Attributes.MAP_LIST, table.concat(MapService.listIds(), ","))
+end
+
 -- Pone el terreno del mapa y quita el del anterior. Solo los mapas usan terreno en este lugar.
 local function loadGround(from: string, to: string)
 	local folder = ServerStorage:FindFirstChild(GROUND_NAME)
@@ -131,6 +136,7 @@ function MapService.load(id: string): boolean
 	loadedAt = os.clock()
 	moveFocus()
 	ReplicatedStorage:SetAttribute(Attributes.MAP, id)
+	publishList()
 	return true
 end
 
@@ -312,6 +318,7 @@ end
 
 function MapService.Init()
 	ReplicatedStorage:SetAttribute(Attributes.MAP, MapService.getCurrentId())
+	publishList()
 	local part = Instance.new("Part")
 	part.Name = "MapFocus"
 	part.Anchored = true

@@ -9,14 +9,17 @@
 -- Los géiseres llevan la etiqueta "Launcher", con "Target" (Vector3) y "Flight" (segundos).
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Attributes = require(Shared:WaitForChild("Attributes"))
 local ObstacleRules = require(Shared:WaitForChild("ObstacleRules"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local TransportRules = require(Shared:WaitForChild("TransportRules"))
 
 local LocalPush = require(script.Parent.Parent.LocalPush)
 
@@ -194,6 +197,10 @@ local function step()
 		return
 	end
 	if os.clock() - lastLaunch < LAUNCH_COOLDOWN then
+		return
+	end
+	-- Los lanzadores no son para quien agarra, está atrapado o está aturdido.
+	if not TransportRules.canUse(Players.LocalPlayer:GetAttribute(Attributes.STATE)) then
 		return
 	end
 	for pad in launchers do

@@ -162,6 +162,8 @@ local function refresh()
 		local canVote = table.find(options, id) ~= nil
 		local count = votes[id] or 0
 		card.root.Active = canVote
+		card.root.Visible =
+			Maps.isInstalled(ReplicatedStorage:GetAttribute(Attributes.MAP_LIST), id)
 		card.photo.ImageTransparency = if canVote then 0 else 0.65
 		card.note.Visible = open and not canVote
 		card.votes.Text = tostring(count)
@@ -257,6 +259,7 @@ function MapVoteController.Start()
 	end)
 	Players.LocalPlayer:GetAttributeChangedSignal(Attributes.MAP_VOTE):Connect(onMyVote)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.VOTE_OPTIONS):Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(Attributes.MAP_LIST):Connect(refresh)
 	refresh()
 end
 

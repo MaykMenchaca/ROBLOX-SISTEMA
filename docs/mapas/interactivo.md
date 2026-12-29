@@ -27,6 +27,21 @@ Quien modela pone **marcas** en su escena de Blender. El constructor las convier
 
 Las piezas que se mueven por su cuenta (tren que pasa, barras, pisos que se apagan) usan la etiqueta `Obstacle` que ya existe: `Kind` = `Spin`, `Slide` o `Blink`.
 
+### Lo que lee el código
+
+Una pieza = una parte (`BasePart`), no un modelo. Las posiciones son del mundo (ya con el centro en 300, 1, 0). Lo que tiene valor por defecto se puede omitir.
+
+| Etiqueta | Atributos (por defecto) | Cuidado |
+|---|---|---|
+| `MetroStop` | `StopId` número mayor que 0 | La pieza es la zona completa: su cara de abajo va en el piso. Con menos de 2 paradas no hay metro. |
+| `Zipline` | `Target` Vector3, `Speed` (40, de 10 a 80), `Height` (6), `Rope` (`false`) | La pieza y `Target` van a ras de piso. El cuerpo viaja `Height` studs arriba y la cuerda, 3.2 más arriba. `Rope` = `true` si el modelo ya trae cuerda. |
+| `Lever` | `Group` | El letrero para activarla sale solo. |
+| `EventDoor` | `Group`, `Offset` Vector3 (sube su propia altura), `Duration` (6) | Se guarda en la posición **cerrada**; abierta = cerrada + `Offset`. Mientras se mueve no choca, así que no sirve de elevador. Las mallas de la misma puerta llevan la misma etiqueta y atributos. |
+| `EventLight` | — | Una luz, una pieza de neón, o una pieza con luces dentro. |
+| `TideWater` | `LowY`, `HighY` | Se guarda en la posición **baja**; en la marea sube `HighY` − `LowY`. |
+
+**Nada jugable por encima de Y = 45** en el juego (Z = 44 en Blender): de ahí para arriba el código cree que estás en el lobby.
+
 ## Eventos
 
 Cada mapa tiene uno en `Maps.luau`. El servidor escoge el momento, avisa 3 segundos antes, lo corre y deja todo como estaba, también si la ronda termina a la mitad.

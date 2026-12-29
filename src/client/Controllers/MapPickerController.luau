@@ -65,6 +65,7 @@ local function update()
 	for id, row in rows do
 		local info = Maps.LIST[id]
 		local chosen = forced == id
+		row.root.Visible = Maps.isInstalled(ReplicatedStorage:GetAttribute(Attributes.MAP_LIST), id)
 		UiTheme.setButtonColor(
 			row,
 			info.color,
@@ -173,6 +174,7 @@ function MapPickerController.Start()
 	Players.LocalPlayer:GetAttributeChangedSignal(Attributes.MAP_ACCESS):Connect(update)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.PHASE):Connect(update)
 	ReplicatedStorage:GetAttributeChangedSignal(Attributes.FORCED_MAP):Connect(update)
+	ReplicatedStorage:GetAttributeChangedSignal(Attributes.MAP_LIST):Connect(update)
 	update()
 end
 
