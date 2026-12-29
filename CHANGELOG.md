@@ -15,8 +15,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Botón VER LA RONDA: si llegas a media ronda, la ves en vivo desde el lobby y cambias de jugador con las flechas. Al terminar vuelves solo a tu personaje.
 - Votación de mapa en la espera: tarjetas con foto o 3 portales en el lobby; un voto por persona y se puede cambiar.
 - **Apagados por ahora:** los zombies coleccionables y los humanos extra descritos en las dos líneas siguientes. El código está guardado, pero en el juego no salen.
-- Mapa nuevo "Ciudad invadida" (sustituye al Patio de la escuela): un zombie gigante sale de la glorieta con un camión en la mano, y alrededor hay azoteas conectadas con puentes, mercado, súper, parque, obra y un metro elevado. Tiene 8 lanzadores, 4 tirolesas y 35 trampolines.
-- "Planeta Esmeralda" es mucho más grande y tiene un modelo nuevo: islas con puentes, caracol gigante, isla flotante, hongos y cristales, con 9 lanzadores, 3 tirolesas y 20 trampolines.
+- Mapa nuevo "Ciudad invadida" (sustituye al Patio de la escuela): un zombie gigante sale de la glorieta con un camión en la mano, y alrededor hay azoteas conectadas con puentes, mercado, súper, parque, obra y un metro elevado. Tiene 8 lanzadores, 4 tirolesas y 23 trampolines.
+- "Planeta Esmeralda" es mucho más grande y tiene un modelo nuevo: islas con puentes, un cerro con mirador, isla flotante, hongos y cristales, con 9 lanzadores, 3 tirolesas y 15 trampolines.
 - "Dentro del arcade" ahora es un pinball gigante de neón: flippers que golpean, 18 topes que rebotan, resortes que te lanzan, un hoyo con 4 caminos y una palanca que abre un atajo. **En cada cruce entra una bola gigante más**, hasta 4.
 - Estampida: el cruce termina antes si ya llegaron todos los humanos; ya no se espera el reloj.
 - Mapas interactivos: **apagón** en la ciudad (se hace de noche y se abren 2 puertas) y **marea** en Planeta Esmeralda (el mar tapa las islas bajas; si te moja, regresas a lo alto), con aviso de 3 segundos; **Mostro Metro** que te lleva de una parada a otra; **tirolesas** de las que te sueltas brincando, y **palancas** que abren puertas y puentes. Nada de esto convierte a nadie, y quien agarra, está atrapado o mareado no puede usarlo.
@@ -77,6 +77,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Cambiado
 
+- Mapas más despejados. En "Planeta Esmeralda" ya no hay medusas ni islitas flotantes, y el caracol gigante ahora es un cerro de roca con un camino hasta el mirador; también hay menos plantas y 5 trampolines menos. En "Ciudad invadida" hay menos mesas, vallas, conos, manos de zombie, charcos, macetas y árboles, y 12 trampolines menos.
 - El bate se apunta desde su botón: arrástralo hacia donde quieras (360°) y suelta para pegar; si regresas al centro, se cancela. Con un toque va directo al zombie más cercano. El abanico del piso gira hacia donde pegarías y se ve mejor de día.
 - La pistola de agua va sola al zombie más cercano que se vea, también por la espalda, con un aro que marca a quién le va a dar. Ya no hay cruz ni cámara al hombro, así que corres y ves normal.
 - El lobby "La Plaza" reemplaza a la isla flotante y se ve de día.
