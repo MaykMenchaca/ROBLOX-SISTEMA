@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Dibuja Planeta Esmeralda en Blender (2 procesos) y deja las mallas en build/esmeralda.
-# Uso, desde la raíz del repo: bash scripts/map/esmeralda/modelar.sh e3
+# Uso, desde la raíz del repo: bash scripts/map/esmeralda/modelar.sh e4
 # RAPIDO=1 lo hace en un solo proceso y sin sombras, para mirar la forma.
 set -euo pipefail
 cd "$(dirname "$0")/../../.."
 BLENDER="${BLENDER:-/c/Program Files/Blender Foundation/Blender 5.3/blender.exe}"
-export PYTHONIOENCODING=utf-8 VER="${1:-e3}"
+export PYTHONIOENCODING=utf-8 VER="${1:-e4}"
 mkdir -p build/esmeralda/mallas; rm -f build/esmeralda/mallas/*.mesh build/esmeralda/manifiesto*.json
 correr() { "$BLENDER" -b --python-exit-code 1 --python scripts/map/esmeralda/escena.py 2>&1 | { grep -E "rror|File \"|line|modelado|sombras|TOTAL" || true; } | tail -12; }
 if [ -n "${RAPIDO:-}" ]; then correr

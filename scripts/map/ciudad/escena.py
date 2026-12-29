@@ -242,7 +242,7 @@ def charco(x,y,rr,z=.14,mt=None):
     for q in range(22): a=q*2*pi/22; k=rr*(1+.22*sin(3*a+x)+.13*sin(5*a+y)); pts.append((k*cos(a),k*sin(a)))
     mt=(mt or M())@M.Translation((x,y,z)); bb.ext(pts,.26,'#8BE63C',mt,bev=.12)
     for u,v,w in((.3,.05,.28),(-.35,.2,.17),(.05,-.45,.13)): bb.ball((rr*u,rr*v,.3),rr*w,'#C4FF7E',1,(1,1,.5),m=mt)
-for x,y,rr in((17,-20,2.8),(24,10,3),(-10,-27,2.4),(-25,12,2.6),(3,-41,4.4),(-40,-15,3.6),(38,24,4),(-8,-74,3.4),(4,-96,4.2),(-4,-122,4.6),(82,3,4),(-84,-6,3.8),(6,88,3.6),(-60,-104,3.8),(140,30,4.4),(-146,-22,4.2),(20,-150,4),(-30,146,4)): charco(x,y,rr)
+for x,y,rr in((17,-20,2.8),(-10,-27,2.4),(3,-41,4.4),(38,24,4),(4,-96,4.2),(82,3,4),(6,88,3.6),(140,30,4.4),(-146,-22,4.2),(-30,146,4)): charco(x,y,rr)
 gr=mod('Grietas')
 def grieta(x,y,a,n=5,w=.8,z=.2):
     p=V((x,y))
@@ -726,28 +726,28 @@ def volcado(n,x,y,rz,giro,z=0):
 volcado('Taxi',-17,-46,.5,pi); volcado('Auto',44,14,2.0,pi/2); volcado('Camioneta',-9,-108,1.2,pi); volcado('Taxi',112,-22,.6,-pi/2); volcado('Auto',-40,46,.9,pi)
 bus(vo.m,tr(-37,-109,4.4,2.8)@M.Rotation(pi/2,4,'X')@M.Translation((0,0,-5)),'#FF9A3C'); vo.sol('box',(-37,-109,4.6),(27,9.6,9.2),2.8)
 # ============================================================ colocar
-for d,k in((20,0),(68,1),(112,0),(160,1),(200,0),(340,1),(248,0),(292,1)): pol('Banca',29.4,d,None) if k==0 else pol('Jardinera',27.6,d)
+for d,k in((20,0),(112,0),(160,1),(340,1),(248,0),(292,1)): pol('Banca',29.4,d,None) if k==0 else pol('Jardinera',27.6,d)
 for d in(35,82,125,172,215,325,262.5+17,349): farola(60.3 if d in(35,125,215,325) else 60.6,d)
 for d in(22,68,112,158,202,248,303,340): farola(103.6 if d not in(303,) else 103.2,d)
 for d in(12,33,57,78,102,123,147,168,192,213,237,253,283,304,327,348): farola(132.2,d)
-JAR=[(65,14.5),(65,75),(64.5,104.5),(65,165),(64.5,194.5),(65,255.5),(64,284.6),(102.4,14),(102.4,76),(102.4,190),(102.4,262),(102.4,346)]
+JAR=[(65,14.5),(64.5,104.5),(64.5,194.5),(64,284.6),(102.4,14),(102.4,346)]
 for r_,d in JAR: pol('Jardinera',r_ if r_<70 else 101.6,d)
-AR=[('ArbolB',60.9,28),('ArbolA',60.9,62),('ArbolB',61,118),('ArbolB',61,208),('ArbolA',61,242),('ArbolA',100.5,70),('ArbolB',101,20),('ArbolB',100.5,166),('ArbolA',101,196),('ArbolB',101,256),('ArbolA',101,315),('ArbolB',101,284)]
+AR=[('ArbolB',60.9,28),('ArbolB',61,118),('ArbolA',61,242),('ArbolB',101,20),('ArbolB',100.5,166),('ArbolB',101,256),('ArbolA',101,315)]
 for n,r_,d in AR: pol(n,r_,d,R.uniform(0,360),.1,R.uniform(.85,1.0))
 for i in range(15):  # hilera frente al contorno
     a=rad(6+i*24); r_=rout(a)-6.5; dd=deg(a)
     if 38<dd<52 or 305<dd<325 or 218<dd<232 or abs(dd-135)<24: continue
     pol(['ArbolA','Pino','ArbolB','ArbolB'][i%4],r_,dd,R.uniform(0,360),.1,R.uniform(.85,1.05))
 def enT(n,T,x,y,z=.2,rz=0,s=1): I.append((n,T@M.Translation((x,y,z))@M.Rotation(rz,4,'Z')@M.Scale(s,4)))
-for n,x,y,s in(('ArbolA',-50,-24,1.1),('ArbolB',-52,2,1.1),('Pino',-44,20,1.2),('ArbolB',-36,34,1),('Pino',-20,43,1.2),('ArbolA',2,45,1.1),('ArbolB',20,42,1.1),('Pino',38,30,1.15),('ArbolA',46,14,1.1),('ArbolB',52,-6,1),('ArbolB',22,-34,1),('ArbolA',-14,-38,.95),('Pino',56,-26,1)): enT(n,TQ,x,y,.2,R.random()*6,s)
-for x,y in((-20,-28),(14,-33),(27,-26),(-30,-32),(38,2),(-48,-34),(48,24),(-26,34)): enT('Arbusto',TQ,x,y,.2,R.random()*6,1.3)
+for n,x,y,s in(('ArbolA',-50,-24,1.1),('ArbolB',-52,2,1.1),('ArbolB',-36,34,1),('Pino',-20,43,1.2),('ArbolB',20,42,1.1),('Pino',38,30,1.15),('ArbolB',52,-6,1),('ArbolA',-14,-38,.95),('Pino',56,-26,1)): enT(n,TQ,x,y,.2,R.random()*6,s)
+for x,y in((14,-33),(27,-26),(-48,-34),(-26,34)): enT('Arbusto',TQ,x,y,.2,R.random()*6,1.3)
 for i in range(9): a=i*.698+.2; rr=[34.4,25.6][i%2]; (abs(sin(a+pi/2))<.96 or sin(a)>0) and enT(['FloresA','FloresB'][i%2],TQ,rr*cos(a)*1.0,8+rr*sin(a),[.2,4][i%2],a+pi/2,1)
-for n,x,y,z_,rz in(('Auto',-20.8,3,10.1,0),('Taxi',5,3,10.1,pi),('Auto',21,3,0.1,0),('Auto',-3.8,3,.1,pi),('Taxi',13,5,20.1,0),('Auto',-20.8,2,20.1,pi)): enT(n,TG,x,y,z_,rz)
+for n,x,y,z_,rz in(('Auto',-20.8,3,10.1,0),('Auto',21,3,0.1,0),('Auto',-3.8,3,.1,pi),('Taxi',13,5,20.1,0)): enT(n,TG,x,y,z_,rz)
 enT('Taxi',TL,15,-29,.1,0)
-for x,y,rz in((-21,-69,20),(28,-109,-15),(14,-92,40),(-24,-122,-20),(64,2,80),(78,14,110),(-76,14,70),(-68,-14,100),(-12,72,10),(20,90,-25),(-34,28,40),(120,24,75),(-122,-30,110),(-26,121,12),(134,-34,85)): pon('Barrera',x,y,.0,rad(rz))
-for x,y in((-8,-66),(8,-73),(-3,-80),(22,-126),(-30,-116),(60,-9),(72,18),(-60,-10),(-72,16),(4,74),(14,96),(36,-34),(-30,33),(-37,36),(126,18),(-116,-36),(96,96),(106,72),(72,112),(28,-20)): copia(vo.m,Ms['Cono'],tr(x,y,0,R.random()*3))
-for x,y,rz in((-24,-62,.4),(24,-54,-.3),(74,9,1.6),(-66,-22,-1.6),(-22,66,3),(10,66,2.8),(-46,-124,.6),(130,-24,1.4),(-134,24,-1.4)): pon('ManoChica',x,y,.0,rz,R.uniform(.85,1.15))
-for x,y,rz in((22,24,0),(-28,-3,1),(38,-52,2),(-70,-3,.5),(72,-9,1.2),(-20,104,2),(102,-52,.8),(-150,-84,3),(56,134,1),(-60,170,2),(160,56,.4)): pon('Brote',x,y,.0,rz,R.uniform(.8,1.1))
+for x,y,rz in((-21,-69,20),(28,-109,-15),(64,2,80),(-76,14,70),(-12,72,10),(-122,-30,110)): pon('Barrera',x,y,.0,rad(rz))
+for x,y in((-8,-66),(22,-126),(60,-9),(-72,16),(-30,33),(126,18),(96,96),(28,-20)): copia(vo.m,Ms['Cono'],tr(x,y,0,R.random()*3))
+for x,y,rz in((-24,-62,.4),(74,9,1.6),(-22,66,3),(130,-24,1.4)): pon('ManoChica',x,y,.0,rz,R.uniform(.85,1.15))
+for x,y,rz in((22,24,0),(38,-52,2),(-70,-3,.5),(-150,-84,3),(56,134,1)): pon('Brote',x,y,.0,rz,R.uniform(.8,1.1))
 m=mod('Nube')
 for x,y,z_,r_ in((0,0,0,7),(8,1,-1.4,5.4),(-8,-1,-1.6,5),(3.5,-3,2.6,5),(-4,2,2,4.6)): m.ball((x,y,z_),r_,'#FFFFFF',2,(1,.8,.72),.12)
 for q in range(7): a=q*.898+.1; pon('Nube',340*cos(a),340*sin(a),R.uniform(120,190),R.uniform(0,6),R.uniform(1.3,2.4))
@@ -764,7 +764,7 @@ MOVILES.append(dict(n='GloboA',Kind='Slide',Offset=[0,0,9],Period=10,nota='sube 
 m=mod('Mesa'); m.cyl((0,0,2.6),2.5,.4,P['blanco'],14); m.cyl((0,0,5),.25,10,P['madera2'],6); COL['Mesa']=[('cyl',(0,0,1.4),(5,5,2.8),0)]
 for q in range(8): a=q*pi/4; cara(m,[(0,0,11.6),(5*cos(a),5*sin(a),8.8),(5*cos(a+pi/4),5*sin(a+pi/4),8.8)],P['rojo'] if q%2 else P['blanco']); cara(m,[(5*cos(a+pi/4),5*sin(a+pi/4),8.8),(5*cos(a),5*sin(a),8.8),(0,0,11.2)],'#F7D9C4'); cara(m,[(5*cos(a),5*sin(a),8.1),(5*cos(a+pi/4),5*sin(a+pi/4),8.1),(5*cos(a+pi/4),5*sin(a+pi/4),8.8),(5*cos(a),5*sin(a),8.8)],P['blanco'] if q%2 else P['rojo'])
 for q in range(3): a=q*2.1; m.cyl((3.9*cos(a),3.9*sin(a),1.1),1,2,P['teal'],10,r2=.8)
-for r_,d in((172,247),(178,254),(172,196),(180,203),(188,191),(174,13),(183,20),(172,340),(184,346),(174,74),(184,68),(186,107),(180,166),(172,284),(182,290),(92,108)): pol('Mesa',r_,d,d*3)
+for r_,d in((172,247),(172,196),(174,13),(172,340),(174,74),(186,107),(172,284)): pol('Mesa',r_,d,d*3)
 ja=Zona('Jardines'); 
 def jardin(d,r_,w,dd,n1,n2):
     T=TP(d,r_); pts=[(x*(w/2)*1.0,y*(dd/2)) for x,y in((cos(a)*abs(cos(a))**-.35 if abs(cos(a))>.01 else 0,sin(a)*abs(sin(a))**-.35 if abs(sin(a))>.01 else 0) for a in(2*pi*i/28 for i in range(28)))]
@@ -772,7 +772,7 @@ def jardin(d,r_,w,dd,n1,n2):
     enT(n1,T,-w*.25,0,1.2,d,.95); enT(n2,T,w*.25,0,1.2,d*2,.95); 
     for q in range(3): ja.m.ball((-3+q*3,.8,2.1),[1.5,2.1,1.6][q],P['pasto2'],2 if q==1 else 1,(1,1,.85),.25,m=T,fn=hoja('#379E3F','#93E35F',1,4),smooth=False)
     for q in range(7): ja.m.ball((-w*.4+q*w*.133,-dd*.3+.4*(-1)**q,1.75),.62,[P['rojo'],P['amar'],P['rosa'],'#9A7BFF'][(q+int(d))%4],1,(1,1,.7),m=T)
-for d,r_,w,dd,a_,b_ in((272,182,28,9,'ArbolB','ArbolA'),(241,184,22,9,'ArbolA','Pino'),(184,184,26,9,'ArbolA','ArbolB'),(209,186,22,9,'Pino','ArbolB'),(353,184,26,9,'ArbolB','Pino'),(334,190,20,9,'ArbolA','ArbolB'),(27,190,22,9,'Pino','ArbolA'),(95,184,28,9,'ArbolB','ArbolA'),(118,196,20,9,'ArbolA','Pino'),(296,190,22,9,'ArbolA','ArbolB'),(63,192,20,9,'ArbolB','Pino')): jardin(d,r_,w,dd,a_,b_)
+for d,r_,w,dd,a_,b_ in((272,182,28,9,'ArbolB','ArbolA'),(184,184,26,9,'ArbolA','ArbolB'),(353,184,26,9,'ArbolB','Pino'),(334,190,20,9,'ArbolA','ArbolB'),(27,190,22,9,'Pino','ArbolA'),(95,184,28,9,'ArbolB','ArbolA'),(296,190,22,9,'ArbolA','ArbolB')): jardin(d,r_,w,dd,a_,b_)
 # ---- barras giratorias: hay que saltarlas o rodearlas
 gi=mod('Giro')
 for q in range(7): gi.cyl((-7.2+q*2.4,0,0),.65,2.4,P['rojo'] if q%2 else P['blanco'],12,rot=(0,pi/2,0))
@@ -782,7 +782,7 @@ for x,y in((24,-152),(-167,32),(158,-28),(-12,160)):
     T=tr(x,y); ja.m.cyl((x,y,.25),11,.3,P['mor'],32,bev=.1); ja.m.cyl((x,y,.32),10,.3,'#A98BF0',32,bev=.05); ja.m.cyl((x,y,.38),4,.3,P['blanco'],24,bev=.05); ja.m.cyl((x,y,.9),1.6,1.4,P['marino'],16); ja.sol('cyl',(x,y,1.2),(3,3,2.4)); I.append(('Giro',tr(x,y,2.2)))
 MOVILES.append(dict(n='Giro',Kind='Spin',Speed=1.1,Knock=26,nota='barra a 2.2 de altura, gira sobre su centro y empuja; se salta'))
 # ---- juegos de transporte
-for T in(TP(182,98),tr(14.7,-99),TP(352.5,97),TP(93,98),TP(315,64),tr(-.7,-28),tr(-121,-66),TP(151,63),TP(312,139),TL@tr(38,9.2),TQ@tr(-20,-34),TP(8,152),TP(254,190),TP(194,168),TP(76,188),TP(104,180),TP(27,150),tr(75,-129),TP(344,196),TP(318,218),TP(225,204),TP(45,222),TP(152,206),tr(-95,161),TP(18,186),tr(-14,-186),tr(-134,180),tr(-45,91.5),tr(-169.5,152.5),tr(112,186),tr(-41.8,-91),tr(178,-100),tr(178,116),tr(-186,24),tr(134,-176)): tramp(T)
+for T in(TP(182,98),tr(14.7,-99),TP(352.5,97),TP(93,98),TP(315,64),tr(-.7,-28),tr(-121,-66),TP(151,63),TP(312,139),TL@tr(38,9.2),TQ@tr(-20,-34),TP(254,190),TP(194,168),TP(76,188),TP(27,150),tr(75,-129),TP(344,196),tr(-95,161),tr(-45,91.5),tr(-169.5,152.5),tr(112,186),tr(-41.8,-91),tr(178,-100)): tramp(T)
 lanza(1,tr(18.6,17.2),TS@M.Translation((4,-6,20))); lanza(2,TP(343,150),TG@M.Translation((-5,-2,20))); lanza(3,TP(170,146),M.Translation((-121,141,8))); lanza(4,TL@tr(-26,-36),TL@M.Translation((-20,2,14))); lanza(5,tr(-38,3),TC@M.Translation((14,-6,20))); lanza(6,tr(56,142),TO@M.Translation((-14,2,20)))
 lanza(7,tr(50,-181),TG@M.Translation((22,-8,20))); lanza(8,tr(-112,-184),TL@M.Translation((-6,3,14)))
 tirolesa(1,TM@V((-22.5,11.4,20)),V((-152,-58,0))); tirolesa(2,TO@V((17,-10,30)),TG@V((-32,-13,20))); tirolesa(3,TPZ@V((-6,13,20)),V((60,-150,0))); tirolesa(4,TO@V((-1,20,30)),TP(84,184).to_translation())
