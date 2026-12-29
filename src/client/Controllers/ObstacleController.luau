@@ -207,24 +207,40 @@ local function step()
 	local cframes: { CFrame } = {}
 
 	for part, info in obstacles do
+		local hidden = not ObstacleRules.hasEntered(info.fromCross, crossNumber)
+		if hidden ~= info.hidden then
+			info.hidden = hidden
+			part.Transparency = if hidden then 1 else info.transparency
+			part.CanCollide = info.canCollide and not hidden
+			info.blink = "On" -- así un piso que se apaga vuelve a pintarse según su hora
+		end
+		if hidden then
+			continue
+		end
 		if info.kind == "Blink" then
 			local state =
 				ObstacleRules.blink(now, info.period, info.phase, info.onFraction, BLINK_WARNING)
 			applyBlink(part, info, state, now)
 			continue
 		end
-		local hidden = not ObstacleRules.hasEntered(info.fromCross, crossNumber)
-		if hidden ~= info.hidden then
-			info.hidden = hidden
-			part.Transparency = if hidden then 1 else info.transparency
-		end
-		if hidden then
-			continue
-		end
 		local cframe, strikes = place(info, now)
 		if info.kind == "Swing" then
 			-- Quieto estorba el paso; mientras se mueve no, para no aplastar a nadie.
-			part.CanCollide = info.canCollide and cframe:FuzzyEq(info.base, 0.001)
+			-- Y no vuelve a estorbar hasta que te quites de su sitio: si no, te dejaría dentro.
+			part.CanCollide = info.canCollide
+				and cframe:FuzzyEq(info.base, 0.001)
+				and (
+					part.CanCollide
+					or not position
+					or not ObstacleRules.touches(
+						info.base,
+						info.size,
+						position,
+						BODY_RADIUS,
+						BODY_BELOW,
+						BODY_ABOVE
+					)
+				)
 		end
 		if info.kind ~= "Bump" then
 			table.insert(parts, part)

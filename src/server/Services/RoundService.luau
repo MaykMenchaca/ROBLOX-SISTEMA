@@ -317,9 +317,14 @@ local function runCycle()
 			-- presta la cuenta atrás y el chequeo de ganador.
 			stampedeDone = StampedeService.runCrosses({
 				countdown = function(seconds: number, isOver: () -> boolean): boolean
-					return countdown("Round", seconds, function()
+					local finished = countdown("Round", seconds, function()
 						return isOver()
 					end)
+					if not finished then
+						-- Cortado antes: que la pantalla no se quede con segundos de sobra.
+						ReplicatedStorage:SetAttribute(Attributes.TIME_LEFT, 0)
+					end
+					return finished
 				end,
 				isOver = function(): boolean
 					return check(0)
