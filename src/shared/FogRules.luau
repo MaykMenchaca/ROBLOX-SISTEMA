@@ -4,12 +4,8 @@
 
 local Maps = require(script.Parent.Maps)
 
--- Con esta densidad, a unos 35 studs aún se distingue una persona y a 90 ya casi no.
-local FOG_DENSITY = 0.62
-local FOG_HAZE = 2.6
-local FOG_COLOR = Color3.fromRGB(150, 170, 205)
-local FOG_DECAY = Color3.fromRGB(110, 128, 165)
-local COLOR_MIX = 0.85 -- cuánto se acerca al color de la niebla (fracción)
+-- A unos 35 studs aún se distingue una persona y a 90 ya casi no.
+local FOG = { color = Color3.fromRGB(104, 124, 166), start = 8, finish = 115 }
 local BRIGHTNESS_FACTOR = 0.85
 local MIN_BRIGHTNESS = 0.4
 
@@ -24,10 +20,7 @@ local FogRules = {}
 function FogRules.thicken(mood: Maps.Mood): Maps.Mood
 	local fog = table.clone(mood)
 	fog.brightness = math.max(mood.brightness * BRIGHTNESS_FACTOR, MIN_BRIGHTNESS)
-	fog.airDensity = math.max(mood.airDensity, FOG_DENSITY)
-	fog.airHaze = math.max(mood.airHaze, FOG_HAZE)
-	fog.airColor = mood.airColor:Lerp(FOG_COLOR, COLOR_MIX)
-	fog.airDecay = mood.airDecay:Lerp(FOG_DECAY, COLOR_MIX)
+	fog.fog = FOG
 	return fog
 end
 

@@ -24,6 +24,11 @@ local INTERVAL = 0.3 -- cada cuánto se revisa dónde estás (segundos)
 local FADE = TweenInfo.new(0.8, Enum.EasingStyle.Sine)
 local FOG_FADE = TweenInfo.new(2.5, Enum.EasingStyle.Sine) -- la niebla sube y se va despacio
 
+-- La niebla cerrada también tapa el cielo: una caja que sigue a la cámara.
+local VEIL_SIDE = 400 -- lado de la caja (studs); más allá la niebla ya tapa todo
+local VEIL_HIDDEN = 0.06 -- cuánto se alcanza a ver la luna detrás (transparencia)
+local NO_FOG: Maps.Fog = { color = Color3.new(), start = 0, finish = 100_000 }
+
 -- Eventos que cambian la luz: de la luz del mapa a la del evento.
 local EFFECTS: { [string]: (mood: Maps.Mood) -> Maps.Mood } = {
 	Blackout = BlackoutRules.darken,
@@ -35,6 +40,9 @@ local MapMoodController = {}
 local base: Maps.Mood? = nil -- la luz con la que se guardó el lugar
 local applied = "" -- id del mapa cuya luz está puesta ("" = la de siempre)
 local effect = "" -- evento cuya luz está puesta ("" = ninguno)
+
+local atmosphere: Atmosphere? = nil -- el aire del lugar; se quita mientras hay neblina
+local veil: { BasePart } = {} -- paredes y techo que tapan el cielo
 
 local baseSky: Sky? = nil -- el cielo con el que se guardó el lugar
 local skies: { [string]: Sky } = {} -- un cielo por mapa, creado una sola vez
@@ -87,6 +95,75 @@ local function readBase(air: Atmosphere): Maps.Mood
 	}
 end
 
+local function createVeil(): { BasePart }
+	local half = VEIL_SIDE / 2
+	local parts: { BasePart } = {}
+	for _, offset in
+		{
+			Vector3.new(half, 0, 0),
+			Vector3.new(-half, 0, 0),
+			Vector3.new(0, 0, half),
+			Vector3.new(0, 0, -half),
+			Vector3.new(0, half, 0),
+		}
+	do
+		local part = Instance.new("Part")
+		part.Name = "FogVeil"
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanTouch = false
+		part.CanQuery = false
+		part.CastShadow = false
+		part.Material = Enum.Material.SmoothPlastic
+		part.Transparency = 1
+		part.Size = Vector3.new(
+			if offset.X ~= 0 then 1 else VEIL_SIDE - 1,
+			if offset.Y ~= 0 then 1 else VEIL_SIDE,
+			if offset.Z ~= 0 then 1 else VEIL_SIDE - 1
+		)
+		part:SetAttribute("Offset", offset)
+		table.insert(parts, part)
+	end
+	return parts
+end
+
+local function followCamera()
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	for _, part in veil do
+		if part.Parent then
+			part.Position = camera.CFrame.Position + part:GetAttribute("Offset") :: Vector3
+		end
+	end
+end
+
+-- Pone o quita la tapa del cielo, poco a poco.
+local function fadeVeil(color: Color3?, fade: TweenInfo)
+	if color and #veil == 0 then
+		veil = createVeil()
+	end
+	for _, part in veil do
+		if color then
+			part.Color = color
+			part.Parent = Workspace
+		end
+		if part.Parent then
+			local tween = TweenService:Create(part, fade, {
+				Transparency = if color then VEIL_HIDDEN else 1,
+			})
+			tween.Completed:Once(function(playbackState)
+				if not color and playbackState == Enum.PlaybackState.Completed then
+					part.Parent = nil
+				end
+			end)
+			tween:Play()
+		end
+	end
+	followCamera()
+end
+
 local function apply(mood: Maps.Mood, air: Atmosphere, fade: TweenInfo)
 	-- La hora se cambia de golpe: animada, el sol cruzaría el cielo.
 	Lighting.ClockTime = mood.clockTime
@@ -101,6 +178,16 @@ local function apply(mood: Maps.Mood, air: Atmosphere, fade: TweenInfo)
 		Decay = mood.airDecay,
 		Density = mood.airDensity,
 		Haze = mood.airHaze,
+	}):Play()
+
+	-- Con aire (Atmosphere) Roblox ignora la neblina: solo uno de los dos está puesto.
+	local fog = mood.fog
+	air.Parent = if fog then nil else Lighting
+	local target = fog or NO_FOG
+	TweenService:Create(Lighting, if fog then fade else TweenInfo.new(0), {
+		FogColor = target.color,
+		FogStart = target.start,
+		FogEnd = target.finish,
 	}):Play()
 end
 
@@ -121,10 +208,12 @@ local function viewedRoot(): BasePart?
 end
 
 local function update()
-	local air = Lighting:FindFirstChildOfClass("Atmosphere")
+	local air = atmosphere or Lighting:FindFirstChildOfClass("Atmosphere")
 	if not air then
 		return
 	end
+	atmosphere = air
+	followCamera()
 	local normal = base or readBase(air)
 	base = normal
 
@@ -154,7 +243,10 @@ local function update()
 	effect = wantedEffect
 	local mood = if wanted ~= "" and info and info.mood then info.mood else normal
 	local change = EFFECTS[effect]
-	apply(if change then change(mood) else mood, air, if isFog then FOG_FADE else FADE)
+	local light = if change then change(mood) else mood
+	local fade = if isFog then FOG_FADE else FADE
+	apply(light, air, fade)
+	fadeVeil(if effect == "Fog" and light.fog then light.fog.color else nil, fade)
 end
 
 function MapMoodController.Start()

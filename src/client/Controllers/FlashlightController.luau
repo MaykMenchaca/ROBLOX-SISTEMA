@@ -17,21 +17,23 @@ local FlashlightRules = require(Shared:WaitForChild("FlashlightRules"))
 local Maps = require(Shared:WaitForChild("Maps"))
 local Trove = require(ReplicatedStorage:WaitForChild("Packages"):WaitForChild("Trove"))
 
+local MapEventState = require(script.Parent.Parent.MapEventState)
+
 type TroveObject = typeof(Trove.new())
 
 local INTERVAL = 0.3 -- cada cuánto se revisa (segundos)
 local MAX_OTHERS = 6 -- linternas de otros que alumbran de verdad (cuida el teléfono)
 
 -- Linterna: a la altura del pecho, al frente y un poco hacia el piso.
-local CHEST = CFrame.new(0, 0.6, -1) * CFrame.Angles(math.rad(-5), 0, 0)
+local CHEST = CFrame.new(0, 0.6, -1) * CFrame.Angles(math.rad(-11), 0, 0)
 local LIGHT_COLOR = Color3.fromRGB(255, 238, 200)
 local LIGHT_RANGE = 48
 local LIGHT_ANGLE = 62
-local LIGHT_BRIGHTNESS = 2.6
+local LIGHT_BRIGHTNESS = 6
 local CONE_LENGTH = 16 -- largo del cono que se ve (studs)
 local CONE_START = 0.5 -- ancho al salir (studs)
 local CONE_END = 9 -- ancho en la punta (studs)
-local CONE_TRANSPARENCY = NumberSequence.new(0.78, 1)
+local CONE_TRANSPARENCY = NumberSequence.new(0.7, 1)
 
 -- Ojos: dos círculos con halo, pegados al frente de la cara.
 local EYE_COLOR = Color3.fromRGB(190, 255, 90)
@@ -198,15 +200,28 @@ local function refresh(watched: Watched, hasFlashlight: boolean)
 	end
 end
 
+-- En plena niebla el resplandor verde delataría al zombie desde lejos: solo quedan los ojos.
+local function hideGlow(watched: Watched, hidden: boolean)
+	local character = watched.player.Character
+	local glow = character and character:FindFirstChild(Config.ZOMBIE_HIGHLIGHT_NAME)
+	if glow and glow:IsA("Highlight") and glow.Enabled == hidden then
+		glow.Enabled = not hidden
+	end
+end
+
 local function update()
 	local info = Maps.get(ReplicatedStorage:GetAttribute(Attributes.MAP))
 	local hasFlashlight = info ~= nil and info.flashlight == true
 	local camera = Workspace.CurrentCamera
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
 
+	local event = MapEventState.get()
+	local isFoggy = event.kind == "Fog" and event.stage == "Active"
+
 	table.clear(candidates)
 	for player, watched in watchedByPlayer do
 		refresh(watched, hasFlashlight)
+		hideGlow(watched, isFoggy and watched.kind == "Eyes")
 		local part = watched.part
 		if watched.light and part and player ~= Players.LocalPlayer then
 			watched.candidate.distance = (part.Position - eye).Magnitude

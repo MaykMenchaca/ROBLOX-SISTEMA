@@ -16,6 +16,9 @@ export type CrossRules = {
 	coins: number, -- monedas por cruce logrado
 }
 
+-- Neblina que tapa lo lejano: a `start` studs empieza y a `finish` ya no se ve nada detrás.
+export type Fog = { color: Color3, start: number, finish: number }
+
 -- Luz del mapa. La pone cada cliente solo mientras su personaje está en el mapa.
 export type Mood = {
 	clockTime: number,
@@ -27,6 +30,7 @@ export type Mood = {
 	airDecay: Color3,
 	airDensity: number,
 	airHaze: number,
+	fog: Fog?, -- si trae, se usa en lugar del aire (air…): se ve clara también de noche
 	sky: { [string]: string }?, -- imágenes del cielo por cara (Ft, Bk, Lf, Rt, Up, Dn)
 }
 
@@ -113,6 +117,7 @@ local LIST: { [string]: MapInfo } = {
 	},
 	Pueblo = {
 		name = "PUEBLO DE LA NIEBLA",
+		photo = "rbxassetid://103295341661781",
 		modes = { "Infection" },
 		color = Color3.fromRGB(150, 175, 255),
 		event = { kind = "Fog", duration = 18, every = 32 },
@@ -128,6 +133,15 @@ local LIST: { [string]: MapInfo } = {
 			airDecay = Color3.fromRGB(36, 44, 80),
 			airDensity = 0.28,
 			airHaze = 1.2,
+			fog = { color = Color3.fromRGB(48, 66, 118), start = 40, finish = 620 },
+			sky = {
+				Ft = "rbxassetid://119959440031084",
+				Bk = "rbxassetid://118157978775642",
+				Lf = "rbxassetid://118790013273645",
+				Rt = "rbxassetid://73461270902985",
+				Up = "rbxassetid://122976357215806",
+				Dn = "rbxassetid://104606139728254",
+			},
 		},
 	},
 }

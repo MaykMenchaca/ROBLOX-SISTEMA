@@ -13,7 +13,7 @@ local Pieces = require(Shared:WaitForChild("Pieces"))
 
 local MapEventState = require(script.Parent.Parent.MapEventState)
 
-local BELL_SOUND = "" -- id de la campanada ("rbxassetid://..."); vacío = no suena
+local BELL_SOUND = "rbxassetid://71677171740124" -- hecho con scripts/arte/sonidos/campana.py; vacío = no suena
 local BELL_VOLUME = 1.5
 local BELL_NEAR = 80 -- hasta aquí se oye completa (studs)
 local BELL_FAR = 700 -- hasta aquí se alcanza a oír: todo el mapa (studs)

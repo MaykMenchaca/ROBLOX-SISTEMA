@@ -115,6 +115,7 @@ return table.freeze({
 	MAP_FALLBACK_MIN_RADIUS = 25, -- radio mínimo del anillo: no caer sobre el lobby (studs)
 	LOBBY_MIN_Z = 3000, -- el lobby está en Z = 6000 y los mapas en Z = 0: de aquí para allá es lobby (studs)
 	SPAWN_HEIGHT_OFFSET = 3, -- altura extra al aparecer para no quedar enterrado (studs)
+	ZOMBIE_HIGHLIGHT_NAME = "ZombieHighlight", -- nombre del resplandor en el personaje
 	ZOMBIE_HIGHLIGHT_COLOR = Color3.fromRGB(60, 220, 90), -- color del resplandor del zombie (RGB)
 
 	-- Estado y movimiento (3.2)

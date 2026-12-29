@@ -2255,15 +2255,20 @@ function SelfTests.run(): (number, number)
 			night ~= nil and pueblo ~= nil and pueblo.flashlight == true
 		)
 		if night then
-			local density, bright, air = night.airDensity, night.brightness, night.airColor
+			local bright, clear = night.brightness, night.fog
 			local fog = FogRules.thicken(night)
-			check("niebla más densa", fog.airDensity > density and fog.airHaze > night.airHaze)
+			local thick = fog.fog
+			check("pueblo con neblina", clear ~= nil and thick ~= nil)
+			if clear and thick then
+				check(
+					"niebla más cerrada",
+					thick.finish < clear.finish and thick.start < clear.start
+				)
+				check("niebla deja ver de cerca", thick.finish >= 90)
+				check("niebla no es negra", fog.brightness >= 0.4 and thick.color.B > 0.5)
+			end
 			check("niebla baja un poco la luz", fog.brightness < bright)
-			check(
-				"niebla no toca el original",
-				night.airDensity == density and night.brightness == bright and night.airColor == air
-			)
-			check("niebla no es negra", fog.brightness >= 0.4 and fog.airColor.B > 0.5)
+			check("niebla no toca el original", night.fog == clear and night.brightness == bright)
 			local dim = table.clone(night)
 			dim.brightness = 0
 			check("niebla con piso de brillo", close(FogRules.thicken(dim).brightness, 0.4))

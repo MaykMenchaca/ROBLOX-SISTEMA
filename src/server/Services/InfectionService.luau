@@ -15,8 +15,6 @@ local MovementService = require(script.Parent.MovementService)
 
 type TroveObject = typeof(Trove.new())
 
-local HIGHLIGHT_NAME = "ZombieHighlight"
-
 local roles: { [Player]: Types.Rol } = {}
 local roundTrove: TroveObject = Trove.new() -- brillos
 local playerTroves: { [Player]: TroveObject } = {}
@@ -34,11 +32,11 @@ end
 
 -- Pone el brillo verde al personaje del zombie (si ya lo tiene, no hace nada).
 local function applyHighlight(character: Model)
-	if character:FindFirstChild(HIGHLIGHT_NAME) then
+	if character:FindFirstChild(Config.ZOMBIE_HIGHLIGHT_NAME) then
 		return
 	end
 	local highlight = Instance.new("Highlight")
-	highlight.Name = HIGHLIGHT_NAME
+	highlight.Name = Config.ZOMBIE_HIGHLIGHT_NAME
 	highlight.FillColor = Config.ZOMBIE_HIGHLIGHT_COLOR
 	highlight.FillTransparency = 0.5
 	highlight.OutlineColor = Color3.new(1, 1, 1)
