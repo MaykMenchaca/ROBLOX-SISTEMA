@@ -188,18 +188,14 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 ### 4 habilidades (1 equipada por bando)
 | Habilidad | Se obtiene | Efecto |
 |---|---|---|
-| Pistola de agua (humano) | Gratis | De lejos: empuja poco y frena al primer zombie que tengas delante |
-| Bate inflable (humano) | Monedas | De cerca (arco de golpe y ¡BONK!): empuja fuerte a todos los zombies que tengas delante |
+| Pistola de agua (humano) | Gratis | De lejos: se va sola al zombie más cercano que se vea (también por la espalda), lo empuja poco y lo frena |
+| Bate inflable (humano) | Monedas | De cerca (arco de golpe y ¡BONK!): empuja fuerte a todos los zombies del lado al que apuntes |
 | Salto (zombie) | Gratis | Impulso hacia adelante |
 | Rugido (zombie) | Monedas | Tras un aviso corto, deja sin energía a los humanos cercanos (D-21) |
 
 | Nombre en Config | Valor | Rango |
 |---|---|---|
 | `WATER_RANGE` / `WATER_PUSH` | 30 / 8 studs | 20–40 / 5–12 |
-| `WATER_AIM_CONE` (reemplaza a `WATER_CONE`) | 12° | 8–20 |
-| `WATER_AIM_RADIUS` *(propuesta)* | 1.5 studs | 1–3 |
-| `WATER_AIM_VERTICAL_SLACK` *(propuesta)* | 4 studs | 2–6 |
-| `WATER_AIM_MIN_FACING` | 0 (el servidor ignora la mira si apunta a más de 90° de hacia donde mira el personaje) | -0.2–0.5 |
 | `WATER_COOLDOWN` | 4 s (antes 8) | 3–8 |
 | `PUSHER_RANGE` / `PUSHER_PUSH` | 11 / 18 studs | 9–13 / 12–24 |
 | `PUSHER_LAG_SLACK` *(propuesta)* | 1.5 studs (alcance extra que perdona el servidor; la zona del piso muestra solo `PUSHER_RANGE`) | 0–2 |
@@ -222,7 +218,7 @@ Las skins zombie conservan cabeza o manos verdes y el resplandor, para reconocer
 - El rugido no afecta a Atrapados ni cambia la barra. El salto no atraviesa paredes y el agarre posterior sigue las reglas normales.
 - El servidor elige los objetivos; no hay empuje a través de paredes.
 
-**Controles:** un solo botón grande de habilidad (unos 90 px) abajo a la derecha, encima del de salto, sin tapar FORCEJEAR ni RESCATAR, con icono y recarga visible. Apunta hacia donde mira el personaje (sin mira). En PC, tecla **Q**; en mando, **R1**.
+**Controles:** un solo botón grande de habilidad (unos 90 px) abajo a la derecha, encima del de salto, sin tapar FORCEJEAR ni RESCATAR, con icono y recarga visible. **Bate:** un toque pega hacia el zombie más cercano; si arrastras el botón, apuntas a cualquier lado (360°), al soltar pega y si regresas al centro se cancela. **Agua:** un toque y va sola. En PC, tecla **Q** (o arrastrar el botón con el ratón); en mando, **R1**. Las teclas siempre van al más cercano.
 
 **Notas de la subfase 4.8 (prototipo):**
 - `PUSH_TIME` = 0.25 s de duración del empuje *(propuesta)*.

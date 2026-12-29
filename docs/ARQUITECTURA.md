@@ -165,8 +165,12 @@ Si un servicio "de abajo" necesita avisar a uno "de arriba", expone una señal o
 | `TouchLayout` (módulo de apoyo del cliente) | existe | D-19 / D-20 | Coloca los botones táctiles para que no se encimen; no decide nada de juego |
 | `GrabFxController` | existe | 3.5 | Barras sobre la cabeza de cada atrapado, efectos y sonidos; solo lee `State`, `Rol` y `GrabEndsAt` |
 | `AwardsController` | existe | 3.6 | Dibuja los premios con `AwardsPanel`; oculta el texto del HUD mientras se ve el panel |
-| `AimController` | existe | 1b | Modo apuntar con la pistola de agua: cruz, cámara al hombro (vía `CameraRig`) y dirección de la mira; dueño de `RotationType` y `MouseBehavior`; usa `AimRules` y `Config.AIM_*` |
-| `SkillFeedbackController` | existe | 1b | Recibe `SkillFeedback` del servidor (`Hit`, `Swing`, `Bonk`, `Water`, `Leap`, `RoarWarn`, `Roar`) y llama al efecto: la X de la cruz, `HitFx` (bate) o `SkillFx` (agua, salto y rugido) |
+| `AimController` | existe | 1b | A quién le va lo que usas: busca al zombie más cercano (con `SkillTargets`), voltea al personaje hacia allá al usarlo (dueño de `Humanoid.AutoRotate`) y mantiene la pose de la pistola de agua. Ya no hay cruz ni cámara al hombro |
+| `WaterTargetController` | existe | 4.8 | Aro sobre el zombie al que se iría el agua; con la niebla no se dibuja |
+| `BatRangeController` + `BatRange` | existe | 4.8 | Abanico en el piso con el alcance del bate y hacia dónde pegaría |
+| `DragAim` (módulo de apoyo del cliente) | existe | 4.8 | Convierte un botón en palanca: arrastrar apunta, soltar usa, regresar al centro cancela. Dedo y ratón |
+| `SkillTargets` (módulo de apoyo del cliente) | existe | 4.8 | Lista de objetivos del bate y del agua con las reglas del servidor (solo para apuntar y dibujar) |
+| `SkillFeedbackController` | existe | 1b | Recibe `SkillFeedback` del servidor (`Hit`, `Swing`, `Bonk`, `Water`, `Leap`, `RoarWarn`, `Roar`) y llama al efecto: el sonido de acierto, `HitFx` (bate) o `SkillFx` (agua, salto y rugido) |
 | `HitFx` (módulo de apoyo del cliente) | existe | 4.8 | Efectos de golpe reutilizables (3 a la vez; sin partículas nuevas por golpe). Texturas animadas 4x4 hechas en Blender (`scripts/arte/`), en gris para teñirlas por habilidad; no dibuja más lejos de `HIT_FX_MAX_DISTANCE` |
 | `SkillFx` (módulo de apoyo del cliente) | existe | 4.8 | Efectos del agua, el salto y el rugido, con piezas que se reutilizan. El aviso del rugido dibuja en el piso el radio real (`ROAR_RADIUS`) y dura lo mismo que `ROAR_WINDUP` |
 | `FxKit` (módulo de apoyo del cliente) | existe | 4.8 | Emisores, líneas de luz, sonidos en un punto del mapa, búsqueda del piso y animaciones cortas que usan `HitFx` y `SkillFx` |
@@ -216,6 +220,7 @@ Compras con Robux (Fase 5) irán en un único `MonetizationService` con `Process
 | `ZombieSkill` | string (id de habilidad) | SkillService | SkillController | existe (4.8) |
 | `TrialSkill` | string o nil (habilidad prestada en el lobby; siempre nil con bando) | SkillService | SkillController, AimController, HeldItemService | existe |
 | `SkillReadyAt` | number (hora del servidor) | SkillService | SkillController (dibuja la recarga con `workspace:GetServerTimeNow()`) | existe (4.8) |
+| `PushSafeUntil` | number (hora del servidor) o nil: hasta cuándo no se puede volver a empujar a ese zombie | SkillService | SkillTargets (para no apuntarle) | existe (4.8) |
 | `Coins` | number | DataService | CoinsController (HUD de monedas), ShopController | existe (4.4) |
 | `Owned` | string (lo comprado, codificado con `ShopRules`) | DataService | ShopController (dibuja "QUITAR"/"EQUIPAR" y el borde) | existe (4.6) |
 | `HumanSkin` | string (id de skin; `""` = sin skin) | DataService (a pedido de ShopService) | SkinService, controladores | existe (4.6) |
@@ -248,7 +253,7 @@ Todos los remotes del cliente al servidor son **de intención** ("quiero agarrar
 | `RoundMoment` (existe) | servidor → cliente (`Net.fireClient`, sumidero) | `(kind, count)`: racha, conversión o rescate en el último momento | lo envían `RoundStatsService` y `RescueService`; el cliente solo lo muestra |
 | `ZombieWon` (existe) | servidor → cliente (`Net.fireClient`, sumidero) | `(id, copies)`: el zombie que ganaste y cuántos llevas | lo envía `HumanNpcService`; el cliente solo lo muestra |
 | `BuffTaken` (existe) | servidor → cliente (`Net.fireClient`, sumidero) | `(buffId)`: power-up que acabas de tomar | el cliente solo lo muestra |
-| `RequestSkill(aim: Vector3?)` (existe 4.8; `aim` desde 1b) | cliente → servidor | `aim` opcional: dirección de la mira | `aim` debe ser Vector3 finito, de largo ≈1 (`AIM_UNIT_TOLERANCE`), con Y ≥ `WATER_AIM_MIN_Y` y a ≤ 90° de hacia donde mira el personaje (`WATER_AIM_MIN_FACING`); si no vale, se ignora la mira. Además `Net.on`: máx. por segundo por jugador; el servidor usa la habilidad equipada de su bando; `SkillRules.canUse` revisa fase `Round`, bando con habilidad y `State` (los humanos, si están Libres o Inmunes; los zombies, solo Libres); `SkillRules.isReady` revisa la recarga del servidor (`SkillReadyAt`) |
+| `RequestSkill(aim: Vector3?)` (existe 4.8; `aim` desde 1b) | cliente → servidor | `aim` opcional: hacia dónde pega el bate | `aim` debe ser Vector3 finito, de largo ≈1 (`AIM_UNIT_TOLERANCE`) y con Y ≥ `AIM_MIN_Y`; si no vale, se usa hacia donde mira el personaje. Vale en los 360°. El agua no la usa: el servidor elige al zombie visible más cercano. Además `Net.on`: máx. por segundo por jugador; el servidor usa la habilidad equipada de su bando; `SkillRules.canUse` revisa fase `Round`, bando con habilidad y `State` (los humanos, si están Libres o Inmunes; los zombies, solo Libres); `SkillRules.isReady` revisa la recarga del servidor (`SkillReadyAt`) |
 Se borró `RequestEquipSkill` (4.8) en la 4.6: la habilidad equipada se elige en la tienda con `RequestEquipItem`, y ya no se cambia durante la ronda.
 
 Validación común (en `Net`): si el tipo no es el esperado o pasa el límite de frecuencia, se ignora el mensaje y se anota un `warn` limitado. Nunca se usa `RemoteFunction` del servidor al cliente (el cliente podría no responder nunca). Los remotes se conectan en `Start()`, no en `Init()`.
@@ -290,7 +295,7 @@ Regla: si un servicio guarda algo por jugador, tiene `OnPlayerRemoving` y lo bor
 | Aspecto del personaje (skin) | SkinService | aplica las piezas de `SkinLooks`; DataService guarda `HumanSkin` / `ZombieSkin` |
 | Remotes | `Net` | registran su manejador con `Net.on` |
 | `Humanoid.CameraOffset` | `CameraRig` (cliente; `GrabEffects.shakeCamera` ya no lo toca, pide el temblor a CameraRig) | no lo tocan |
-| `Humanoid.RotationType` y `UserInputService.MouseBehavior` | `AimController` (cliente, al apuntar) | no lo tocan |
+| `Humanoid.AutoRotate` | `AimController` (cliente, un momento al usar el bate o el agua) | no lo tocan |
 | Qué efecto toca | `GrabFxController` con `GrabFxRules` | cómo se dibuja → `ConversionBar` / `GrabEffects` |
 | Guardar datos y monedas | DataService | usan su API (`addCoins`, `trySpend`…); nunca DataStore directo |
 | Entrada y salida de jugadores | `init.server.luau` | implementan `OnPlayerAdded` / `OnPlayerRemoving` |

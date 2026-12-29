@@ -1,6 +1,8 @@
 --!strict
 -- Habilidades (lado del cliente): botón redondo para usar la habilidad equipada.
--- El cliente solo PIDE (RequestSkill, con la dirección de la mira si apunta) y MUESTRA lo que dicen los
+-- Con el bate, el botón también es una palanca: si lo arrastras, pega hacia ese lado (360°);
+-- con un toque va al zombie más cercano. El agua siempre va sola al más cercano.
+-- El cliente solo PIDE (RequestSkill, con hacia dónde apunta) y MUESTRA lo que dicen los
 -- atributos del servidor. Si se puede usar, la recarga y los efectos los decide el servidor.
 -- Sin trabajo por cuadro: se redibuja al cambiar un atributo y el anillo de recarga
 -- se llena con un tween.
@@ -10,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AimRules = require(Shared:WaitForChild("AimRules"))
 local Attributes = require(Shared:WaitForChild("Attributes"))
 local Config = require(Shared:WaitForChild("Config"))
 local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
@@ -21,6 +24,7 @@ local AimController = require(script.Parent.AimController)
 local HudController = require(script.Parent.HudController)
 local ActionButton = require(script.Parent.Parent.ActionButton)
 local AnimationPlayer = require(script.Parent.Parent.AnimationPlayer)
+local DragAim = require(script.Parent.Parent.DragAim)
 local TouchLayout = require(script.Parent.Parent.TouchLayout)
 local UiIcons = require(script.Parent.Parent.UiIcons)
 local UiTheme = require(script.Parent.Parent.UiTheme)
@@ -40,7 +44,9 @@ local SKILL_ANIMATION: { [string]: Animations.AnimationName } = {
 -- Constantes del botón de habilidad.
 local ACTION_NAME = "Skill"
 local KEY_HINT = "Q"
-local REACH_TITLE = "¡PÉGALE!" -- en lugar del nombre cuando hay a quién darle
+-- En lugar del nombre cuando hay a quién darle.
+local REACH_TITLES: { [string]: string } = { Pusher = "¡PÉGALE!", Water = "¡MÓJALO!" }
+local STICK_REACH = 0.22 -- cuánto se corre la cara del botón al arrastrar (fracción del botón)
 local WAVE_TWEEN = TweenInfo.new(0.35, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 local FACE_SIZE = 0.86 -- la cara ocupa esto del botón; el resto es el anillo
 -- Transparencias del anillo: 0 = se ve, 1 = no se ve (corte en la mitad del degradado).
@@ -84,7 +90,8 @@ local drawnSkill: string? = nil -- habilidad cuyo ícono está dibujado
 local progress = Instance.new("NumberValue") -- 0 = recién usada, 1 = lista
 local accent = Colors.Gray -- color de neón de ahora: el del bando, o gris si no se puede usar
 local hidden = false -- la práctica para nuevos lo esconde: ahí va ¡FORCEJEAR!
-local inReach = false -- hay alguien al alcance (lo avisa BatRangeController)
+local inReach = false -- hay alguien al alcance (lo avisan BatRangeController y WaterTargetController)
+local drag: Vector2? = nil -- arrastre del botón mientras se apunta el bate
 local chargingUntil: number? = nil -- SkillReadyAt del tween en marcha
 
 -- Habilidad prestada para practicar en el lobby (nil si ya tienes bando o no hay).
@@ -145,24 +152,49 @@ local function getReadyAt(): number?
 	return if typeof(value) == "number" then value else nil
 end
 
+-- Hacia dónde apunta el arrastre del botón, visto desde la cámara; nil si no se arrastra.
+local function dragToWorld(value: Vector2?): Vector3?
+	local camera = workspace.CurrentCamera
+	return if value and camera then AimRules.dragDirection(value, camera.CFrame.LookVector) else nil
+end
+
 -- El ÚNICO sitio que pide usar la habilidad (lo usan el botón y el teclado/mando).
-local function sendSkill()
+-- `aimed` = hacia dónde se arrastró; sin arrastre va al zombie más cercano, si hay.
+local function sendSkill(aimed: Vector3?)
 	-- En recarga ni se envía; de todas formas el servidor decide.
 	if not SkillRules.isReady(getReadyAt(), workspace:GetServerTimeNow()) then
 		return
 	end
 	local remote = skillRemote
-	if remote then
-		-- Si se apunta, va la dirección de la cruz; si no, nil (el servidor usa hacia dónde mira).
-		remote:FireServer(AimController.getAimDirection())
-		-- La animación la reproduce el cliente dueño (se replica sola).
-		local side = getVisibleSide()
-		if side then
-			local animation = SKILL_ANIMATION[getEquipped(side)]
-			if animation then
-				AnimationPlayer.play(animation)
-			end
+	local side = getVisibleSide()
+	if not remote or not side then
+		return
+	end
+	local id = getEquipped(side)
+	local target = if aimed then nil else AimController.findTarget(id)
+	local direction = if target then AimController.directionTo(target) else aimed
+	-- Sin dirección (nil) el servidor usa hacia dónde mira el personaje.
+	remote:FireServer(direction)
+	if direction and SkillController.usableSkill() == id then
+		AimController.face(direction)
+	end
+	-- La animación la reproduce el cliente dueño (se replica sola).
+	local animation = SKILL_ANIMATION[id]
+	if animation then
+		AnimationPlayer.play(animation)
+	end
+end
+
+-- La cara del botón sigue al dedo, como una palanca (nil = vuelve al centro).
+local function moveStick(value: Vector2?)
+	drag = value
+	local refs = button
+	if refs then
+		local offset = value or Vector2.zero
+		if offset.Magnitude > STICK_REACH then
+			offset = offset.Unit * STICK_REACH
 		end
+		refs.face.Position = UDim2.fromScale(0.5 + offset.X, 0.5 + offset.Y)
 	end
 end
 
@@ -228,6 +260,10 @@ local function stopCharging(refs: ButtonRefs)
 	refs.countdown.Visible = false
 end
 
+local function titleOf(id: string): string
+	return if inReach and REACH_TITLES[id] then REACH_TITLES[id] else Config.SKILLS[id].label
+end
+
 -- Cambia ícono y nombre si cambió la habilidad equipada.
 local function drawSkill(refs: ButtonRefs, id: string)
 	if drawnSkill == id then
@@ -238,7 +274,7 @@ local function drawSkill(refs: ButtonRefs, id: string)
 		child:Destroy()
 	end
 	UiIcons.skill(id).Parent = refs.iconSlot
-	refs.name.Text = if inReach then REACH_TITLE else Config.SKILLS[id].label
+	refs.name.Text = titleOf(id)
 end
 
 local function draw(refs: ButtonRefs, side: SkillRules.Side)
@@ -288,12 +324,31 @@ local function show()
 	-- Botón y teclas (Q y R1 del mando) piden la habilidad mientras se ve.
 	local refs = button
 	if refs then
+		local aim = DragAim.bind(trove, refs.root, {
+			canAim = function(): boolean
+				local side = getVisibleSide()
+				return side ~= nil and getEquipped(side) == "Pusher"
+			end,
+			onMove = moveStick,
+			onRelease = function(value: Vector2)
+				local direction = dragToWorld(value)
+				if direction then
+					UiTheme.bounce(refs.bounce, 1.1)
+					sendSkill(direction)
+				end
+			end,
+		})
 		ActionButton.bind(
 			trove,
 			refs.root,
 			ACTION_NAME,
 			{ Enum.KeyCode.Q, Enum.KeyCode.ButtonR1 },
-			sendSkill
+			function()
+				-- Al soltar un arrastre dentro del botón también llega este aviso: no cuenta.
+				if not aim.isBusy() then
+					sendSkill(nil)
+				end
+			end
 		)
 		UiTheme.pop(refs.bounce, 0.5)
 	end
@@ -456,6 +511,11 @@ local function createButton(parent: ScreenGui): ButtonRefs
 	}
 end
 
+-- Hacia dónde se está apuntando con el botón; nil si no se arrastra.
+function SkillController.getAim(): Vector3?
+	return dragToWorld(drag)
+end
+
 -- La habilidad que usarías ahora mismo si tocas el botón; nil si no puedes o está recargando.
 function SkillController.usableSkill(): string?
 	local side = getVisibleSide()
@@ -486,7 +546,7 @@ function SkillController.setInReach(on: boolean)
 	inReach = on
 	local id = drawnSkill
 	if id then
-		refs.name.Text = if on then REACH_TITLE else Config.SKILLS[id].label
+		refs.name.Text = titleOf(id)
 	end
 	if on then
 		refs.wave.Transparency = 0

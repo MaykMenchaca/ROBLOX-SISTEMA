@@ -1775,8 +1775,6 @@ function SelfTests.run(): (number, number)
 
 	-- Mira (más emoción)
 	local aimLook = Vector3.new(0, 0, -1)
-	local aimTuning: AimRules.AimTuning =
-		{ range = 30, coneDegrees = 12, radius = 1.5, verticalSlack = 4 }
 	local function aimC(id: number, px: number, py: number, pz: number): AimRules.Candidate
 		return { id = id, position = Vector3.new(px, py, pz) }
 	end
@@ -1790,9 +1788,6 @@ function SelfTests.run(): (number, number)
 			end
 		end
 		return true
-	end
-	local function aimPick(aim: Vector3, list: { AimRules.Candidate }): { number }
-		return AimRules.pickAimTargets(Vector3.zero, aim, list, aimTuning)
 	end
 	local aimUnit = AimRules.sanitizeAim(Vector3.new(0, 0, -1), -0.8, 0.1)
 	check("aim sanitize unidad", aimUnit ~= nil and (aimUnit - aimLook).Magnitude < 1e-6)
@@ -1821,29 +1816,39 @@ function SelfTests.run(): (number, number)
 	check("aim isAimMode zombie", not AimRules.isAimMode("Round", "Zombie", "Water", "Libre"))
 	check("aim isAimMode lobby", not AimRules.isAimMode("Lobby", "Humano", "Water", "Libre"))
 	check("aim isAimMode atrapado", not AimRules.isAimMode("Round", "Humano", "Water", "Atrapado"))
-	check("aim pick al frente", aimIds(aimPick(aimLook, { aimC(1, 0, 0, -20) }), { 1 }))
-	check("aim pick fuera del cono", aimIds(aimPick(aimLook, { aimC(1, 3, 0, -20) }), {}))
-	check("aim pick por radio", aimIds(aimPick(aimLook, { aimC(1, 1, 0, -3) }), { 1 }))
-	check("aim pick detrás", aimIds(aimPick(aimLook, { aimC(1, 0, 0, 10) }), {}))
-	check("aim pick fuera de alcance", aimIds(aimPick(aimLook, { aimC(1, 0, 0, -31) }), {}))
-	check("aim pick fuera de vertical", aimIds(aimPick(aimLook, { aimC(1, 0, 6, -10) }), {}))
+	local function aimNear(list: { AimRules.Candidate }): { number }
+		return AimRules.byDistance(Vector3.zero, list, 30)
+	end
+	check("aim cerca al frente", aimIds(aimNear({ aimC(1, 0, 0, -20) }), { 1 }))
+	check("aim cerca también detrás", aimIds(aimNear({ aimC(1, 0, 0, 20) }), { 1 }))
+	check("aim cerca justo en el alcance", aimIds(aimNear({ aimC(1, 0, 0, 30) }), { 1 }))
+	check("aim cerca fuera de alcance", aimIds(aimNear({ aimC(1, 0, 0, -31) }), {}))
+	check("aim cerca cuenta la altura", aimIds(aimNear({ aimC(1, 0, 25, -25) }), {}))
 	check(
-		"aim pick mira inclinada",
-		aimIds(aimPick(Vector3.new(0, 0.5, -1).Unit, { aimC(1, 0, 10, -20) }), { 1 })
+		"aim cerca orden por distancia",
+		aimIds(aimNear({ aimC(2, 0, 0, 15), aimC(1, 5, 0, 0) }), { 1, 2 })
 	)
 	check(
-		"aim pick orden por distancia",
-		aimIds(aimPick(aimLook, { aimC(2, 0, 0, -15), aimC(1, 0, 0, -5) }), { 1, 2 })
+		"aim cerca empate por id",
+		aimIds(aimNear({ aimC(2, 0, 0, -5), aimC(1, 0, 0, 5) }), { 1, 2 })
 	)
+	check("aim cerca sin nadie", aimIds(aimNear({}), {}))
+	-- Arrastre: con la cámara viendo a -Z (y un poco hacia abajo), arriba es -Z y derecha es +X.
+	local dragLook = Vector3.new(0, -0.5, -1)
+	local function dragIs(x: number, y: number, wanted: Vector3): boolean
+		local direction = AimRules.dragDirection(Vector2.new(x, y), dragLook)
+		return direction ~= nil and (direction - wanted).Magnitude < 1e-4
+	end
+	check("aim arrastre arriba", dragIs(0, -1, Vector3.new(0, 0, -1)))
+	check("aim arrastre abajo", dragIs(0, 0.5, Vector3.new(0, 0, 1)))
+	check("aim arrastre derecha", dragIs(2, 0, Vector3.new(1, 0, 0)))
+	check("aim arrastre izquierda", dragIs(-1, 0, Vector3.new(-1, 0, 0)))
+	check("aim arrastre diagonal", dragIs(1, -1, Vector3.new(1, 0, -1).Unit))
+	check("aim arrastre nulo", AimRules.dragDirection(Vector2.zero, dragLook) == nil)
 	check(
-		"aim pick empate por id",
-		aimIds(aimPick(aimLook, { aimC(2, 0, 0, -5), aimC(1, 0, 0, -5) }), { 1, 2 })
+		"aim arrastre cámara vertical",
+		AimRules.dragDirection(Vector2.new(1, 0), Vector3.new(0, -1, 0)) == nil
 	)
-	check(
-		"aim pick mira vertical",
-		aimIds(aimPick(Vector3.new(0, 1, 0), { aimC(1, 0, 0, -5) }), {})
-	)
-	check("aim pick encima", aimIds(aimPick(aimLook, { aimC(1, 0, 0, 0) }), { 1 }))
 
 	-- Momentos (más emoción)
 	local momentPal = { Color3.new(1, 0, 0), Color3.new(0, 1, 0), Color3.new(0, 0, 1) }

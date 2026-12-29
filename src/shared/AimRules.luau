@@ -1,12 +1,10 @@
 --!strict
--- Reglas puras de la mira de la pistola de agua (sin Roblox: se prueban en SelfTests).
--- El cliente manda una dirección; el servidor la limpia y decide a quién acierta.
+-- Reglas puras para apuntar el bate y la pistola de agua (sin Roblox: se prueban en SelfTests).
+-- El cliente manda hacia dónde pega el bate; el servidor limpia esa dirección y decide a quién le da.
 
 local AimRules = {}
 
 export type Candidate = { id: number, position: Vector3 }
-export type AimTuning =
-	{ range: number, coneDegrees: number, radius: number, verticalSlack: number }
 
 local EPSILON = 0.01
 
@@ -33,7 +31,7 @@ function AimRules.sanitizeAim(value: unknown, minY: number, tolerance: number): 
 	return unit
 end
 
--- ¿Está el jugador en modo mira? Humano con la pistola de agua en la ronda o, sin bando,
+-- ¿Va con la pistola de agua lista (en pose de apuntar)? Humano con la pistola de agua en la ronda o, sin bando,
 -- practicando con ella en el lobby (`trial`).
 function AimRules.isAimMode(
 	phase: string?,
@@ -51,56 +49,41 @@ function AimRules.isAimMode(
 		and state ~= "Atrapado"
 end
 
--- Ids de los candidatos acertados, del más cercano al más lejano (empate: id menor).
-function AimRules.pickAimTargets(
-	origin: Vector3,
-	aim: Vector3,
-	candidates: { Candidate },
-	tuning: AimTuning
-): { number }
-	local flatAim = Vector3.new(aim.X, 0, aim.Z)
-	local flatLength = flatAim.Magnitude
-	if flatLength < EPSILON then
-		return {}
-	end
-	local flatUnit = flatAim / flatLength
-	local slope = aim.Y / flatLength
+-- Quita la altura y deja largo 1; nil si casi no hay dirección horizontal.
+function AimRules.flatten(vector: Vector3): Vector3?
+	local flat = Vector3.new(vector.X, 0, vector.Z)
+	return if flat.Magnitude >= EPSILON then flat.Unit else nil
+end
 
-	local hits: { { id: number, distance: number } } = {}
-	for _, candidate in candidates do
-		local offset = candidate.position - origin
-		local flatOffset = Vector3.new(offset.X, 0, offset.Z)
-		local distance = flatOffset.Magnitude
-		if distance > tuning.range then
-			continue
-		end
-		local along = flatUnit:Dot(flatOffset)
-		local lateral = math.sqrt(math.max(0, distance * distance - along * along))
-		local inFront = distance < EPSILON or along > 0
-		if not inFront then
-			continue
-		end
-		local inCone = distance < EPSILON
-			or math.deg(math.atan2(lateral, along)) <= tuning.coneDegrees / 2
-			or lateral <= tuning.radius
-		if not inCone then
-			continue
-		end
-		local expectedY = origin.Y + slope * math.max(0, along)
-		if math.abs(candidate.position.Y - expectedY) > tuning.verticalSlack then
-			continue
-		end
-		table.insert(hits, { id = candidate.id, distance = distance })
+-- Pasa un arrastre en la pantalla (Y crece hacia abajo) a una dirección en el piso: arrastrar
+-- hacia arriba es "hacia donde mira la cámara". nil si no hay dirección útil.
+function AimRules.dragDirection(drag: Vector2, cameraLook: Vector3): Vector3?
+	local forward = AimRules.flatten(cameraLook)
+	if not forward then
+		return nil
 	end
-	table.sort(hits, function(a, b)
+	local right = forward:Cross(Vector3.yAxis)
+	return AimRules.flatten(right * drag.X - forward * drag.Y)
+end
+
+-- Ids de los candidatos dentro de `range`, del más cercano al más lejano (empate: id menor).
+function AimRules.byDistance(origin: Vector3, candidates: { Candidate }, range: number): { number }
+	local found: { { id: number, distance: number } } = {}
+	for _, candidate in candidates do
+		local distance = (candidate.position - origin).Magnitude
+		if distance <= range then
+			table.insert(found, { id = candidate.id, distance = distance })
+		end
+	end
+	table.sort(found, function(a, b)
 		if a.distance ~= b.distance then
 			return a.distance < b.distance
 		end
 		return a.id < b.id
 	end)
 	local ids: { number } = {}
-	for _, hit in hits do
-		table.insert(ids, hit.id)
+	for _, entry in found do
+		table.insert(ids, entry.id)
 	end
 	return ids
 end
