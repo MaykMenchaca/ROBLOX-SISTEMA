@@ -163,9 +163,14 @@ local function loadProfile(player: Player)
 	end
 end
 
+-- Nombre real de un almacén: agrega "_DEV" fuera del juego de producción. Lo usa también
+-- LeaderboardService, para que las pruebas nunca se mezclen con la tabla de verdad.
+function DataService.storeName(base: string): string
+	return DataRules.storeName(base, RunService:IsStudio(), game.GameId, PRODUCTION_GAME_ID)
+end
+
 function DataService.Init()
-	storeName =
-		DataRules.storeName(STORE_BASE, RunService:IsStudio(), game.GameId, PRODUCTION_GAME_ID)
+	storeName = DataService.storeName(STORE_BASE)
 	local created: Store = ProfileStore.New(storeName, newTemplate())
 	-- Copia local sin publicar: datos en memoria que se borran al detener la prueba.
 	usingMock = RunService:IsStudio() and game.PlaceId == 0

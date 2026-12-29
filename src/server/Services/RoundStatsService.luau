@@ -1,7 +1,8 @@
 --!strict
 -- RoundStatsService: dueño de los contadores de la ronda y de los premios; nadie más
 -- los escribe; se borra todo en `reset()`.
--- Solo usa RewardService: le reenvía los avisos para pagar monedas; los demás le avisan lo que pasó.
+-- Reenvía los avisos a RewardService (monedas) y a LeaderboardService (mejores de la semana);
+-- los demás le avisan lo que pasó.
 -- Todo se cuenta en el servidor; el cliente solo recibe la tabla de premios y la dibuja.
 
 local Players = game:GetService("Players")
@@ -14,6 +15,7 @@ local RemoteNames = require(ReplicatedStorage.Shared.RemoteNames)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local Net = require(script.Parent.Parent.Net)
+local LeaderboardService = require(script.Parent.LeaderboardService)
 local RewardService = require(script.Parent.RewardService)
 
 type Counter = { rescues: number, conversions: number }
@@ -57,6 +59,7 @@ function RoundStatsService.recordRescue(rescuer: Player): number
 	if active and counter then
 		counter.rescues += 1
 		RewardService.onRescue(rescuer)
+		LeaderboardService.add(rescuer, "Rescues")
 		Net.fireClient(RemoteNames.ROUND_MOMENT, rescuer, "Rescue", counter.rescues)
 		if givePrize then
 			givePrize(rescuer)
@@ -77,6 +80,7 @@ function RoundStatsService.recordConversion(zombie: Player?, victim: Player)
 		counter.conversions += 1
 		if zombie then
 			RewardService.onConversion(zombie)
+			LeaderboardService.add(zombie, "Catches")
 			Net.fireClient(RemoteNames.ROUND_MOMENT, zombie, "Converted", counter.conversions)
 			if givePrize then
 				givePrize(zombie)
@@ -135,6 +139,7 @@ function RoundStatsService.finishRound(
 	}, Config.AWARDS_MIN_SCORE, Config.AWARDS_MAX_NAMES)
 
 	Net.fireAll(RemoteNames.ROUND_AWARDS, awards)
+	LeaderboardService.finishRound()
 
 	-- Un fallo al pagar no debe dejar la ronda sin premios.
 	local ok, err = pcall(RewardService.finishRound, winner, survivors)

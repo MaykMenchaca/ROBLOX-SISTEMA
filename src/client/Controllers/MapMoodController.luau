@@ -1,6 +1,6 @@
 --!strict
--- MapMoodController: cambia la luz y el color del cielo mientras TU personaje está en un mapa
--- que trae la suya (Maps.LIST[id].mood). En el lobby y en el patio queda la luz de siempre.
+-- MapMoodController: cambia la luz y el color del cielo mientras TU personaje (o a quien miras
+-- desde el lobby) está en un mapa que trae la suya (Maps.LIST[id].mood). En el lobby y en el patio queda la luz de siempre.
 -- También baja la luz durante el apagón: es el ÚNICO dueño de Lighting, así nada pelea con él.
 -- Solo cambia esta pantalla.
 
@@ -9,6 +9,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
@@ -95,6 +96,22 @@ local function apply(mood: Maps.Mood, air: Atmosphere)
 	}):Play()
 end
 
+-- El cuerpo que se está viendo: el tuyo o, si miras la ronda desde el lobby, el del otro jugador.
+local function viewedRoot(): BasePart?
+	local camera = Workspace.CurrentCamera
+	local subject = camera and camera.CameraSubject
+	if
+		Players.LocalPlayer:GetAttribute(Attributes.WATCHING)
+		and subject
+		and subject:IsA("Humanoid")
+	then
+		return subject.RootPart
+	end
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	return if root and root:IsA("BasePart") then root else nil
+end
+
 local function update()
 	local air = Lighting:FindFirstChildOfClass("Atmosphere")
 	if not air then
@@ -108,9 +125,8 @@ local function update()
 	if info then
 		skyFor(id :: string)
 	end
-	local character = Players.LocalPlayer.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local inMap = root and root:IsA("BasePart") and root.Position.Z < Config.LOBBY_MIN_Z
+	local root = viewedRoot()
+	local inMap = root ~= nil and root.Position.Z < Config.LOBBY_MIN_Z
 	local wanted = if inMap and info and info.mood then id :: string else ""
 	local event = MapEventState.get()
 	local wantDark = inMap == true and event.kind == "Blackout" and event.stage == "Active"

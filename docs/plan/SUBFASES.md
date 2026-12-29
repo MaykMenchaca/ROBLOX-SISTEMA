@@ -1323,6 +1323,8 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Skills:** roblox-dev:roblox-datastores, roblox-dev:roblox-ui
 - **Issue:**
 
+**Hecha (28 dic 2026).** Probada en Studio con 2 jugadores simulados. Falta ver la tabla en el juego publicado: Studio no guarda datos reales.
+
 **Objetivo:** metas para presumir y algo que ver mientras esperas.
 
 **Entregables:**
@@ -1330,8 +1332,8 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - Botón para ver la ronda desde el lobby
 
 **Criterio de salida:**
-- [ ] La tabla se reinicia sola cada semana
-- [ ] Ver la ronda no deja la cámara atorada al empezar la siguiente
+- [x] La tabla se reinicia sola cada semana
+- [x] Ver la ronda no deja la cámara atorada al empezar la siguiente
 
 **Bloque 4E · Probar todo junto**
 

@@ -62,6 +62,8 @@ local DoorRules = require(ReplicatedStorage.Shared.DoorRules)
 local MapEventRules = require(ReplicatedStorage.Shared.MapEventRules)
 local MetroRules = require(ReplicatedStorage.Shared.MetroRules)
 local TideRules = require(ReplicatedStorage.Shared.TideRules)
+local WeeklyRules = require(ReplicatedStorage.Shared.WeeklyRules)
+local SpectateRules = require(ReplicatedStorage.Shared.SpectateRules)
 local TransportRules = require(ReplicatedStorage.Shared.TransportRules)
 
 local SkinLooks = require(script.Parent.Parent.SkinLooks)
@@ -2348,6 +2350,64 @@ function SelfTests.run(): (number, number)
 		check("puerta no te toca", DoorRules.pushOut(wall, wallSize, Vector3.new(0, 3, 5)) == nil)
 		local deck = DoorRules.pushOut(CFrame.new(), Vector3.new(20, 1, 8), Vector3.new(0, 1, 0))
 		check("puente te sube", deck ~= nil and deck.Y > 2 and close(deck.X, 0))
+	end
+
+	-- Mejores de la semana
+	do
+		local monday = 1798416000 -- lunes 28 de diciembre de 2026, 00:00 UTC
+		local week = WeeklyRules.week(monday)
+		check("la semana empieza en lunes", WeeklyRules.week(monday - 1) == week - 1)
+		check("el domingo es la misma semana", WeeklyRules.week(monday + 604799) == week)
+		check("el otro lunes ya es otra", WeeklyRules.week(monday + 604800) == week + 1)
+		check("al empezar falta la semana entera", WeeklyRules.secondsLeft(monday) == 604800)
+		check("al acabar falta un segundo", WeeklyRules.secondsLeft(monday + 604799) == 1)
+		check(
+			"cada semana y tabla tiene su almacén",
+			WeeklyRules.storeName("M", "Rescues", week)
+					~= WeeklyRules.storeName("M", "Rescues", week + 1)
+				and WeeklyRules.storeName("M", "Rescues", week)
+					~= WeeklyRules.storeName("M", "Catches", week)
+		)
+		check("la llave lleva el número", WeeklyRules.key(12345678901) == "User_12345678901")
+		check("la llave va y vuelve", WeeklyRules.userIdOf(WeeklyRules.key(77)) == 77)
+		check("la llave de prueba va y vuelve", WeeklyRules.userIdOf(WeeklyRules.key(-2)) == -2)
+		check("una llave ajena no cuenta", WeeklyRules.userIdOf("Otra_77") == nil)
+		local ranked = WeeklyRules.rank({
+			{ id = 9, score = 3 },
+			{ id = 4, score = 3 },
+			{ id = 1, score = 0 },
+			{ id = 7, score = 8 },
+			{ id = 2, score = 1 },
+		}, 3)
+		check("la tabla respeta el tope", #ranked == 3)
+		check(
+			"la tabla ordena y desempata",
+			ranked[1].id == 7 and ranked[2].id == 4 and ranked[3].id == 9
+		)
+		check("sin puntos no hay lugar", #WeeklyRules.rank({ { id = 1, score = 0 } }, 5) == 0)
+		check("faltan días", WeeklyRules.timeText(3 * 86400 + 4 * 3600) == "3 d 4 h")
+		check("faltan horas", WeeklyRules.timeText(5 * 3600 + 600) == "5 h 10 min")
+		check("faltan minutos", WeeklyRules.timeText(61) == "2 min")
+		check("nunca dice cero", WeeklyRules.timeText(0) == "1 min")
+	end
+
+	-- Ver la ronda desde el lobby
+	do
+		check("en la ronda se puede ver", SpectateRules.canWatch("Round", nil))
+		check("en la ventaja se puede ver", SpectateRules.canWatch("HeadStart", nil))
+		check("en el lobby no hay qué ver", not SpectateRules.canWatch("Lobby", nil))
+		check("en los premios ya no", not SpectateRules.canWatch("Results", nil))
+		check("quien juega no mira", not SpectateRules.canWatch("Round", "Humano"))
+		check("solo se mira a quien juega", SpectateRules.isTarget("Zombie"))
+		check("a quien espera no", not SpectateRules.isTarget(nil))
+		local ids = { 30, 10, 20 }
+		check("empieza por el primero", SpectateRules.next(ids, nil, 1) == 10)
+		check("sigue el siguiente", SpectateRules.next(ids, 10, 1) == 20)
+		check("da la vuelta", SpectateRules.next(ids, 30, 1) == 10)
+		check("va hacia atrás", SpectateRules.next(ids, 20, -1) == 10)
+		check("da la vuelta hacia atrás", SpectateRules.next(ids, 10, -1) == 30)
+		check("si se fue, sigue el que toca", SpectateRules.next(ids, 15, 1) == 20)
+		check("sin nadie no hay a quién", SpectateRules.next({}, 10, 1) == nil)
 	end
 
 	if passed == total then
