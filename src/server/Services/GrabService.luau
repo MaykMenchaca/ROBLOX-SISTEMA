@@ -63,6 +63,11 @@ local function isShielded(player: Player): boolean
 	)
 end
 
+-- ¿Va en el metro? Lo pone MetroService: tiene la pantalla tapada y no se puede defender.
+local function isRiding(player: Player): boolean
+	return player:GetAttribute(Attributes.METRO_RIDE) ~= nil
+end
+
 local GrabService = {}
 
 -- ÚNICO lugar que escribe el atributo GrabEndsAt (nil = sin agarre).
@@ -231,7 +236,7 @@ function GrabService.tryStart(zombie: Player, human: Player): boolean
 	if sessions[zombie] or sessionByZombie[zombie] or sessions[human] or sessionByZombie[human] then
 		return false
 	end
-	if isShielded(human) then
+	if isShielded(human) or isRiding(human) then
 		return false
 	end
 	if (cooldownUntil[zombie] or 0) > os.clock() then
@@ -358,6 +363,7 @@ function GrabService.tryGrab(zombie: Player): GrabRules.GrabRequestResult
 			and isCandidate(player)
 			and InfectionService.getRol(player) == "Humano"
 			and not isShielded(player) -- así no tapa a otro humano en rango
+			and not isRiding(player)
 		then
 			local humanParts = CharacterQuery.getAlive(player)
 			if humanParts and not (safeArea and safeArea(humanParts.root.Position)) then

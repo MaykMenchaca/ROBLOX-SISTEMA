@@ -4,6 +4,7 @@
 -- ServerStorage.Mapas con su id como nombre. Agregar un mapa = una entrada aquí + su modelo.
 -- Números de los cruces: propuesta hasta el playtest.
 
+local MapEventRules = require(script.Parent.MapEventRules)
 local MapRules = require(script.Parent.MapRules)
 
 -- Tiempos de la Estampida en un mapa (si no trae, se usan los de Config).
@@ -36,6 +37,7 @@ export type MapInfo = {
 	photo: string?, -- foto para la tarjeta de votar
 	cross: CrossRules?,
 	mood: Mood?,
+	event: MapEventRules.EventInfo?, -- evento durante la ronda (lo corre MapEventService)
 }
 
 local LIST: { [string]: MapInfo } = {
@@ -47,9 +49,10 @@ local LIST: { [string]: MapInfo } = {
 	},
 	Esmeralda = {
 		name = "PLANETA ESMERALDA",
-		photo = "rbxassetid://74359223860578",
+		photo = "rbxassetid://73328006537379",
 		modes = { "Infection" },
 		color = Color3.fromRGB(60, 230, 160),
+		event = { kind = "Tide", duration = 20, every = 32 },
 		mood = {
 			clockTime = 14.5,
 			brightness = 2.4,
@@ -70,6 +73,13 @@ local LIST: { [string]: MapInfo } = {
 				Dn = "rbxassetid://140460172575666",
 			},
 		},
+	},
+	Ciudad = {
+		name = "CIUDAD INVADIDA",
+		photo = "rbxassetid://92204641023276",
+		modes = { "Infection" },
+		color = Color3.fromRGB(170, 120, 255),
+		event = { kind = "Blackout", duration = 15, every = 32 },
 	},
 	Arcade = {
 		name = "DENTRO DEL ARCADE",
@@ -102,7 +112,7 @@ local LIST: { [string]: MapInfo } = {
 
 local Maps = {
 	DEFAULT = "Patio", -- el modelo de Workspace.Mapa que no dice su id
-	ORDER = table.freeze({ "Patio", "Esmeralda", "Arcade" }), -- orden en los menús
+	ORDER = table.freeze({ "Ciudad", "Esmeralda", "Arcade" }), -- orden en los menús
 	LIST = LIST,
 }
 
@@ -116,6 +126,11 @@ end
 function Maps.modesOf(id: string): { MapRules.Mode }
 	local info = LIST[id]
 	return if info then info.modes else {}
+end
+
+-- ¿Está ese mapa en la lista de los que ya tienen modelo (atributo MapList)? Sin lista, sí.
+function Maps.isInstalled(list: unknown, id: string): boolean
+	return typeof(list) ~= "string" or table.find(string.split(list, ","), id) ~= nil
 end
 
 return table.freeze(Maps)

@@ -15,6 +15,8 @@ local BuffService = require(script.Parent.BuffService)
 local DataService = require(script.Parent.DataService)
 local GrabService = require(script.Parent.GrabService)
 local HumanNpcService = require(script.Parent.HumanNpcService)
+local MapEventService = require(script.Parent.MapEventService)
+local MetroService = require(script.Parent.MetroService)
 local MovementService = require(script.Parent.MovementService)
 local PlayerStateService = require(script.Parent.PlayerStateService)
 local RescueService = require(script.Parent.RescueService)
@@ -54,7 +56,9 @@ local HELP = table.concat({
 	"solo on|off  (rondas con una sola persona; usa zombie <jugador> para empezar de zombie)",
 	"npcs  (dónde están los humanos del mapa y qué hacen)",
 	"mode stampede|infection|off  (fija el modo de la próxima ronda)",
-	"map <Patio|Esmeralda|Arcade>|off  (fija el mapa de las próximas rondas; sin ronda en marcha)",
+	"map <Ciudad|Esmeralda|Arcade>|off  (fija el mapa de las próximas rondas; sin ronda en marcha)",
+	"event start|stop  (corre o corta ya el evento del mapa puesto, haya ronda o no)",
+	"metro now  (el aviso del metro empieza ya)",
 	"coins <jugador> <n>  (suma monedas; entero de 1 a 1000)",
 	"data <jugador>  (monedas, estadísticas y almacén)",
 	"datareload <jugador>  (cierra y vuelve a abrir sus datos: como salir y volver)",
@@ -159,6 +163,27 @@ local function run(command: unknown, a: unknown, b: unknown, c: unknown, d: unkn
 			return "no se pudo: hay ronda en marcha o el mapa no existe"
 		end
 		return `mapa fijo: {id or "ninguno (al azar)"}`
+	end
+
+	if command == "event" then
+		if a == "start" then
+			return if MapEventService.force()
+				then "evento: aviso en marcha"
+				else "este mapa no tiene evento o le faltan las piezas"
+		elseif a == "stop" then
+			MapEventService.cancel()
+			return "evento: cortado"
+		end
+		return HELP
+	end
+
+	if command == "metro" then
+		if a ~= "now" then
+			return HELP
+		end
+		return if MetroService.callNow()
+			then "metro: aviso en marcha"
+			else "este mapa no tiene dos paradas"
 	end
 
 	if command == "zombie" and (a == nil or a == "off") then

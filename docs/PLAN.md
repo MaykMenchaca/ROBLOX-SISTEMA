@@ -165,9 +165,9 @@ Cada línea es una subfase: **ID · título** (semanas). Detalle en [plan/SUBFAS
 **4C · Mapas vivos**
 - 4.19 · Sistema de eventos y piezas interactivas (S8–S9)
 - 4.20 · Piezas 3D de los mapas (S8–S9)
-- 4.21 · Ciudad invadida: metro y apagón (S9)
+- 4.21 · Ciudad invadida: metro y apagón (S9) · jugable; falta el teléfono
 - 4.24 · Votación de mapa ✔
-- 4.22 · Esmeralda grande con marea (S10)
+- 4.22 · Esmeralda grande con marea (S10) · jugable; falta el teléfono
 - 4.23 · Arcade pinball (S10–S11)
 
 **4D · Lobby "La Plaza"**

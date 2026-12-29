@@ -113,7 +113,7 @@ Aquí hay un detalle clave: **casi todos terminan siendo zombies en algún momen
 
 Estilo **caricatura / low poly**, de tamaño mediano y con rutas de escape en forma de circuito (para que los humanos puedan correr en círculos, como en el patio).
 
-1. **El patio de la escuela.** Es el mapa principal, y el mismo de la historia original.
+1. **El patio de la escuela.** Fue el primer mapa, el de la historia original. Está guardado: lo sustituyó Ciudad invadida.
 2. **El mercado:** puestos, pasillos estrechos y lonas.
 3. **El parque:** juegos infantiles, árboles y una fuente.
 4. **El panteón en Día de Muertos:** con un toque cultural y sin dar miedo excesivo.
@@ -129,7 +129,7 @@ Estilo **caricatura / low poly**, de tamaño mediano y con rutas de escape en fo
 
 **Entra en el MVP:**
 - Modo Infección con agarre, forcejeo y rescate.
-- 3 mapas: el patio de la escuela y Planeta Esmeralda (Infección) y Dentro del arcade (Estampida) ([D-22](DECISIONES.md)).
+- 3 mapas grandes e interactivos: Ciudad invadida, que sustituye al patio de la escuela, y Planeta Esmeralda (Infección), y Dentro del arcade (Estampida) ([D-22](DECISIONES.md), [D-27](DECISIONES.md)).
 - Zombies coleccionables: atrapas o rescatas humanos del mapa y ganas un zombie que se queda contigo ([D-24](DECISIONES.md)).
 - Un evento grande por mapa ([D-25](DECISIONES.md)) y el lobby nuevo "La Plaza" con votación de mapa ([D-27](DECISIONES.md)).
 - 2 habilidades por bando.

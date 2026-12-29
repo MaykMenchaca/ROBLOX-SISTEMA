@@ -234,14 +234,19 @@ def remol(n,c1,c2,c3):
         rr=math.hypot(p.x,p.z)/7.1; an=math.atan2(p.z,p.x); v=.5+.5*math.sin(an*3+rr*9); k=mix(hx(c1),hx(c2),v**1.4); return mix(hx(c3),k,min(1,rr*1.5))
     m.add(b,M(),c1,False); m.vcol=cv
 remol('Remolino1','#FF8A3C','#FFD34D','#FFFBE0'); remol('Remolino2','#19B87A','#7BF2B0','#F0FFF6'); remol('Remolino3','#C33CFF','#FF6FD0','#FFF0FB')
-i1=mod('Icono1'); i1.ball((0,0,0),2.7,'#FF8A3C',3)
-for ro_ in((0,0,0),(math.pi/2,0,0),(math.pi/2,0,math.pi/2)): i1.toro((0,0,0),2.68,.13,'#4A2E2A',36,6,rot=ro_)
+i1=mod('Icono1')
+for x,y,w,h,c_ in((-1.7,.2,1.9,3.6,P['teal']),(1.75,.3,1.9,3.0,P['rojo']),(0,-.2,2.1,5.2,P['mor'])):
+    i1.box((x,y,h/2-2.6),(w,2,h),c_,.18); i1.box((x,y,h-2.5),(w+.35,2.35,.35),P['marino'],.1)
+    for fz in range(int(h/1.25)):
+        for fx in(-.42,.42):
+            for sy in(-1,1): i1.box((x+fx,y+sy*1.0,fz*1.2-1.7),(.5,.14,.62),P['amar'],.04)
+i1.box((0,0,-2.75),(6.2,3.2,.5),P['marino'],.18)
 i2=mod('Icono2')
 for x,z,s_,ro in((0,0,1,0),(-2.2,-1.4,.6,-.4),(2.1,-1.6,.55,.42)):
     T=M.Translation((x,0,z))@M.Rotation(ro,4,'Y')@M.Scale(s_,4); i2.cyl((0,0,0),1.7,3.6,'#2FD48A',6,smooth=False,m=T,fn=luz(.25)); i2.cyl((0,0,2.9),1.7,2.2,'#7DF5B9',6,r2=.02,smooth=False,m=T,fn=luz(.2)); i2.cyl((0,0,-2.6),.02,1.6,'#1FA86B',6,r2=1.7,smooth=False,m=T)
 i3=mod('Icono3'); i3.box((0,0,-2.2),(5,4.2,2),P['mor'],.4); i3.box((0,0,-1.1),(4.3,3.5,.4),P['marino'],.15); i3.cyl((0,0,.9),.42,4,P['gris'],12); i3.ball((0,0,3.2),1.35,P['rojo'],3)
 for x in(-1.5,1.5): i3.cyl((x,-1.1,-.8),.5,.4,[P['amar'],P['teal']][x>0],14,bev=.08)
-for k,(a,no,idm) in enumerate(zip(A_PORT,('PATIO','ESMERALDA','ARCADE'),('Patio','Esmeralda','Arcade'))):
+for k,(a,no,idm) in enumerate(zip(A_PORT,('CIUDAD','ESMERALDA','ARCADE'),('Ciudad','Esmeralda','Arcade'))):
     x,y,rz=61*math.cos(a),61*math.sin(a),a-math.pi/2; pon('Portal',x,y,0,rz); T=M.Translation((x,y,0))@M.Rotation(rz,4,'Z')
     I.append(('Remolino%d'%(k+1),T@M.Translation((0,1.9,ZC)))); I.append(('Icono%d'%(k+1),T@M.Translation((0,1.5,23.6))))
     n=mod('Placa%d'%(k+1)); n.box((0,1.4,17.6),(len(no)*2+4,1.2,3.5),P['marino'],.35); n.texto(no,2.8,.5,P['blanco'],M.Translation((0,.6,17.6))@M.Rotation(math.pi/2,4,'X')); I.append((n.n,T))

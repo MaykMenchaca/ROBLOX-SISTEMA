@@ -1,10 +1,13 @@
 --!strict
 -- LocalPush: mueve de golpe a TU personaje (obstáculos y géiseres del mapa).
 -- Cada cliente simula a su propio personaje, así que esto no manda nada al servidor.
--- Quien está agarrando o atrapado tiene el cuerpo anclado: a ese no lo mueve nada.
+-- A quien está agarrando o atrapado no lo mueve nada: moverlo separaría a los dos cuerpos.
 
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Attributes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Attributes"))
 
 local MAX_FORCE = 60000 -- fuerza horizontal para sostener la velocidad durante el vuelo
 
@@ -18,7 +21,9 @@ function LocalPush.getRoot(): (BasePart?, Humanoid?)
 	if not humanoid or humanoid.Health <= 0 or not root or not root:IsA("BasePart") then
 		return nil, nil
 	end
-	if root.Anchored then
+	-- El zombie que agarra está anclado, pero su víctima solo va soldada a él: por eso se mira el estado.
+	local state = Players.LocalPlayer:GetAttribute(Attributes.STATE)
+	if root.Anchored or state == "Atrapado" or state == "Agarrando" then
 		return nil, nil
 	end
 	return root, humanoid

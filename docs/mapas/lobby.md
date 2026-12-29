@@ -15,7 +15,7 @@ Apareces en el centro mirando a la mano. Los lados de la tabla son desde ahí.
 | Dónde | Qué hay |
 |---|---|
 | Al frente | mano gigante de zombie que sale de un hoyo y sostiene el letrero "ATRAPA AL HUMANO" |
-| Al frente, a la derecha | 3 portales para votar: Patio, Esmeralda y Arcade |
+| Al frente, a la derecha | 3 portales para votar: Ciudad, Esmeralda y Arcade |
 | Al frente, a la izquierda | tienda: al entrar se abre el panel y al salir se cierra |
 | Izquierda | práctica de habilidades (4 pedestales) y 3 muñecos |
 | Derecha | 4 pedestales de poderes |

@@ -56,6 +56,13 @@ local Maps = require(ReplicatedStorage.Shared.Maps)
 
 local ObstacleRules = require(ReplicatedStorage.Shared.ObstacleRules)
 local ZoneRules = require(ReplicatedStorage.Shared.ZoneRules)
+local BlackoutRules = require(ReplicatedStorage.Shared.BlackoutRules)
+local CameraRules = require(ReplicatedStorage.Shared.CameraRules)
+local DoorRules = require(ReplicatedStorage.Shared.DoorRules)
+local MapEventRules = require(ReplicatedStorage.Shared.MapEventRules)
+local MetroRules = require(ReplicatedStorage.Shared.MetroRules)
+local TideRules = require(ReplicatedStorage.Shared.TideRules)
+local TransportRules = require(ReplicatedStorage.Shared.TransportRules)
 
 local SkinLooks = require(script.Parent.Parent.SkinLooks)
 
@@ -2169,6 +2176,160 @@ function SelfTests.run(): (number, number)
 		local v = ObstacleRules.launchVelocity(from, to, 1, 196.2)
 		local landed = from + v + Vector3.new(0, -196.2 / 2, 0)
 		check("géiser cae en su sitio", (landed - to).Magnitude < 0.01)
+	end
+
+	-- Mapas interactivos: eventos, marea, metro, tirolesa y puertas
+	do
+		local function close(a: number, b: number): boolean
+			return math.abs(a - b) < 0.001
+		end
+
+		-- Eventos
+		check("evento espera mínima", close(MapEventRules.nextDelay(40, 0), 30))
+		check("evento espera máxima", close(MapEventRules.nextDelay(40, 1), 50))
+		check("evento cabe justo", MapEventRules.fits(28, 3, 15, 10))
+		check("evento no cabe", not MapEventRules.fits(27, 3, 15, 10))
+		check("evento avisa", MapEventRules.stage(9, 10, 25) == "Warning")
+		check("evento activo", MapEventRules.stage(10, 10, 25) == "Active")
+		check("evento terminado", MapEventRules.stage(25, 10, 25) == "Idle")
+		for _, id in Maps.ORDER do
+			local info = Maps.get(id)
+			local event = info and info.event
+			if event then
+				-- El primero siempre debe caber en una ronda normal.
+				local left = Config.ROUND_TIME - MapEventRules.nextDelay(event.every, 1)
+				check(
+					`evento de {id} cabe en la ronda`,
+					MapEventRules.fits(
+						left,
+						Config.EVENT_WARNING,
+						event.duration,
+						Config.EVENT_END_MARGIN
+					)
+				)
+			end
+		end
+		check("mapa con modelo", Maps.isInstalled("Patio,Arcade", "Arcade"))
+		check("mapa sin modelo", not Maps.isInstalled("Patio,Arcade", "Ciudad"))
+		check("lista de mapas sin llegar", Maps.isInstalled(nil, "Ciudad"))
+
+		-- Apagón: más oscuro, pero nunca negro
+		local esmeralda = Maps.get("Esmeralda")
+		local mood = esmeralda and esmeralda.mood
+		if mood then
+			local before = mood.brightness
+			local dark = BlackoutRules.darken(mood)
+			check("apagón baja la luz", dark.brightness < before and dark.exposure < mood.exposure)
+			check("apagón no toca el original", mood.brightness == before)
+			check("apagón no es negro", dark.brightness >= 0.4 and dark.ambient.R > 0.25)
+			check("apagón es de noche", dark.clockTime < 5 or dark.clockTime > 19)
+		end
+
+		-- Cámara: solo la acercan las paredes y los pisos
+		check("cámara: pared", CameraRules.blocksView(Vector3.new(1, 12, 20)))
+		check("cámara: piso", CameraRules.blocksView(Vector3.new(30, 1, 20)))
+		check("cámara: barandal", not CameraRules.blocksView(Vector3.new(30, 3, 1)))
+		check("cámara: poste", not CameraRules.blocksView(Vector3.new(2, 20, 2)))
+		check("cámara: pared lejos", close(CameraRules.distance(12, 40), 12))
+		check("cámara: pared cerca", CameraRules.distance(12, 6) < 6)
+		check("cámara: nunca en la cabeza", close(CameraRules.distance(12, 0.5), 2))
+
+		-- Marea: sube de Y = -4 a Y = 6
+		local plate = TideRules.plate(CFrame.new(300, -4.5, 0), Vector3.new(100, 1, 100), -4, 6)
+		check("marea en reposo", close(TideRules.surface(plate, 0), -4))
+		check("marea alta", close(TideRules.surface(plate, 1), 6))
+		check("marea empieza abajo", close(TideRules.level(10, 10, 30, 5), 0))
+		check("marea a medio subir", close(TideRules.level(12.5, 10, 30, 5), 0.5))
+		check("marea arriba", close(TideRules.level(20, 10, 30, 5), 1))
+		check("marea termina abajo", close(TideRules.level(30, 10, 30, 5), 0))
+		check("marea fuera de hora", close(TideRules.level(99, 10, 30, 5), 0))
+		local low, high = Vector3.new(310, 4, 5), Vector3.new(310, 12, 5)
+		check("marea baja no moja", not TideRules.touches(plate, 0, low))
+		check("marea alta moja", TideRules.touches(plate, 1, low))
+		check("marea no moja lo alto", not TideRules.touches(plate, 1, high))
+		check("marea no moja afuera", not TideRules.touches(plate, 1, low + Vector3.xAxis * 90))
+		check("marea no llega al túnel", not TideRules.touches(plate, 1, low - Vector3.yAxis * 20))
+		check("lugar alto seco", TideRules.isDry({ plate }, 1, high))
+		check("lugar bajo mojado", not TideRules.isDry({ plate }, 1, low))
+		check("sin agua todo es seco", TideRules.isDry({}, 1, low))
+		-- Un cilindro acostado tiene su eje X hacia arriba.
+		local round = TideRules.plate(
+			CFrame.new(0, 0, 0) * CFrame.Angles(0, 0, math.rad(90)),
+			Vector3.new(2, 60, 60),
+			0,
+			5
+		)
+		check("agua girada", close(TideRules.surface(round, 0), 1))
+		check("agua girada cubre", TideRules.touches(round, 0, Vector3.new(20, 1, 20)))
+
+		-- Metro
+		local times: MetroRules.Timetable = { closed = 14, warning = 3, open = 5 }
+		local function phaseAt(now: number): string
+			local phase = MetroRules.at(now, times)
+			return phase
+		end
+		check("metro cerrado", phaseAt(22 * 7) == "Closed")
+		check("metro avisa", phaseAt(22 * 7 + 14) == "Warning")
+		check("metro abierto", phaseAt(22 * 7 + 17) == "Open")
+		local _, untilOpen = MetroRules.at(4, times)
+		check("metro cuenta atrás", close(untilOpen, 13))
+		local _, untilLeave = MetroRules.at(20, times)
+		check("metro se va", close(untilLeave, 2))
+		local shifted, left = MetroRules.at(50 + MetroRules.offsetToWarning(50, times), times)
+		check("metro adelantado", shifted == "Warning" and close(left, 3))
+		local nextOf = MetroRules.nextStops({ 3, 1, 2, 2 })
+		check("metro en orden", nextOf[1] == 2 and nextOf[2] == 3)
+		check("metro última a la primera", nextOf[3] == 1)
+		check("metro con una parada", next(MetroRules.nextStops({ 1 })) == nil)
+		local size = Vector3.new(12, 8, 12)
+		local separated, inside = true, true
+		for a = 1, 12 do
+			local seat = MetroRules.seat(a, size)
+			inside = inside and math.abs(seat.X) <= 5 and math.abs(seat.Z) <= 5
+			for b = a + 1, 12 do
+				separated = separated and (seat - MetroRules.seat(b, size)).Magnitude > 2.5
+			end
+		end
+		check("metro 12 sin encimarse", separated)
+		check("metro 12 dentro de la parada", inside)
+
+		-- Transportes y tirolesa
+		check("transporte libre", TransportRules.canUse("Libre"))
+		check("transporte inmune", TransportRules.canUse("Inmune"))
+		for _, state in { "Agarrando", "Atrapado", "Aturdido" } do
+			check(`transporte {state}`, not TransportRules.canUse(state))
+		end
+		check("transporte sin estado", not TransportRules.canUse(nil))
+		local top, bottom = Vector3.new(0, 30, 0), Vector3.new(80, 10, 0)
+		local slide = TransportRules.slideVelocity(top, bottom, top, 40)
+		check("tirolesa velocidad", close(slide.Magnitude, 40) and slide.X > 0 and slide.Y < 0)
+		local below = TransportRules.slideVelocity(top, bottom, top - Vector3.yAxis * 3, 40)
+		check("tirolesa te sube a la línea", below.Y > slide.Y)
+		check("tirolesa no ha llegado", not TransportRules.arrived(top, bottom, top))
+		check("tirolesa llegó", TransportRules.arrived(top, bottom, bottom))
+		local progress, away =
+			TransportRules.along(top, bottom, top:Lerp(bottom, 0.5) + Vector3.zAxis * 2)
+		check("tirolesa avance", close(progress, (bottom - top).Magnitude / 2) and close(away, 2))
+		check("tirolesa sin largo", TransportRules.slideVelocity(top, top, top, 40) == Vector3.zero)
+
+		-- Puertas
+		check("puerta quieta", DoorRules.amount(5, nil, nil, 1) == 0)
+		check("puerta a medio abrir", close(DoorRules.amount(10.5, 10, 16, 1), 0.5))
+		check("puerta abierta", close(DoorRules.amount(12, 10, 16, 1), 1))
+		check("puerta a medio cerrar", close(DoorRules.amount(16.5, 10, 16, 1), 0.5))
+		check("puerta cerrada otra vez", close(DoorRules.amount(17, 10, 16, 1), 0))
+		check(
+			"puerta cortada no brinca",
+			close(DoorRules.rawAmount(10.4, 10, 10.4, 1), 0.4)
+				and DoorRules.rawAmount(10.5, 10, 10.4, 1) <= 0.9
+		)
+		local wall = CFrame.new(0, 5, 0)
+		local wallSize = Vector3.new(10, 10, 2)
+		local out = DoorRules.pushOut(wall, wallSize, Vector3.new(4, 3, 0.5))
+		check("puerta te saca por su lado", out ~= nil and out.Z > 1.5 and close(out.X, 0))
+		check("puerta no te toca", DoorRules.pushOut(wall, wallSize, Vector3.new(0, 3, 5)) == nil)
+		local deck = DoorRules.pushOut(CFrame.new(), Vector3.new(20, 1, 8), Vector3.new(0, 1, 0))
+		check("puente te sube", deck ~= nil and deck.Y > 2 and close(deck.X, 0))
 	end
 
 	if passed == total then

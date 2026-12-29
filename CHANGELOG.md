@@ -12,6 +12,9 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Lobby nuevo "La Plaza", de día y colorido: mano gigante de zombie con el letrero, tienda a la que entras y se abre sola, práctica de habilidades con muñecos, poderes, 2 trampolines, circuito de obstáculos con un trofeo en una nube, coches y globos en movimiento. Si te caes, regresas.
 - Votación de mapa en la espera: tarjetas con foto o 3 portales en el lobby; un voto por persona y se puede cambiar.
 - **Apagados por ahora:** los zombies coleccionables y los humanos extra descritos en las dos líneas siguientes. El código está guardado, pero en el juego no salen.
+- Mapa nuevo "Ciudad invadida" (sustituye al Patio de la escuela): un zombie gigante sale de la glorieta con un camión en la mano, y alrededor hay azoteas conectadas con puentes, mercado, súper, parque, obra y un metro elevado. Tiene 8 lanzadores, 4 tirolesas y 35 trampolines.
+- "Planeta Esmeralda" es mucho más grande y tiene un modelo nuevo: islas con puentes, caracol gigante, isla flotante, hongos y cristales, con 9 lanzadores, 3 tirolesas y 20 trampolines.
+- Mapas interactivos: **apagón** en la ciudad (se hace de noche y se abren 2 puertas) y **marea** en Planeta Esmeralda (el mar tapa las islas bajas; si te moja, regresas a lo alto), con aviso de 3 segundos; **Mostro Metro** que te lleva de una parada a otra; **tirolesas** de las que te sueltas brincando, y **palancas** que abren puertas y puentes. Nada de esto convierte a nadie, y quien agarra, está atrapado o mareado no puede usarlo.
 - Zombies coleccionables (primera parte): atrapar o rescatar a un jugador te da un zombie que se queda guardado, hasta 2 por ronda. Sale a tu lado con su nombre y rareza. Con 3 iguales es DORADO y con 9, NEÓN. Por ahora hay 2 de prueba, que solo les salen al dueño del juego y a sus amigos; los demás reciben monedas.
 - Humanos extra en el mapa: caminan, piden ayuda y huyen de los zombies. Si eres zombie, los atrapas con AGARRAR; si eres humano, los cargas con RESCATAR y los llevas al refugio (o a una zona segura en Estampida). También dan un zombie.
 - El juego ahora se llama **Atrapa al Humano**: el nombre sale en pantalla al entrar y en el letrero gigante del lobby.
@@ -101,6 +104,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Arreglado
 
+- La cámara ya no se mete dentro de las paredes en la Ciudad, Esmeralda y el lobby.
+- La marea y las puertas ya no mueven a quien está atrapado en un agarre, y nadie puede agarrarte mientras viajas en el metro.
 - Las skins de cuerpo completo ya no se deforman: antes cada pieza se estiraba para caber en el avatar de cada quien y los brazos quedaban fuera de la camisa. Ahora, al ponérsela, el personaje usa el cuerpo clásico de bloques y recupera su avatar al quitársela; además rodillas, codos y cadera se doblan sin huecos.
 - "¡ZOMBIE!", "¡LIBRE!" y las estrellas de mareo se siguen viendo aunque el jugador se ponga o se quite una skin de cuerpo completo.
 - La pistola de agua y el bate se ven completos en la mano: antes solo se movía el mango y las demás piezas quedaban lejos.

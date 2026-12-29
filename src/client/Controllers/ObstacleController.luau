@@ -9,14 +9,17 @@
 -- Los géiseres llevan la etiqueta "Launcher", con "Target" (Vector3) y "Flight" (segundos).
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Attributes = require(Shared:WaitForChild("Attributes"))
 local ObstacleRules = require(Shared:WaitForChild("ObstacleRules"))
 local Sounds = require(Shared:WaitForChild("Sounds"))
+local TransportRules = require(Shared:WaitForChild("TransportRules"))
 
 local LocalPush = require(script.Parent.Parent.LocalPush)
 
@@ -46,6 +49,7 @@ type Obstacle = {
 	knock: number,
 	color: Color3,
 	transparency: number,
+	canCollide: boolean,
 	blink: ObstacleRules.BlinkState,
 }
 
@@ -87,6 +91,7 @@ local function watchObstacle(instance: Instance)
 		knock = numberOf(instance, "Knock", 0),
 		color = instance.Color,
 		transparency = instance.Transparency,
+		canCollide = instance.CanCollide,
 		blink = "On",
 	}
 end
@@ -196,6 +201,10 @@ local function step()
 	if os.clock() - lastLaunch < LAUNCH_COOLDOWN then
 		return
 	end
+	-- Los lanzadores no son para quien agarra, está atrapado o está aturdido.
+	if not TransportRules.canUse(Players.LocalPlayer:GetAttribute(Attributes.STATE)) then
+		return
+	end
 	for pad in launchers do
 		local offset = position - pad.Position
 		local flat = Vector3.new(offset.X, 0, offset.Z).Magnitude
@@ -236,7 +245,16 @@ function ObstacleController.Start()
 	end
 	CollectionService:GetInstanceAddedSignal(OBSTACLE_TAG):Connect(watchObstacle)
 	CollectionService:GetInstanceRemovedSignal(OBSTACLE_TAG):Connect(function(instance)
-		obstacles[instance :: BasePart] = nil
+		local part = instance :: BasePart
+		local info = obstacles[part]
+		obstacles[part] = nil
+		if info then
+			-- Por si la misma pieza regresa (streaming): que vuelva como estaba en el mapa.
+			part.CFrame = info.base
+			part.Color = info.color
+			part.Transparency = info.transparency
+			part.CanCollide = info.canCollide
+		end
 	end)
 	CollectionService:GetInstanceAddedSignal(LAUNCHER_TAG):Connect(watchLauncher)
 	CollectionService:GetInstanceRemovedSignal(LAUNCHER_TAG):Connect(function(instance)

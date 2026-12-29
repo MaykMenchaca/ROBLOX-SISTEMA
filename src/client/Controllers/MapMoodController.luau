@@ -1,6 +1,7 @@
 --!strict
 -- MapMoodController: cambia la luz y el color del cielo mientras TU personaje está en un mapa
 -- que trae la suya (Maps.LIST[id].mood). En el lobby y en el patio queda la luz de siempre.
+-- También baja la luz durante el apagón: es el ÚNICO dueño de Lighting, así nada pelea con él.
 -- Solo cambia esta pantalla.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -11,8 +12,11 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Attributes = require(Shared:WaitForChild("Attributes"))
+local BlackoutRules = require(Shared:WaitForChild("BlackoutRules"))
 local Config = require(Shared:WaitForChild("Config"))
 local Maps = require(Shared:WaitForChild("Maps"))
+
+local MapEventState = require(script.Parent.Parent.MapEventState)
 
 local INTERVAL = 0.3 -- cada cuánto se revisa dónde estás (segundos)
 local FADE = TweenInfo.new(0.8, Enum.EasingStyle.Sine)
@@ -21,6 +25,7 @@ local MapMoodController = {}
 
 local base: Maps.Mood? = nil -- la luz con la que se guardó el lugar
 local applied = "" -- id del mapa cuya luz está puesta ("" = la de siempre)
+local dark = false -- la luz puesta es la del apagón
 
 local baseSky: Sky? = nil -- el cielo con el que se guardó el lugar
 local skies: { [string]: Sky } = {} -- un cielo por mapa, creado una sola vez
@@ -105,14 +110,20 @@ local function update()
 	end
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local inMap = root and root:IsA("BasePart") and root.Position.Y < Config.LOBBY_MIN_Y
+	local inMap = root and root:IsA("BasePart") and root.Position.Z < Config.LOBBY_MIN_Z
 	local wanted = if inMap and info and info.mood then id :: string else ""
-	if wanted == applied then
+	local event = MapEventState.get()
+	local wantDark = inMap == true and event.kind == "Blackout" and event.stage == "Active"
+	if wanted == applied and wantDark == dark then
 		return
 	end
+	if wanted ~= applied then
+		applySky(skyFor(wanted))
+	end
 	applied = wanted
-	applySky(skyFor(wanted))
-	apply(if wanted ~= "" and info and info.mood then info.mood else normal, air)
+	dark = wantDark
+	local mood = if wanted ~= "" and info and info.mood then info.mood else normal
+	apply(if dark then BlackoutRules.darken(mood) else mood, air)
 end
 
 function MapMoodController.Start()
