@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Attributes = require(Shared:WaitForChild("Attributes"))
 local Config = require(Shared:WaitForChild("Config"))
 local FogRules = require(Shared:WaitForChild("FogRules"))
 local Pieces = require(Shared:WaitForChild("Pieces"))
@@ -60,6 +61,11 @@ end
 local function step(deltaTime: number)
 	if next(bells) == nil then
 		shown = 0
+		return
+	end
+	-- Casi siempre no hay evento: no gastar en cada cuadro.
+	if shown == 0 and ReplicatedStorage:GetAttribute(Attributes.MAP_EVENT) == "" then
+		lastStrike = 0
 		return
 	end
 	local state = MapEventState.get()

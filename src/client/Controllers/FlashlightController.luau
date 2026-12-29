@@ -216,12 +216,12 @@ local function update()
 	local eye = if camera then camera.CFrame.Position else Vector3.zero
 
 	local event = MapEventState.get()
-	local isFoggy = event.kind == "Fog" and event.stage == "Active"
+	local isFoggy = hasFlashlight and event.kind == "Fog" and event.stage == "Active"
 
 	table.clear(candidates)
 	for player, watched in watchedByPlayer do
 		refresh(watched, hasFlashlight)
-		hideGlow(watched, isFoggy and watched.kind == "Eyes")
+		hideGlow(watched, isFoggy)
 		local part = watched.part
 		if watched.light and part and player ~= Players.LocalPlayer then
 			watched.candidate.distance = (part.Position - eye).Magnitude

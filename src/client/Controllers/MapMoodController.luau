@@ -236,7 +236,8 @@ local function update()
 	end
 	-- Lento solo si la niebla sube o se va estando en el mapa; al entrar o salir, lo normal.
 	local isFog = wanted == applied and (wantedEffect == "Fog" or effect == "Fog")
-	if wanted ~= applied then
+	local moved = wanted ~= applied
+	if moved then
 		applySky(skyFor(wanted))
 	end
 	applied = wanted
@@ -246,7 +247,9 @@ local function update()
 	local light = if change then change(mood) else mood
 	local fade = if isFog then FOG_FADE else FADE
 	apply(light, air, fade)
-	fadeVeil(if effect == "Fog" and light.fog then light.fog.color else nil, fade)
+	-- Al salir del mapa a media niebla la tapa se quita de golpe: en el lobby se vería una caja.
+	local veilColor = if effect == "Fog" and light.fog then light.fog.color else nil
+	fadeVeil(veilColor, if moved and not veilColor then TweenInfo.new(0) else fade)
 end
 
 function MapMoodController.Start()
