@@ -1,4 +1,4 @@
-# Mapas siguientes: Salón Gigante y Pueblo de la Niebla
+# Mapas siguientes: Salón Gigante, Pueblo de la Niebla y Hospital
 
 Elegidos por Mayk el 2026-12-29 después de ver nueve maquetas en imagen. Son **dos mapas aparte**: uno colorido y uno serio. **El Pueblo ya está construido** ([pueblo.md](pueblo.md)); el Salón Gigante todavía no, y falta decidir cuándo se hace. Las decisiones [D-22](../DECISIONES.md) y [D-27](../DECISIONES.md) siguen hablando de 3 mapas en el lanzamiento: falta decidir si el Pueblo entra como cuarto.
 
@@ -28,7 +28,18 @@ Un pueblo abandonado de noche, con casas tapiadas, iglesia, panteón, milpa y ga
 
 **Serio, pero para todas las edades:** el miedo sale de la luz, la niebla y el sonido. Sin sangre, heridas ni sustos de golpe en la pantalla.
 
-## Reglas para los dos
+## Hospital en Cuarentena (Infección, de noche y serio)
+
+![Muestra del Hospital en Cuarentena](img/hospital.jpg)
+
+**Solo hay una muestra de la entrada**, fotografiada en Roblox. El mapa completo se dibuja cuando Mayk apruebe el estilo. La muestra se hace con `scripts/map/hospital/`.
+
+- **Zonas:** recepción, pasillo de urgencias, cuartos, farmacia y laboratorio. Faltan el segundo piso y las escaleras.
+- **Momento grande:** se va la luz. Solo alumbran las linternas, las pantallas y los tubos del laboratorio.
+- **Para jugar con ello:** elevador que sube y baja, ductos para escapar y puertas que se abren con el apagón.
+- Vale lo mismo que en el Pueblo: serio, pero sin sangre, heridas ni sustos de golpe.
+
+## Reglas para todos
 
 - Grandes, como Ciudad invadida, con rutas en circuito y sin callejones sin salida.
 - Un evento grande por mapa ([D-25](../DECISIONES.md)) y las piezas según [interactivo.md](interactivo.md).
