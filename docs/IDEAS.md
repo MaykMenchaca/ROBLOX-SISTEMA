@@ -35,6 +35,8 @@ Cualquier idea es bienvenida: **anótala aquí sin miedo**. En la llamada semana
 | 28 | Humano Dorado que todo el servidor persigue, y poder para el último humano en pie | Claude | Evento | ✅ Aceptada | Subfase 7.4, primera actualización |
 | 29 | Intercambiar zombies repetidos entre jugadores | Claude | Modo de juego | ⏳ Post-MVP | Murder Mystery 2 y Duck Duck tienen intercambio; hay que cuidar las estafas |
 | 30 | Usar un zombie de tu colección como tu aspecto cuando te infectan | Claude | Skin | Por revisar | Sale de la idea de Mayk de coleccionar zombies (D-24); se une con la 22 |
+| 31 | Mapa **El Salón Gigante**: eres del tamaño de un lápiz y el ventilador te hace volar | Mayk | Mapa | ✅ Elegida, falta decidir cuándo | Colorido. Imagen y detalles en [siguientes.md](mapas/siguientes.md) |
+| 32 | Mapa serio **El Pueblo de la Niebla**: sube la niebla y solo se ven los ojos de los zombies | Mayk | Mapa | ✅ Elegida, falta decidir cuándo | Junta las ideas 1 y 3. Imagen y detalles en [siguientes.md](mapas/siguientes.md) |
 |   |  |  |  |  |  |
 
 **Áreas:** modo de juego · habilidad · skin · mapa · evento · UI · sonido · monetización · marketing · otro
