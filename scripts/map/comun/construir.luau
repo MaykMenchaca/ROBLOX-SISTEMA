@@ -78,7 +78,7 @@ local function animar(pieza, movil, numero, sitio, escala)
 		elseif movil.Local and (clave == "Offset" or clave == "Axis") then
 			local giro = sitio:VectorToWorldSpace(Vector3.new(unpack(valor)))
 			pieza:SetAttribute(clave, if clave == "Offset" then giro * escala else giro)
-		elseif clave ~= "n" and clave ~= "Local" then
+		elseif clave ~= "n" and clave ~= "Local" and clave ~= "Solid" then
 			pieza:SetAttribute(
 				clave,
 				if typeof(valor) == "table" then Vector3.new(unpack(valor)) else valor
@@ -88,7 +88,11 @@ local function animar(pieza, movil, numero, sitio, escala)
 	if movil.Kind ~= "Spin" and not movil.Phase then
 		pieza:SetAttribute("Phase", numero * 1.3) -- que no vayan todas al mismo tiempo
 	end
-	if movil.Kind == "Blink" or movil.Kind == "Swing" then
+	if movil.Kind == "LiftDoor" then
+		pieza:SetAttribute("Stop", numero) -- la primera es la de abajo
+		CollectionService:AddTag(pieza, "LiftDoor") -- el servidor pregunta por ellas al agarrar
+	end
+	if table.find({ "Blink", "Swing", "LiftDoor" }, movil.Kind) or movil.Solid then
 		pieza.CanCollide = true
 	end
 	CollectionService:AddTag(pieza, "Obstacle")
@@ -306,9 +310,16 @@ return function(datos, prefijo)
 			local luz = Instance.new("PointLight")
 			luz.Range = if datos.luz then datos.luz.alcance else 26
 			luz.Brightness = if datos.luz then datos.luz.brillo else 0.7
-			luz.Color = Color3.fromRGB(255, 226, 170)
+			luz.Color = if datos.luz and datos.luz.color
+				then Color3.fromRGB(unpack(datos.luz.color))
+				else Color3.fromRGB(255, 226, 170)
 			luz.Parent = parte
-			etiqueta = "EventLight"
+			if dato == "Verde" then -- la de las cápsulas del hospital: no se va con el apagón
+				luz.Range, luz.Brightness = 15, 1
+				luz.Color = Color3.fromRGB(60, 255, 140)
+			else
+				etiqueta = "EventLight"
+			end
 		end
 		if parte then
 			if etiqueta then

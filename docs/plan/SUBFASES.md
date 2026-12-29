@@ -1,6 +1,6 @@
 # Subfases del proyecto — fuente de verdad
 
-Este archivo define las **80 subfases** de "Atrapa al Humano" y es de donde salen los issues del [tablero](https://github.com/users/MaykMenchaca/projects/1).
+Este archivo define las **81 subfases** de "Atrapa al Humano" y es de donde salen los issues del [tablero](https://github.com/users/MaykMenchaca/projects/1).
 - Para crear o completar issues: `/orquestador tablero` (o `bash scripts/tablero/crear-issues.sh`). El script **no borra ni reescribe** nada: solo crea lo que falta y completa etiquetas, milestone y tablero.
 - Si cambias una subfase, hazlo por PR como cualquier cambio. El resumen por fase está en [../PLAN.md](../PLAN.md).
 
@@ -1384,6 +1384,30 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - [x] Se llega a todas las apariciones, power-ups, palancas y tirolesas
 - [x] Durante la niebla solo se distinguen los ojos de los zombies y las linternas
 - [ ] En un teléfono de verdad se ve el camino y no va lento
+
+### 4.31 · Hospital en Cuarentena
+- **Fase:** 4
+- **Tipo:** mapa
+- **Etiquetas:** tarea, mapa, código
+- **Área:** Mapas y arte
+- **Semanas:** —
+- **Depende de:** 4.19, 4.24
+- **Decisión pendiente:** ¿entra al lanzamiento?
+- **Agentes:** programador-luau, auditor-mundo, probador
+- **Skills:** roblox-dev:roblox-performance
+- **Issue:**
+
+**Objetivo:** un segundo mapa serio de noche, bajo techo y con varios pisos.
+
+**Entregables:**
+- Hospital de dos pisos con azotea y patio, elevador que se mueve, ductos y puertas que se abren con el apagón
+- `docs/mapas/hospital.md`
+
+**Criterio de salida:**
+- [x] Se llega a todas las apariciones, power-ups, palancas y tirolesas
+- [x] El elevador lleva al jugador sin aplastarlo ni dejarlo caer al hueco
+- [ ] Una partida con varias personas usa los dos pisos y la azotea
+- [ ] En un teléfono de verdad se ve el camino en el apagón y no va lento
 
 ---
 

@@ -144,11 +144,40 @@ local LIST: { [string]: MapInfo } = {
 			},
 		},
 	},
+	Hospital = {
+		name = "HOSPITAL EN CUARENTENA",
+		photo = "rbxassetid://81760941053193",
+		modes = { "Infection" },
+		color = Color3.fromRGB(110, 205, 195),
+		event = { kind = "Blackout", duration = 16, every = 32 },
+		flashlight = true,
+		-- Adentro mandan los focos; afuera, la misma noche del pueblo.
+		mood = {
+			clockTime = 14, -- de noche Roblox apaga el cielo pintado
+			brightness = 0.5,
+			exposure = 0,
+			ambient = Color3.fromRGB(92, 100, 104),
+			outdoorAmbient = Color3.fromRGB(84, 96, 130),
+			airColor = Color3.fromRGB(70, 86, 124),
+			airDecay = Color3.fromRGB(36, 44, 80),
+			airDensity = 0.28,
+			airHaze = 1.2,
+			fog = { color = Color3.fromRGB(48, 66, 118), start = 40, finish = 620 },
+			sky = {
+				Ft = "rbxassetid://119959440031084",
+				Bk = "rbxassetid://118157978775642",
+				Lf = "rbxassetid://118790013273645",
+				Rt = "rbxassetid://73461270902985",
+				Up = "rbxassetid://122976357215806",
+				Dn = "rbxassetid://104606139728254",
+			},
+		},
+	},
 }
 
 local Maps = {
 	DEFAULT = "Patio", -- el modelo de Workspace.Mapa que no dice su id
-	ORDER = table.freeze({ "Ciudad", "Esmeralda", "Arcade", "Pueblo" }), -- orden en los menús
+	ORDER = table.freeze({ "Ciudad", "Esmeralda", "Arcade", "Pueblo", "Hospital" }), -- orden en los menús
 	LIST = LIST,
 }
 

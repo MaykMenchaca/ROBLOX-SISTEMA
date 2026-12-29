@@ -32,6 +32,8 @@ Las piezas que se mueven por su cuenta van en `MOVILES` (un renglón por modelo,
 | `Spin` | gira sin parar | `Speed` (radianes por segundo), `Pivot`, `Axis` |
 | `Slide` | va y viene | `Offset` (a cada lado de donde está), `Period` |
 | `Blink` | piso que se apaga | `Period`, `OnFraction` |
+| `Lift` | elevador: espera, sube, espera y baja | `Offset` (de la parada de abajo a la de arriba), `Period`. Solo la pieza con `Solid=1` choca y te lleva |
+| `LiftDoor` | puerta del elevador: abre solo cuando está en su piso | `Offset`, `Period`, `Phase` iguales a los del elevador. La primera copia es la de abajo |
 | `Swing` | flipper: descansa, da un golpe rápido y regresa | `Pivot`, `Axis`, `Angle` (radianes, con signo), `Period` |
 | `Roll` | bola que va y viene rodando | `Offset`, `Period`. El radio sale del alto de la pieza |
 | `Bump` | tope quieto: te rebota y brilla | — |
@@ -70,6 +72,7 @@ Cada mapa tiene uno en `Maps.luau`. El servidor escoge el momento, avisa 3 segun
 | Ciudad | `Blackout` | se va la luz unos 15 segundos, brillan ventanas y letreros, y se abren las puertas de grupo `Evento` |
 | Esmeralda | `Tide` | el agua sube y tapa las islas bajas unos 20 segundos. Tocar el agua no convierte: regresas a piso firme |
 | Pueblo | `Fog` | dobla la campana de la iglesia, sube la niebla 18 segundos, se apagan los faroles y las tablas de 6 casas se abren. Los zombies pierden el resplandor verde: solo se les ven los ojos |
+| Hospital | `Blackout` | se va la luz 16 segundos, brillan los letreros y las cápsulas, y se abren 6 puertas selladas. El elevador sigue andando |
 
 ## Reglas
 
