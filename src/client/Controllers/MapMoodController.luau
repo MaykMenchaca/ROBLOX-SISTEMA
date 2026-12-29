@@ -110,7 +110,7 @@ local function update()
 	end
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	local inMap = root and root:IsA("BasePart") and root.Position.Y < Config.LOBBY_MIN_Y
+	local inMap = root and root:IsA("BasePart") and root.Position.Z < Config.LOBBY_MIN_Z
 	local wanted = if inMap and info and info.mood then id :: string else ""
 	local event = MapEventState.get()
 	local wantDark = inMap == true and event.kind == "Blackout" and event.stage == "Active"

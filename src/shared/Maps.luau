@@ -49,7 +49,7 @@ local LIST: { [string]: MapInfo } = {
 	},
 	Esmeralda = {
 		name = "PLANETA ESMERALDA",
-		photo = "rbxassetid://74359223860578",
+		photo = "rbxassetid://73328006537379",
 		modes = { "Infection" },
 		color = Color3.fromRGB(60, 230, 160),
 		event = { kind = "Tide", duration = 20, every = 32 },
@@ -76,6 +76,7 @@ local LIST: { [string]: MapInfo } = {
 	},
 	Ciudad = {
 		name = "CIUDAD INVADIDA",
+		photo = "rbxassetid://92204641023276",
 		modes = { "Infection" },
 		color = Color3.fromRGB(170, 120, 255),
 		event = { kind = "Blackout", duration = 15, every = 32 },
@@ -111,7 +112,7 @@ local LIST: { [string]: MapInfo } = {
 
 local Maps = {
 	DEFAULT = "Patio", -- el modelo de Workspace.Mapa que no dice su id
-	ORDER = table.freeze({ "Patio", "Esmeralda", "Ciudad", "Arcade" }), -- orden en los menús
+	ORDER = table.freeze({ "Ciudad", "Esmeralda", "Arcade" }), -- orden en los menús
 	LIST = LIST,
 }
 

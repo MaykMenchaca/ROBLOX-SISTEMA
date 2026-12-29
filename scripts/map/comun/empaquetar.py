@@ -22,6 +22,9 @@ ex = leer(B + 'extras.json')
 ids = leer(A + 'ids.json') if os.path.exists(A + 'ids.json') else {}
 
 
+llegadas = {m[1]: m for m in ex['marcas'] if m[0] == 'LanzadorB'}
+
+
 def num(v):
     t = ('%.3f' % v).rstrip('0').rstrip('.')
     return '0' if t == '-0' else t
@@ -29,6 +32,14 @@ def num(v):
 
 def fila(v):
     return '{ ' + ', '.join('"%s"' % x if isinstance(x, str) else num(x) for x in v) + ' }'
+
+
+def vuelo(a, b, sube):
+    # Segundos de vuelo: el que trae la escena (lanzamientos: [de, a, z, z, segundos]) o uno según la distancia.
+    for l in ex.get('lanzamientos', []):
+        if abs(l[0][0] - a[2]) + abs(-l[0][1] - a[4]) < 3: return l[4]
+    lejos = ((a[2] - b[2]) ** 2 + (a[4] - b[4]) ** 2) ** .5
+    return round(1.15 + lejos / 180 + max(0, sube) / 160, 2)
 
 
 def tabla(d):  # las notas son para personas: no van al juego
@@ -47,6 +58,7 @@ for m in man:
         m['n'], m['f'], ' id = "%s",' % i if i else '', fila(m['c']), ', '.join(fila(x) for x in m['i'])))
 L += ['\t},', '\tchoques = {'] + ['\t\t%s,' % fila(c) for c in ex['cols']]
 L += ['\t},', '\tmarcas = {'] + ['\t\t%s,' % fila(c) for c in ex['marcas']]
+L += ['\t},', '\tvuelos = {'] + ['\t\t["%s"] = %s,' % (m[1], num(vuelo(m, llegadas[m[1]], llegadas[m[1]][3] - m[3]))) for m in ex['marcas'] if m[0] == 'LanzadorA']
 L += ['\t},', '\tpuertas = {'] + ['\t\t%s,' % tabla(p) for p in ex.get('puertas', [])]
 L += ['\t},', '\tmoviles = {'] + ['\t\t%s,' % tabla(p) for p in ex.get('moviles', [])]
 L += ['\t},'] + (['\tagua = %s,' % tabla(ex['agua'])] if ex.get('agua') else []) + ['}', '']

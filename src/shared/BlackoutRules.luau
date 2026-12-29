@@ -4,6 +4,7 @@
 
 local Maps = require(script.Parent.Maps)
 
+local NIGHT_CLOCK = 0
 local MIN_BRIGHTNESS = 0.4
 local MIN_EXPOSURE = -0.9
 local NIGHT_AMBIENT = Color3.fromRGB(84, 90, 150)
@@ -12,10 +13,11 @@ local NIGHT_AIR = Color3.fromRGB(48, 52, 105)
 
 local BlackoutRules = {}
 
--- Devuelve una luz nueva; no cambia la que recibe. La hora del día se queda igual, para que el
--- sol no brinque de lugar.
+-- Devuelve una luz nueva; no cambia la que recibe. Se hace de noche de golpe, como si alguien
+-- apagara el sol: el cielo con estrellas dice "apagón" desde cualquier lado del mapa.
 function BlackoutRules.darken(mood: Maps.Mood): Maps.Mood
 	local dark = table.clone(mood)
+	dark.clockTime = NIGHT_CLOCK
 	dark.brightness = math.max(mood.brightness * 0.25, MIN_BRIGHTNESS)
 	dark.exposure = math.max(mood.exposure - 0.7, MIN_EXPOSURE)
 	dark.ambient = mood.ambient:Lerp(NIGHT_AMBIENT, 0.85)

@@ -56,7 +56,7 @@ local HELP = table.concat({
 	"solo on|off  (rondas con una sola persona; usa zombie <jugador> para empezar de zombie)",
 	"npcs  (dónde están los humanos del mapa y qué hacen)",
 	"mode stampede|infection|off  (fija el modo de la próxima ronda)",
-	"map <Patio|Esmeralda|Ciudad|Arcade>|off  (fija el mapa de las próximas rondas; sin ronda en marcha)",
+	"map <Ciudad|Esmeralda|Arcade>|off  (fija el mapa de las próximas rondas; sin ronda en marcha)",
 	"event start|stop  (corre o corta ya el evento del mapa puesto, haya ronda o no)",
 	"metro now  (el aviso del metro empieza ya)",
 	"coins <jugador> <n>  (suma monedas; entero de 1 a 1000)",

@@ -2221,7 +2221,7 @@ function SelfTests.run(): (number, number)
 			check("apagón baja la luz", dark.brightness < before and dark.exposure < mood.exposure)
 			check("apagón no toca el original", mood.brightness == before)
 			check("apagón no es negro", dark.brightness >= 0.4 and dark.ambient.R > 0.25)
-			check("apagón no mueve el sol", dark.clockTime == mood.clockTime)
+			check("apagón es de noche", dark.clockTime < 5 or dark.clockTime > 19)
 		end
 
 		-- Marea: sube de Y = -4 a Y = 6

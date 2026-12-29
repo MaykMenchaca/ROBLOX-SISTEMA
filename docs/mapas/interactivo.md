@@ -40,7 +40,7 @@ Una pieza = una parte (`BasePart`), no un modelo. Las posiciones son del mundo (
 | `EventLight` | — | Una luz, una pieza de neón, o una pieza con luces dentro. |
 | `TideWater` | `LowY`, `HighY` | Se guarda en la posición **baja**; en la marea sube `HighY` − `LowY`. |
 
-**Nada jugable por encima de Y = 45** en el juego (Z = 44 en Blender): de ahí para arriba el código cree que estás en el lobby.
+El código distingue lobby y mapa por la distancia (`Config.LOBBY_MIN_Z`), no por la altura: puede haber islas o azoteas tan altas como haga falta.
 
 ## Eventos
 

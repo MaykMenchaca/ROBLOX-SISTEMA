@@ -126,7 +126,7 @@ local function check()
 	if typeof(fallY) ~= "number" and not TideController.hasWater() then
 		return
 	end
-	if root.Position.Y > Config.LOBBY_MIN_Y then
+	if root.Position.Z > Config.LOBBY_MIN_Z then
 		forget()
 		return
 	end

@@ -66,7 +66,7 @@ local function startInfo(): TutorialRules.StartInfo
 	local player = Players.LocalPlayer
 	local character, _, root = getBody()
 	-- Solo se practica en el lobby: el dueño puede estar recorriendo un mapa sin ronda.
-	local inLobby = root ~= nil and root.Position.Y > Config.LOBBY_MIN_Y
+	local inLobby = root ~= nil and root.Position.Z > Config.LOBBY_MIN_Z
 	return {
 		done = player:GetAttribute(Attributes.TUTORIAL_DONE),
 		rol = player:GetAttribute(Attributes.ROL),

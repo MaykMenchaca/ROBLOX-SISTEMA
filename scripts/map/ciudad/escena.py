@@ -775,7 +775,7 @@ for x,y in((-2+0,-142+0) if False else (24,-152),(-167,32),(158,-28),(-12,160)):
 MOVILES.append(dict(n='Giro',Kind='Spin',Speed=1.1,Knock=26,nota='barra a 2.2 de altura, gira sobre su centro y empuja; se salta'))
 # ---- juegos de transporte
 for T in(TP(182,98),tr(14.7,-99),TP(352.5,97),TP(93,98),TP(315,64),tr(-.7,-28),tr(-121,-66),TP(151,63),TP(312,139),TL@tr(38,9.2),TQ@tr(-20,-34),TP(8,152),TP(254,190),TP(194,168),TP(76,188),TP(104,180),TP(27,150),tr(75,-129),TP(344,196),TP(318,218),TP(225,204),TP(45,222),TP(152,206),tr(-95,161),TP(18,186),tr(-14,-186),tr(-134,180),tr(-45,91.5),tr(-169.5,152.5),tr(112,186),tr(-41.8,-91),tr(178,-100),tr(178,116),tr(-186,24),tr(134,-176)): tramp(T)
-lanza(1,tr(18.6,17.2),TS@M.Translation((4,-6,20))); lanza(2,TP(343,150),TG@M.Translation((-5,-2,20))); lanza(3,TP(170,146),TQ@M.Translation((9.8,4,12))); lanza(4,TL@tr(-26,-36),TL@M.Translation((-20,2,14))); lanza(5,tr(-38,3),TC@M.Translation((14,-6,20))); lanza(6,tr(56,142),TO@M.Translation((-14,2,20)))
+lanza(1,tr(18.6,17.2),TS@M.Translation((4,-6,20))); lanza(2,TP(343,150),TG@M.Translation((-5,-2,20))); lanza(3,TP(170,146),M.Translation((-121,141,8))); lanza(4,TL@tr(-26,-36),TL@M.Translation((-20,2,14))); lanza(5,tr(-38,3),TC@M.Translation((14,-6,20))); lanza(6,tr(56,142),TO@M.Translation((-14,2,20)))
 lanza(7,tr(50,-181),TG@M.Translation((22,-8,20))); lanza(8,tr(-112,-184),TL@M.Translation((-6,3,14)))
 tirolesa(1,TM@V((-22.5,11.4,20)),V((-152,-58,0))); tirolesa(2,TO@V((17,-10,30)),TG@V((-32,-13,20))); tirolesa(3,TPZ@V((-6,13,20)),V((60,-150,0))); tirolesa(4,TO@V((-1,20,30)),TP(84,184).to_translation())
 # ---- apariciones y power-ups

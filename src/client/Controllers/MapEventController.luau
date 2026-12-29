@@ -90,7 +90,7 @@ end
 local function isInMap(): boolean
 	local character = Players.LocalPlayer.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	return root ~= nil and root:IsA("BasePart") and root.Position.Y < Config.LOBBY_MIN_Y
+	return root ~= nil and root:IsA("BasePart") and root.Position.Z < Config.LOBBY_MIN_Z
 end
 
 local function announce(state: MapEventState.State)

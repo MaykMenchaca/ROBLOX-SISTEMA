@@ -185,6 +185,27 @@ return function(datos, prefijo)
 			carpetas.Choques
 	end
 
+	-- Mar lejano: una malla mide 2048 como máximo, así que el horizonte se completa con losas.
+	if datos.agua then
+		for x = -1, 1 do
+			for z = -1, 1 do
+				if x ~= 0 or z ~= 0 then
+					local losa = invisible(
+						"Horizonte",
+						"box",
+						lugar(x * 2034, datos.agua.bajo - 0.5, z * 2034),
+						Vector3.new(2048, 1, 2048),
+						false
+					)
+					losa.Transparency = 0.25 -- igual que la malla del agua
+					losa.Material = Enum.Material.Glass
+					losa.Color = Color3.fromRGB(35, 207, 148)
+					losa.Parent = carpetas.Vista
+				end
+			end
+		end
+	end
+
 	-- 3) Las marcas.
 	local destinos = {} -- "Tirolesa3" -> lugar de llegada
 	for _, m in datos.marcas do
@@ -220,8 +241,7 @@ return function(datos, prefijo)
 			local destino = destinos["Lanzador" .. dato]
 			parte = invisible("Lanzador", "box", donde, Vector3.new(4.2, 0.2, 4.2), false)
 			parte:SetAttribute("Target", destino + Vector3.new(0, 4, 0))
-			local lejos = (destino - donde.Position).Magnitude
-			parte:SetAttribute("Flight", math.clamp(lejos / 50, 1.2, 2.4))
+			parte:SetAttribute("Flight", datos.vuelos[dato])
 			etiqueta = "Launcher"
 		elseif tipo == "TirolesaA" then
 			-- A ras de piso. La cuerda ya viene dibujada en el modelo.
@@ -281,6 +301,12 @@ return function(datos, prefijo)
 		anterior:Destroy()
 	end
 	mapa.Parent = padre
+	-- La versión vieja de un mapa podía traer terreno guardado aparte: esta no lo usa.
+	local terrenos = ServerStorage:FindFirstChild("MapasTerreno")
+	local terreno = terrenos and terrenos:FindFirstChild(datos.id)
+	if terreno then
+		terreno:Destroy()
+	end
 	local lista = {}
 	for tipo, cuantas in cuenta do
 		table.insert(lista, tipo .. " " .. cuantas)
