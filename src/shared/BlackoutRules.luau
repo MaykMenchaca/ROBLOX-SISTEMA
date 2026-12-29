@@ -6,9 +6,9 @@ local Maps = require(script.Parent.Maps)
 
 local NIGHT_CLOCK = 0
 local MIN_BRIGHTNESS = 0.4
-local MIN_EXPOSURE = -0.9
-local NIGHT_AMBIENT = Color3.fromRGB(84, 90, 150)
-local NIGHT_OUTDOOR = Color3.fromRGB(92, 98, 160)
+local MIN_EXPOSURE = -0.5
+local NIGHT_AMBIENT = Color3.fromRGB(112, 118, 180)
+local NIGHT_OUTDOOR = Color3.fromRGB(125, 130, 192)
 local NIGHT_AIR = Color3.fromRGB(48, 52, 105)
 
 local BlackoutRules = {}
@@ -19,7 +19,7 @@ function BlackoutRules.darken(mood: Maps.Mood): Maps.Mood
 	local dark = table.clone(mood)
 	dark.clockTime = NIGHT_CLOCK
 	dark.brightness = math.max(mood.brightness * 0.25, MIN_BRIGHTNESS)
-	dark.exposure = math.max(mood.exposure - 0.7, MIN_EXPOSURE)
+	dark.exposure = math.max(mood.exposure - 0.35, MIN_EXPOSURE)
 	dark.ambient = mood.ambient:Lerp(NIGHT_AMBIENT, 0.85)
 	dark.outdoorAmbient = mood.outdoorAmbient:Lerp(NIGHT_OUTDOOR, 0.85)
 	dark.airColor = mood.airColor:Lerp(NIGHT_AIR, 0.8)

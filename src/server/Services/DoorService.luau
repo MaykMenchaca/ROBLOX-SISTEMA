@@ -59,15 +59,18 @@ local function waitUntil(serverTime: number)
 	end
 end
 
--- Hilo de una puerta: la deja abierta cuando termina de abrirse y cerrada cuando termina de cerrarse.
+-- Hilo de una puerta. En el servidor la puerta salta de un lado al otro a la mitad del
+-- movimiento, que es cuando mejor coincide con la que ve cada jugador.
 local function follow(part: BasePart, door: Door, openedAt: number, closesAt: number)
-	if openedAt + Config.DOOR_MOVE_TIME < closesAt then
-		waitUntil(openedAt + Config.DOOR_MOVE_TIME)
+	local half = Config.DOOR_MOVE_TIME / 2
+	if openedAt + half < closesAt then
+		waitUntil(openedAt + half)
 		local offset = Pieces.vector(part, "Offset", Vector3.new(0, part.Size.Y, 0))
 		part.CFrame = door.closed + offset
 	end
-	waitUntil(closesAt + Config.DOOR_MOVE_TIME)
+	waitUntil(closesAt + half)
 	part.CFrame = door.closed
+	waitUntil(closesAt + Config.DOOR_MOVE_TIME)
 	door.thread = nil
 	setTimes(part, door, nil, nil)
 end

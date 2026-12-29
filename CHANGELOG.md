@@ -104,6 +104,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Arreglado
 
+- La cámara ya no se mete dentro de las paredes en la Ciudad, Esmeralda y el lobby.
+- La marea y las puertas ya no mueven a quien está atrapado en un agarre, y nadie puede agarrarte mientras viajas en el metro.
 - Las skins de cuerpo completo ya no se deforman: antes cada pieza se estiraba para caber en el avatar de cada quien y los brazos quedaban fuera de la camisa. Ahora, al ponérsela, el personaje usa el cuerpo clásico de bloques y recupera su avatar al quitársela; además rodillas, codos y cadera se doblan sin huecos.
 - "¡ZOMBIE!", "¡LIBRE!" y las estrellas de mareo se siguen viendo aunque el jugador se ponga o se quite una skin de cuerpo completo.
 - La pistola de agua y el bate se ven completos en la mano: antes solo se movía el mango y las demás piezas quedaban lejos.

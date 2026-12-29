@@ -284,10 +284,12 @@ end
 -- cliente reciba el mapa: si llegara antes, se caería por un piso que aún no existe.
 -- `canArrive` se revisa al final, porque durante la espera pudo empezar una ronda.
 function MapService.visit(player: Player, canArrive: () -> boolean): boolean
+	local id = MapService.getCurrentId()
 	local target = MapService.getSpawnCFrame()
 	task.wait(math.max(0, loadedAt + ARRIVAL_WAIT - os.clock()))
 	pcall(player.RequestStreamAroundAsync, player, target.Position, STREAM_TIMEOUT)
-	if player.Parent ~= Players or not canArrive() then
+	-- Si en la espera cambió el mapa, ese lugar ya no existe.
+	if player.Parent ~= Players or MapService.getCurrentId() ~= id or not canArrive() then
 		return false
 	end
 	if not MapService.teleportTo(player, target) then

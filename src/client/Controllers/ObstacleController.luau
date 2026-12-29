@@ -49,6 +49,7 @@ type Obstacle = {
 	knock: number,
 	color: Color3,
 	transparency: number,
+	canCollide: boolean,
 	blink: ObstacleRules.BlinkState,
 }
 
@@ -90,6 +91,7 @@ local function watchObstacle(instance: Instance)
 		knock = numberOf(instance, "Knock", 0),
 		color = instance.Color,
 		transparency = instance.Transparency,
+		canCollide = instance.CanCollide,
 		blink = "On",
 	}
 end
@@ -243,7 +245,16 @@ function ObstacleController.Start()
 	end
 	CollectionService:GetInstanceAddedSignal(OBSTACLE_TAG):Connect(watchObstacle)
 	CollectionService:GetInstanceRemovedSignal(OBSTACLE_TAG):Connect(function(instance)
-		obstacles[instance :: BasePart] = nil
+		local part = instance :: BasePart
+		local info = obstacles[part]
+		obstacles[part] = nil
+		if info then
+			-- Por si la misma pieza regresa (streaming): que vuelva como estaba en el mapa.
+			part.CFrame = info.base
+			part.Color = info.color
+			part.Transparency = info.transparency
+			part.CanCollide = info.canCollide
+		end
 	end)
 	CollectionService:GetInstanceAddedSignal(LAUNCHER_TAG):Connect(watchLauncher)
 	CollectionService:GetInstanceRemovedSignal(LAUNCHER_TAG):Connect(function(instance)

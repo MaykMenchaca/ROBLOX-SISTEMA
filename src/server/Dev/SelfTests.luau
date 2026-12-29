@@ -57,6 +57,7 @@ local Maps = require(ReplicatedStorage.Shared.Maps)
 local ObstacleRules = require(ReplicatedStorage.Shared.ObstacleRules)
 local ZoneRules = require(ReplicatedStorage.Shared.ZoneRules)
 local BlackoutRules = require(ReplicatedStorage.Shared.BlackoutRules)
+local CameraRules = require(ReplicatedStorage.Shared.CameraRules)
 local DoorRules = require(ReplicatedStorage.Shared.DoorRules)
 local MapEventRules = require(ReplicatedStorage.Shared.MapEventRules)
 local MetroRules = require(ReplicatedStorage.Shared.MetroRules)
@@ -2223,6 +2224,15 @@ function SelfTests.run(): (number, number)
 			check("apagón no es negro", dark.brightness >= 0.4 and dark.ambient.R > 0.25)
 			check("apagón es de noche", dark.clockTime < 5 or dark.clockTime > 19)
 		end
+
+		-- Cámara: solo la acercan las paredes y los pisos
+		check("cámara: pared", CameraRules.blocksView(Vector3.new(1, 12, 20)))
+		check("cámara: piso", CameraRules.blocksView(Vector3.new(30, 1, 20)))
+		check("cámara: barandal", not CameraRules.blocksView(Vector3.new(30, 3, 1)))
+		check("cámara: poste", not CameraRules.blocksView(Vector3.new(2, 20, 2)))
+		check("cámara: pared lejos", close(CameraRules.distance(12, 40), 12))
+		check("cámara: pared cerca", CameraRules.distance(12, 6) < 6)
+		check("cámara: nunca en la cabeza", close(CameraRules.distance(12, 0.5), 2))
 
 		-- Marea: sube de Y = -4 a Y = 6
 		local plate = TideRules.plate(CFrame.new(300, -4.5, 0), Vector3.new(100, 1, 100), -4, 6)
