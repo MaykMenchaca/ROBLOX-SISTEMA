@@ -1,6 +1,6 @@
 --!strict
 -- Efectos de las habilidades (cliente). El servidor decide qué pasó y avisa:
---   "Hit"      X en la cruz (solo a quien disparó)
+--   "Hit"      sonido de acierto (solo a quien disparó)
 --   "Swing"    estela del bate          "Bonk"  golpe del bate
 --   "Water"    chorro de agua           "Leap"  salto del zombie
 --   "RoarWarn" aviso del rugido         "Roar"  rugido
@@ -14,7 +14,6 @@ local Attributes = require(Shared:WaitForChild("Attributes"))
 local Config = require(Shared:WaitForChild("Config"))
 local RemoteNames = require(Shared:WaitForChild("RemoteNames"))
 
-local AimController = require(script.Parent.AimController)
 local HudController = require(script.Parent.HudController)
 local GrabEffects = require(script.Parent.Parent.GrabEffects)
 local HitFx = require(script.Parent.Parent.HitFx)
@@ -75,7 +74,6 @@ local function onFeedback(
 	end
 	local isMine = attacker == Players.LocalPlayer
 	if kind == "Hit" then
-		AimController.showHitMarker()
 		GrabEffects.playUiSound("Hit")
 	elseif kind == "Bonk" then
 		task.delay(BONK_DELAY, function()

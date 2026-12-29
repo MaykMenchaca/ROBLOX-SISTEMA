@@ -1,8 +1,8 @@
 --!strict
 -- Zona de golpe del bate, pintada en el piso: un abanico con el alcance y la apertura reales
 -- (los mismos que usa el servidor). Azul = nadie; naranja = si golpeas ahora, le das.
--- Módulo de apoyo: solo dibuja en este cliente. Va pegado a la raíz del personaje, así que
--- gira y camina con él sin trabajo por cuadro. Todo queda en el Trove que recibe.
+-- Módulo de apoyo: solo dibuja en este cliente. Va pegado a la raíz del personaje y se puede
+-- girar para apuntar a cualquier lado. Todo queda en el Trove que recibe.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -16,18 +16,21 @@ local UiTheme = require(script.Parent.UiTheme)
 type TroveObject = typeof(Trove.new())
 type Look = { color: Color3, fillNear: number, fillFar: number, edge: number }
 
-export type BatRange = { setHot: (hot: boolean) -> () }
+export type BatRange = {
+	setHot: (hot: boolean) -> (),
+	setAngle: (angle: number) -> (), -- giro respecto al frente del personaje (radianes)
+}
 
 local WEDGES = 6 -- triángulos que forman el relleno
 local ARCS = 2 -- curvas que forman el borde redondo
 local EDGE_WIDTH = 0.22 -- grosor del borde (studs)
-local LIFT = 0.12 -- separación del piso para que no parpadee (studs)
+local LIFT = 0.45 -- separación del piso: libra los tapetes y banquetas que se dibujan más altos (studs)
 -- Un Beam plano: su ancho sigue el eje Y del Attachment, así que se acuesta girándolo en X.
 local FLAT = CFrame.Angles(math.rad(90), 0, 0)
 
 -- Transparencias: 0 = se ve por completo, 1 = no se ve.
-local IDLE: Look = { color = UiTheme.Colors.Human, fillNear = 0.95, fillFar = 0.78, edge = 0.35 }
-local HOT: Look = { color = UiTheme.Colors.Orange, fillNear = 0.8, fillFar = 0.45, edge = 0 }
+local IDLE: Look = { color = UiTheme.Colors.Human, fillNear = 0.85, fillFar = 0.55, edge = 0 }
+local HOT: Look = { color = UiTheme.Colors.Orange, fillNear = 0.7, fillFar = 0.3, edge = 0 }
 
 local BatRange = {}
 
@@ -36,12 +39,15 @@ function BatRange.show(trove: TroveObject, humanoid: Humanoid, root: BasePart): 
 	local cone = math.rad(Config.PUSHER_CONE)
 	local feet = CFrame.new(0, LIFT - humanoid.HipHeight - root.Size.Y / 2, 0)
 
+	local points: { { attachment: Attachment, cframe: CFrame } } = {}
+
 	local function point(cframe: CFrame): Attachment
 		local attachment = Instance.new("Attachment")
 		attachment.Name = "BatRange"
 		attachment.CFrame = feet * cframe * FLAT
 		trove:Add(attachment)
 		attachment.Parent = root
+		table.insert(points, { attachment = attachment, cframe = cframe * FLAT })
 		return attachment
 	end
 	-- Línea recta desde los pies hacia el ángulo `angle`, de largo `length`.
@@ -83,6 +89,13 @@ function BatRange.show(trove: TroveObject, humanoid: Humanoid, root: BasePart): 
 		edge.Width0 = EDGE_WIDTH
 		edge.Width1 = EDGE_WIDTH
 	end
+	-- Color sólido, sin sumar luz: de día, sobre piso claro, un brillo se vería blanco.
+	for _, beams in { fills, edges } do
+		for _, beam in beams do
+			beam.LightEmission = 0
+			beam.LightInfluence = 0
+		end
+	end
 
 	local current: Look? = nil
 	local function paint(look: Look)
@@ -105,7 +118,18 @@ function BatRange.show(trove: TroveObject, humanoid: Humanoid, root: BasePart): 
 	end
 	paint(IDLE)
 
+	local shownAngle = 0
 	return {
+		setAngle = function(angle: number)
+			if math.abs(angle - shownAngle) < 0.005 then
+				return
+			end
+			shownAngle = angle
+			local turned = feet * CFrame.Angles(0, angle, 0)
+			for _, entry in points do
+				entry.attachment.CFrame = turned * entry.cframe
+			end
+		end,
 		setHot = function(hot: boolean)
 			paint(if hot then HOT else IDLE)
 		end,

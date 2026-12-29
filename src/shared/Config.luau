@@ -181,17 +181,10 @@ return table.freeze({
 	AWARDS_MAX_NAMES = 2, -- nombres visibles en una tarjeta antes del "+N" (nombres)
 
 	-- Habilidades (4.8; GDD 10, propuesta hasta 4.9)
-	WATER_RANGE = 30, -- alcance del chorro de agua (studs)
+	WATER_RANGE = 30, -- alcance del chorro: va solo al zombie más cercano que se vea (studs)
 	WATER_PUSH = 8, -- distancia que empuja el agua (studs)
-	WATER_AIM_CONE = 12, -- apertura de la mira del agua (grados)
-	WATER_AIM_RADIUS = 1.5, -- radio que siempre acierta junto a la mira (studs)
-	WATER_PRACTICE_RADIUS = 2.5, -- lo mismo al practicar: la cruz atraviesa a los muñecos (studs)
-	WATER_AIM_VERTICAL_SLACK = 4, -- margen vertical de la mira (studs)
-	WATER_AIM_MIN_Y = -0.8, -- componente Y mínima de la dirección de la mira
-	WATER_AIM_MIN_FACING = 0, -- coseno mínimo entre la mira y hacia donde mira el personaje (0 = hasta 90°; evita disparar a la espalda)
+	AIM_MIN_Y = -0.8, -- componente Y mínima de la dirección que manda el cliente
 	AIM_UNIT_TOLERANCE = 0.1, -- tolerancia del largo de la dirección enviada
-	AIM_SHOULDER_OFFSET = Vector3.new(1.75, 0.5, 0), -- cámara sobre el hombro (studs)
-	AIM_RAY_LENGTH = 300, -- largo del rayo de la cruz (studs)
 	WATER_COOLDOWN = WATER_COOLDOWN, -- recarga del agua (segundos)
 	PUSHER_RANGE = 11, -- alcance del bate (studs; el zombie agarra a 6, así da tiempo de reaccionar)
 	PUSHER_LAG_SLACK = 1.5, -- alcance extra que perdona el servidor por la latencia: si la zona se ve naranja, le das (studs)

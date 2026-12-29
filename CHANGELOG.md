@@ -76,6 +76,9 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Seguir corriendo solo (celular): al subir la palanca hasta el candado y soltar, el personaje corre hacia donde mira la cámara; se quita al tocar la palanca.
 
 ### Cambiado
+
+- El bate se apunta desde su botón: arrástralo hacia donde quieras (360°) y suelta para pegar; si regresas al centro, se cancela. Con un toque va directo al zombie más cercano. El abanico del piso gira hacia donde pegarías y se ve mejor de día.
+- La pistola de agua va sola al zombie más cercano que se vea, también por la espalda, con un aro que marca a quién le va a dar. Ya no hay cruz ni cámara al hombro, así que corres y ves normal.
 - El lobby "La Plaza" reemplaza a la isla flotante y se ve de día.
 - La espera entre rondas dura 20 segundos (antes 15) y la votación cierra cuando quedan 6.
 - Botones con un solo estilo (fondo oscuro y borde de neón): ¡FORCEJEAR! ahora es redondo, con una cadena que se rompe, y también se ve en PC con su tecla; el botón de habilidad, TIENDA y los de la tienda combinan con los demás; el bate tiene su propio dibujo en lugar de un guante.

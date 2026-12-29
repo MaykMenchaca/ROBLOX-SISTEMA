@@ -1,7 +1,7 @@
 --!strict
 -- SkillService: dueño de qué habilidad tiene equipada cada jugador y de su recarga (4.8).
--- El cliente solo pide "usar" (con la dirección de la mira, opcional); el servidor decide si se puede, con su
--- propia fase, bando, estado y reloj. `equip` solo lo llaman ShopService y DevCommands
+-- El cliente solo pide "usar" (con hacia dónde pega el bate, opcional); el servidor decide si se
+-- puede, con su propia fase, bando, estado y reloj. `equip` solo lo llaman ShopService y DevCommands
 -- (confía en que el dueño ya revisó la compra).
 -- Los atributos HumanSkill, ZombieSkill, SkillReadyAt y TrialSkill solo se escriben aquí.
 -- En el lobby, quien no tiene bando puede practicar con una habilidad prestada
@@ -41,9 +41,6 @@ type Effect = (player: Player, parts: CharacterQuery.AliveParts, aim: Vector3?) 
 -- Ids de los modificadores de MovementService.
 local SLOW_ID = "SkillSlow" -- freno del agua, el empujador y el rugido
 local ROAR_WINDUP_ID = "RoarWindup" -- zombie más lento (y sin saltar) mientras avisa que va a rugir
-
--- Por debajo de este largo horizontal una dirección se considera vertical (sin rumbo).
-local AIM_FACING_EPSILON = 0.01
 
 local equipped: { [Player]: Loadout } = {}
 -- Habilidad prestada para practicar en el lobby (nil = ninguna).
@@ -198,18 +195,18 @@ local function findTargets(shooter: Player): ({ Target }, { AimRules.Candidate }
 	return targets, candidates
 end
 
--- Objetivos que alcanza `shooter` con un cono hacia donde mira, del más cercano al más
+-- Objetivos que alcanza `shooter` con un cono hacia `look`, del más cercano al más
 -- lejano. Todo se decide con las posiciones que ve el servidor.
 local function findPushTargets(
 	shooter: Player,
-	parts: CharacterQuery.AliveParts,
+	origin: Vector3,
+	look: Vector3,
 	range: number,
 	cone: number
 ): { Target }
-	local origin = parts.root.Position
 	local targets, candidates = findTargets(shooter)
 
-	local ids = SkillRules.pickInCone(origin, parts.root.CFrame.LookVector, candidates, range, cone)
+	local ids = SkillRules.pickInCone(origin, look, candidates, range, cone)
 	local ignore = allCharacters()
 	local reached: { Target } = {}
 	for _, id in ids do
@@ -220,61 +217,43 @@ local function findPushTargets(
 	return reached
 end
 
--- Chorro de agua: va hacia donde apunta la cruz (`aim`, ya limpia) o, sin ella, hacia
--- donde mira el personaje. Empuja solo al primer zombie acertado que no tenga pared.
-local function useWater(player: Player, parts: CharacterQuery.AliveParts, aim: Vector3?)
+-- Chorro de agua: se va solo al zombie más cercano que esté al alcance y sin pared en medio,
+-- esté donde esté (también detrás). Si no hay ninguno, sale hacia donde mira el personaje.
+local function useWater(player: Player, parts: CharacterQuery.AliveParts, _: Vector3?)
 	local origin = parts.root.Position
 	local look = parts.root.CFrame.LookVector
-	local flatLook = SkillRules.flatDirection(Vector3.zero, look, look)
-	local dir = flatLook
-	if aim then
-		-- Nadie dispara a su espalda: si la mira horizontal forma más de 90° con hacia
-		-- donde mira el personaje, se ignora (si alguna es casi vertical, no se revisa).
-		local flatAim = Vector3.new(aim.X, 0, aim.Z)
-		local flatFacing = Vector3.new(look.X, 0, look.Z)
-		local checkable = flatAim.Magnitude > AIM_FACING_EPSILON
-			and flatFacing.Magnitude > AIM_FACING_EPSILON
-		if not checkable or flatAim.Unit:Dot(flatFacing.Unit) >= Config.WATER_AIM_MIN_FACING then
-			dir = aim
-		end
-	end
-
 	local targets, candidates = findTargets(player)
-	local ids = AimRules.pickAimTargets(origin, dir, candidates, {
-		range = Config.WATER_RANGE,
-		coneDegrees = Config.WATER_AIM_CONE,
-		radius = if trials[player] then Config.WATER_PRACTICE_RADIUS else Config.WATER_AIM_RADIUS,
-		verticalSlack = Config.WATER_AIM_VERTICAL_SLACK,
-	})
-
 	local ignore = allCharacters()
-	for _, id in ids do
+	for _, id in AimRules.byDistance(origin, candidates, Config.WATER_RANGE) do
 		local target = targets[id]
 		if CharacterQuery.isBlocked(origin, target.position, ignore) then
 			continue
 		end
-		target.push(origin, dir, Config.WATER_PUSH)
+		target.push(origin, look, Config.WATER_PUSH)
 		Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Water", origin, target.position, player, true)
 		Net.fireClient(RemoteNames.SKILL_FEEDBACK, player, "Hit", target.position)
 		return
 	end
 
-	-- Sin acierto: el chorro llega a la primera pared o a su alcance máximo.
+	-- Sin nadie al alcance: el chorro llega a la primera pared o a su alcance máximo.
+	local dir = SkillRules.flatDirection(Vector3.zero, look, look)
 	local beamEnd = CharacterQuery.firstHit(origin, dir * Config.WATER_RANGE, ignore)
 		or origin + dir * Config.WATER_RANGE
 	Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Water", origin, beamEnd, player, false)
 end
 
--- Bate inflable: empuja a todos los zombies que tiene delante.
-local function usePusher(player: Player, parts: CharacterQuery.AliveParts)
+-- Bate inflable: empuja a todos los zombies del lado al que apuntó (`aim`, ya limpia; puede
+-- ser cualquiera de los 360°) o, sin ella, a los que tiene delante.
+local function usePusher(player: Player, parts: CharacterQuery.AliveParts, aim: Vector3?)
 	local origin = parts.root.Position
-	local look = parts.root.CFrame.LookVector
+	local facing = parts.root.CFrame.LookVector
+	local look = SkillRules.flatDirection(Vector3.zero, aim or facing, facing)
 
 	HeldItemService.swing(player)
 	-- La estela y el golpe los dibuja cada cliente (HitFx): aquí solo se avisa dónde fueron.
 	Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Swing", origin, look, player)
 	local range = Config.PUSHER_RANGE + Config.PUSHER_LAG_SLACK
-	for _, target in findPushTargets(player, parts, range, Config.PUSHER_CONE) do
+	for _, target in findPushTargets(player, origin, look, range, Config.PUSHER_CONE) do
 		target.push(origin, look, Config.PUSHER_PUSH)
 		Net.fireAll(RemoteNames.SKILL_FEEDBACK, "Bonk", target.position, look, player)
 	end
@@ -510,7 +489,7 @@ function SkillService.tryUse(player: Player, aim: unknown?): SkillRules.SkillRes
 	setReadyAt(player, now + cooldown)
 
 	-- 7. El efecto. Si falla, se avisa; la recarga ya se gastó.
-	local aimDir = AimRules.sanitizeAim(aim, Config.WATER_AIM_MIN_Y, Config.AIM_UNIT_TOLERANCE)
+	local aimDir = AimRules.sanitizeAim(aim, Config.AIM_MIN_Y, Config.AIM_UNIT_TOLERANCE)
 	local ok, problem = pcall(runEffect, player, id, parts, aimDir)
 	if not ok then
 		warn(`[SkillService] falló {id} de {player.Name}: {tostring(problem)}`)
@@ -524,7 +503,7 @@ function SkillService.resetCooldown(player: Player)
 end
 
 function SkillService.Start()
-	-- El único argumento es la dirección de la mira; tryUse la valida (tipo, NaN, rango).
+	-- El único argumento es hacia dónde apunta (lo usa el bate); tryUse la valida (tipo, NaN, rango).
 	Net.on(
 		RemoteNames.REQUEST_SKILL,
 		Config.SKILL_MAX_PER_SECOND,

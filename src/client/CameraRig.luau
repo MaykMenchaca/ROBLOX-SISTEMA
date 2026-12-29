@@ -1,8 +1,6 @@
 --!strict
--- Único dueño de Humanoid.CameraOffset en el cliente. Suma dos capas:
---   base  = desplazamiento fijo (por ejemplo, cámara sobre el hombro al apuntar)
---   shake = temblor corto que siempre termina en cero
--- No hace nada por cuadro: escribe solo cuando cambia alguna de las dos capas.
+-- Único dueño de Humanoid.CameraOffset en el cliente: un temblor corto que siempre termina en cero.
+-- No hace nada por cuadro: escribe solo cuando cambia el temblor.
 -- También es dueño de Camera.FieldOfView: un impulso extra al correr que vuelve a base.
 -- Módulo de apoyo: el arranque no lo carga como controlador.
 
@@ -14,7 +12,6 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
-local SHOULDER_TWEEN_INFO = TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local FOV_TWEEN_INFO =
 	TweenInfo.new(Config.SPRINT_FOV_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
@@ -25,25 +22,22 @@ local CameraRig = {}
 
 local rng = Random.new()
 
--- Las dos capas. Son Vector3Value sueltos (sin padre) solo para poder usar tweens y Changed.
-local baseValue = Instance.new("Vector3Value")
-baseValue.Name = "CameraRigBase"
+-- Un Vector3Value suelto (sin padre) solo para poder usar tweens y Changed.
 local shakeValue = Instance.new("Vector3Value")
 shakeValue.Name = "CameraRigShake"
 
-local baseTween: Tween? = nil
 local shakeTween: Tween? = nil
 local shakeThread: thread? = nil
 local fovTween: Tween? = nil
 local baseFov: number? = nil -- FOV sin el impulso de correr; se lee la primera vez
 local connected = false
 
--- Única escritura de CameraOffset: suma de las capas sobre el Humanoid actual.
+-- Única escritura de CameraOffset, sobre el Humanoid actual.
 local function apply()
 	local character = Players.LocalPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
-		humanoid.CameraOffset = baseValue.Value + shakeValue.Value
+		humanoid.CameraOffset = shakeValue.Value
 	end
 end
 
@@ -62,14 +56,8 @@ end
 
 function CameraRig.reset()
 	stopShake()
-	local tween = baseTween
-	baseTween = nil
-	if tween then
-		tween:Cancel()
-	end
-	baseValue.Value = Vector3.zero
 	shakeValue.Value = Vector3.zero
-	apply() -- por si ya valían cero y Changed no se disparó
+	apply() -- por si ya valía cero y Changed no se disparó
 
 	-- El FOV vuelve a su valor base (sin el impulso de correr).
 	local fov = fovTween
@@ -90,7 +78,6 @@ local function ensureConnected()
 		return
 	end
 	connected = true
-	baseValue.Changed:Connect(apply)
 	shakeValue.Changed:Connect(apply)
 	Players.LocalPlayer.CharacterAdded:Connect(function()
 		CameraRig.reset()
@@ -126,18 +113,6 @@ function CameraRig.setFovBoost(delta: number)
 	end
 	local tween = TweenService:Create(camera, FOV_TWEEN_INFO, { FieldOfView = fov + boost })
 	fovTween = tween
-	tween:Play()
-end
-
--- Mueve la cámara a `offset` en 0.2 s (Vector3.zero = normal).
-function CameraRig.setShoulder(offset: Vector3)
-	ensureConnected()
-	local previous = baseTween
-	if previous then
-		previous:Cancel()
-	end
-	local tween = TweenService:Create(baseValue, SHOULDER_TWEEN_INFO, { Value = offset })
-	baseTween = tween
 	tween:Play()
 end
 
