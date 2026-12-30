@@ -202,8 +202,8 @@ local function addLever(instance: Instance)
 	levers[instance] = trove
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "LeverPrompt"
-	prompt.ObjectText = "PALANCA"
-	prompt.ActionText = "¡ACTIVAR!"
+	prompt.ObjectText = "LEVER / PALANCA"
+	prompt.ActionText = "PULL! / ¡ACTIVAR!"
 	-- F e Y: la E y la X ya son de AGARRAR y RESCATAR. En táctil se toca el letrero.
 	prompt.KeyboardKeyCode = Enum.KeyCode.F
 	prompt.GamepadKeyCode = Enum.KeyCode.ButtonY

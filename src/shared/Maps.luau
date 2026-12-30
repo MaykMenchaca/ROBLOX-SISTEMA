@@ -55,7 +55,7 @@ local LIST: { [string]: MapInfo } = {
 	},
 	Esmeralda = {
 		name = "PLANETA ESMERALDA",
-		photo = "rbxassetid://73328006537379",
+		photo = "rbxassetid://131633607093326",
 		modes = { "Infection" },
 		color = Color3.fromRGB(60, 230, 160),
 		event = { kind = "Tide", duration = 20, every = 32 },
@@ -82,14 +82,14 @@ local LIST: { [string]: MapInfo } = {
 	},
 	Ciudad = {
 		name = "CIUDAD INVADIDA",
-		photo = "rbxassetid://92204641023276",
+		photo = "rbxassetid://135704273775808",
 		modes = { "Infection" },
 		color = Color3.fromRGB(170, 120, 255),
 		event = { kind = "Blackout", duration = 15, every = 32 },
 	},
 	Arcade = {
 		name = "DENTRO DEL ARCADE",
-		photo = "rbxassetid://134133551883204",
+		photo = "rbxassetid://103171236592253",
 		modes = { "Stampede" },
 		color = Color3.fromRGB(240, 90, 220),
 		cross = { first = 54, step = 3, minimum = 45, count = 4, coins = 6 },

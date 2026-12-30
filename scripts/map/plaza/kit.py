@@ -2,6 +2,8 @@
 import bpy,bmesh,math,random,os,sys
 from mathutils import Vector as V,Matrix as M,Euler
 from mathutils.bvhtree import BVHTree
+REVISAR=bool(os.environ.get('REVISAR'))   # busca piezas encimadas en vez de exportar: ../comun/traslapes.py
+if REVISAR: sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'../comun')); import traslapes
 RAIZ=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../..'))
 def hx(s):
     if not isinstance(s,str): return tuple(s)
@@ -9,7 +11,7 @@ def hx(s):
 def mix(a,b,t): return tuple(x+(y-x)*t for x,y in zip(a,b))
 def esc(c,k): return tuple(max(0,min(1,x*k)) for x in c)
 class Mod:
-    def __init__(s,n): s.n=n; s.bm=bmesh.new(); s.col=s.bm.faces.layers.float_vector.new('c'); s.sm=s.bm.faces.layers.int.new('s')
+    def __init__(s,n): s.n=n; s.bm=bmesh.new(); s.col=s.bm.faces.layers.float_vector.new('c'); s.sm=s.bm.faces.layers.int.new('s'); s.pz=s.bm.faces.layers.int.new('p') if REVISAR else None
     def _fin(s,geo_faces,c,smooth=False):
         c=hx(c) if isinstance(c,str) else c
         for f in geo_faces: f[s.col]=V(c); f[s.sm]=int(smooth)
@@ -17,6 +19,9 @@ class Mod:
         tmp.transform(mat); me=bpy.data.meshes.new('t'); 
         n0=len(s.bm.faces); tmp.to_mesh(me); tmp.free(); s.bm.from_mesh(me); bpy.data.meshes.remove(me); s.bm.faces.ensure_lookup_table()
         fs=s.bm.faces[n0:]; s._fin(fs,c,smooth)
+        if REVISAR:
+            k=traslapes.anota(s,mat)
+            for f in fs: f[s.pz]=k
         if fn:
             for f in fs: f[s.col]=V(fn(f,V(f[s.col])))
         return fs
@@ -86,6 +91,7 @@ SINAO={'Nube','Lejos','GloboA','GloboB','Remolino1','Remolino2','Remolino3','Mon
 ALL={}   # nombre -> datos (tris)
 def hornear(mods,inst,ao=True):
     """mods: {nombre:Mod}; inst: [(nombre,Matriz)]. Calcula sombra suave de contacto con toda la escena para piezas únicas, y propia para repetidas."""
+    if REVISAR: traslapes.revisar(mods,inst)
     from collections import Counter
     import numpy as np
     cnt=Counter(n for n,_ in inst); vs=[];fs=[]

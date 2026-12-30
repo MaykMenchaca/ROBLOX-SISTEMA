@@ -21,10 +21,18 @@ type Look = { name: string, label: string, color: Color3 }
 type Orb = { base: BasePart, core: Part, ring: Part }
 
 local LOOKS: { [string]: Look } = {
-	Energy = { name = "¡RAYO!", label = "RAYO", color = Color3.fromRGB(255, 220, 60) },
-	Shield = { name = "¡BURBUJA!", label = "BURBUJA", color = Color3.fromRGB(120, 210, 255) },
-	Recharge = { name = "¡RECARGA!", label = "RECARGA", color = Color3.fromRGB(60, 120, 255) },
-	Scent = { name = "¡OLFATO!", label = "OLFATO", color = Color3.fromRGB(90, 220, 110) },
+	Energy = { name = "¡RAYO!", label = "BOLT\nRAYO", color = Color3.fromRGB(255, 220, 60) },
+	Shield = {
+		name = "¡BURBUJA!",
+		label = "BUBBLE\nBURBUJA",
+		color = Color3.fromRGB(120, 210, 255),
+	},
+	Recharge = {
+		name = "¡RECARGA!",
+		label = "RECHARGE\nRECARGA",
+		color = Color3.fromRGB(60, 120, 255),
+	},
+	Scent = { name = "¡OLFATO!", label = "SCENT\nOLFATO", color = Color3.fromRGB(90, 220, 110) },
 }
 
 local CORE_SIZE = 1.7 -- diámetro del centro que brilla (studs)
@@ -89,8 +97,8 @@ local function addOrb(instance: Instance)
 
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "BuffLabel"
-	gui.Size = UDim2.fromScale(5, 1.1)
-	gui.StudsOffset = Vector3.new(0, 2.3, 0)
+	gui.Size = UDim2.fromScale(5, 1.8)
+	gui.StudsOffset = Vector3.new(0, 2.6, 0)
 	gui.MaxDistance = LABEL_DISTANCE
 	gui.AlwaysOnTop = false
 	gui.LightInfluence = 0

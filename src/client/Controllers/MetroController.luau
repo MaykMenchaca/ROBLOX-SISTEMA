@@ -82,11 +82,11 @@ end
 local function textFor(phase: MetroRules.Phase, seconds: number, nextStop: number): string
 	local left = math.ceil(seconds)
 	if phase == "Open" then
-		return `¡SÚBETE! {left}\nVA A LA PARADA {nextStop}`
+		return `HOP ON! / ¡SÚBETE! {left}\nTO STOP / PARADA {nextStop}`
 	elseif phase == "Warning" then
-		return `¡YA LLEGA! {left}\nVA A LA PARADA {nextStop}`
+		return `ARRIVING / YA LLEGA {left}\nTO STOP / PARADA {nextStop}`
 	end
-	return `METRO EN {left}\nVA A LA PARADA {nextStop}`
+	return `METRO {left}\nTO STOP / PARADA {nextStop}`
 end
 
 local function update()
@@ -121,7 +121,7 @@ local function onRide()
 	local stopId = Players.LocalPlayer:GetAttribute(Attributes.METRO_RIDE)
 	local riding = typeof(stopId) == "number"
 	if riding then
-		text.Text = `MOSTRO METRO\nPARADA {stopId}`
+		text.Text = `MOSTRO METRO\nSTOP / PARADA {stopId}`
 		GrabEffects.playUiSound("Whistle")
 	end
 	local goal = if riding then 0 else 1

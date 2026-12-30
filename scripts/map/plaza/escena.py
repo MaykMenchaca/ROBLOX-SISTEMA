@@ -49,7 +49,7 @@ c.anillo((0,0,-1.2),75.6,77,1.1,P['borde'],n=96); c.anillo((0,0,-1.2),96,97.4,1.
 for i in range(0,72,2): c.anillo((0,0,-.62),86.1,86.9,.06,P['amar'],2*math.pi*i/72,2*math.pi*(i+1)/72,3)
 for d in(118,72):
     for q in range(-4,5):
-        a=math.radians(d)+q*.028; c.anillo((0,0,-.62),78,95,.07,P['blanco'],a-.009,a+.009,1)
+        a=math.radians(d)+q*.028; c.anillo((0,0,-.62),78,95,.12,P['blanco'],a-.009,a+.009,1)
 c.anillo((0,0,-1.2),97.4,112,1.0,'#E3D6C4',n=96)
 for i in range(96): c.anillo((0,0,-.22),97.6,111,.05,esc(hx('#EADFCF'),.95+R.random()*.08),2*math.pi*i/96+.003,2*math.pi*(i+1)/96-.003,1)
 c.anillo((0,0,-2),112,300,1.2,P['pasto2'],n=64)
@@ -106,13 +106,14 @@ for i in range(17):
         if sz<0 and -33.5<x<-20: continue
         foc.ball((x,-4.6,z0+sz*(HH/2-.7)),.62,'#FFE98A',1,m=TIL)
 # hoyo
-e=mod('Hoyo')
+e=mod('Hoyo'); ESTORBA=[(60.2*math.cos(math.radians(d)),60.2*math.sin(math.radians(d)),2.9) for d in(122.5,113.5,76.5,67.5)]+[(57.5*math.cos(math.radians(64)),57.5*math.sin(math.radians(64)),3.6)]
+def cabe(pieza,x,y,r_,*q,**k): math.hypot(x,y)+r_<62.6 and all(math.hypot(x-u,y-v)>r_+w for u,v,w in ESTORBA) and pieza(*q,**k)      # sin tapar jardineras, faroles ni la banca
 for i in range(26):
-    a=2*math.pi*i/26+R.random()*.1; rr=11.5+R.random()*2.5; e.ball((HX+1+rr*math.cos(a),HY+4+rr*math.sin(a)*.95,-.2+R.random()*.8),2.4+R.random()*1.4,mix(hx(P['tierra']),hx(P['tierra2']),R.random()),1,(1,1,.75),.5,rot=(R.random()*3,0,a),smooth=False,fn=luz())
+    a=2*math.pi*i/26+R.random()*.1; rr=11.5+R.random()*2.5; cabe(e.ball,HX+1+rr*math.cos(a),HY+4+rr*math.sin(a)*.95,2.3,(HX+1+rr*math.cos(a),HY+4+rr*math.sin(a)*.95,-.2+R.random()*.8),2.4+R.random()*1.4,mix(hx(P['tierra']),hx(P['tierra2']),R.random()),1,(1,1,.75),.5,rot=(R.random()*3,0,a),smooth=False,fn=luz())
 for i in range(15):
-    a=2*math.pi*i/15+.1; rr=14.6; e.box((HX+1+rr*math.cos(a),HY+3+rr*math.sin(a),1.3+R.random()*.8),(5.2+R.random()*1.5,4.4,.8),mix(hx(P['crema']),hx(P['arena']),R.random()),.16,(R.uniform(-.2,.2),-R.uniform(.45,.8),0),m=M.Translation((HX+1+rr*math.cos(a),HY+3+rr*math.sin(a),0))@M.Rotation(a,4,'Z')@M.Translation((-(HX+1+rr*math.cos(a)),-(HY+3+rr*math.sin(a)),0)))
+    a=2*math.pi*i/15+.1; rr=14.6; cabe(e.box,HX+1+rr*math.cos(a),HY+3+rr*math.sin(a),2.4,(HX+1+rr*math.cos(a),HY+3+rr*math.sin(a),1.3+R.random()*.8),(5.2+R.random()*1.5,4.4,.8),mix(hx(P['crema']),hx(P['arena']),R.random()),.16,(R.uniform(-.2,.2),-R.uniform(.45,.8),0),m=M.Translation((HX+1+rr*math.cos(a),HY+3+rr*math.sin(a),0))@M.Rotation(a,4,'Z')@M.Translation((-(HX+1+rr*math.cos(a)),-(HY+3+rr*math.sin(a)),0)))
 for i in range(22):
-    a=R.uniform(0,6.28); rr=R.uniform(17,25); e.ball((HX+rr*math.cos(a),HY+rr*math.sin(a),.3),R.uniform(.35,1.1),R.choice([P['tierra'],P['arena'],P['gris']]),1,ruido=.5,smooth=False)
+    a=R.uniform(0,6.28); rr=R.uniform(17,25); cabe(e.ball,HX+rr*math.cos(a),HY+rr*math.sin(a),0.8,(HX+rr*math.cos(a),HY+rr*math.sin(a),.3),R.uniform(.35,1.1),R.choice([P['tierra'],P['arena'],P['gris']]),1,ruido=.5,smooth=False)
 e.cyl((HX+1,HY+4,.2),11.5,.3,'#3A2620',28,smooth=False)
 bb=mod('Baba')
 for x,y,rr in((-17,20,3.4),(12,17,2.6),(24,27,3),(-33,30,2.8),(4,12,1.7),(-24,14,1.5)):
@@ -128,7 +129,7 @@ for i in range(9):
 # ---- edificios
 def ventana(m,x,z,w,h,marco,T,flor=False,arco=False):
     m.box((x,-.1,z),(w+.9,.7,h+.9),marco,.12,m=T); m.box((x,-.38,z),(w,.3,h),P['vid'],0,m=T,fn=lambda f,c:V(mix(tuple(c),hx(P['vid2']),max(0,min(1,.25)))))
-    m.ext([(-w*.42,-h*.45),(-w*.12,-h*.45),(w*.3,h*.45),(0,h*.45)],.05,P['vid2'],T@M.Translation((x,-.52,z))@M.Rotation(math.pi/2,4,'X'))
+    m.ext([(-w*.42,-h*.45),(-w*.12,-h*.45),(w*.3,h*.45),(0,h*.45)],.05,P['vid2'],T@M.Translation((x,-.57,z))@M.Rotation(math.pi/2,4,'X'))
     m.box((x,-.55,z),(.28,.2,h),marco,0,m=T); m.box((x,-.55,z+h*.12),(w,.2,.28),marco,0,m=T); m.box((x,-.7,z-h/2-.55),(w+1.5,1.4,.45),P['blanco'],.1,m=T)
     if flor:
         m.box((x,-1.3,z-h/2+.1),(w+.5,1.1,.95),P['madera'],.1,m=T)
@@ -141,12 +142,12 @@ def edificio(m,T,w,pisos,col,marco,techo,tol,letr=None,flor=True,rem='cornisa',D
     H=12; PH=11; tot=H+pisos*PH
     gra=lambda f,c:V(esc(tuple(c),.97+.08*min(1,max(0,(f.calc_center_median().z)/60))))
     m.box((0,D/2,H/2),(w,D,H),esc(hx(col),.9),.25,m=T,fn=gra)
-    for p in range(pisos): m.box((0,D/2,H+PH*(p+.5)),(w,D,PH),col,.2,m=T,fn=gra); m.box((0,D/2,H+PH*p),(w+1,D+1,.9),marco,.2,m=T)
+    for p in range(pisos): m.box((0,D/2,H+PH*(p+.5)),(w,D,PH),col,.2,m=T,fn=gra); m.box((0,D/2,H+PH*p),(w+.06,D+1,.9),marco,0,m=T)
     # local de abajo
     m.box((0,-.25,1),(w-1,.8,2),P['marino'],.15,m=T); n=2
     m.box((0,-.3,5),(5,.9,9.6),marco,.2,m=T); m.box((0,-.6,4.7),(3.9,.6,8.6),techo,.15,m=T); m.box((0,-.95,6.2),(2.6,.3,4),P['vid2'],.05,m=T); m.ball((1.3,-1.1,4),.32,P['amar'],1,m=T)
     for sx in(-1,1):
-        ww=(w-9)/2; m.box((sx*(2.5+.8+ww/2),-.2,5.6),(ww,.7,6.8),marco,.15,m=T); m.box((sx*(3.3+ww/2),-.5,5.6),(ww-1,.3,5.8),P['vid'],0,m=T); m.ext([(-ww*.3,-2.7),(-ww*.1,-2.7),(ww*.25,2.7),(ww*.0,2.7)],.05,P['vid2'],T@M.Translation((sx*(3.3+ww/2),-.62,5.6))@M.Rotation(math.pi/2,4,'X'))
+        ww=(w-9)/2; m.box((sx*(2.5+.8+ww/2),-.2,5.6),(ww,.7,6.8),marco,.15,m=T); m.box((sx*(3.3+ww/2),-.5,5.6),(ww-1,.3,5.8),P['vid'],0,m=T); m.ext([(-ww*.3,-2.7),(-ww*.1,-2.7),(ww*.25,2.7),(ww*.0,2.7)],.05,P['vid2'],T@M.Translation((sx*(3.3+ww/2),-.71,5.6))@M.Rotation(math.pi/2,4,'X'))
     toldo(m,0,11.2,w-1.5,*tol,T)
     if letr: m.box((0,-.6,14.4),(len(letr)*2.1+3,1,3.4),P['marino'],.3,m=T); m.texto(letr,2.9,.5,P['blanco'],T@M.Translation((0,-1.3,14.4))@M.Rotation(math.pi/2,4,'X'))
     nv=3 if w>27 else 2
@@ -156,17 +157,17 @@ def edificio(m,T,w,pisos,col,marco,techo,tol,letr=None,flor=True,rem='cornisa',D
                 pass
             ventana(m,(i-(nv-1)/2)*(w-4)/nv,H+PH*p+(6.4 if p or not letr else 7.4),4.4 if nv==3 else 5.6,5.4 if p or not letr else 4.2,marco,T,flor and (i+p)%2==0)
     if rem=='cornisa':
-        m.box((0,D/2,tot+.6),(w+2.4,D+2.4,1.4),marco,.3,m=T); m.box((0,D/2,tot+1.9),(w+.8,D+.8,1.6),techo,.3,m=T)
+        m.box((0,D/2,tot+.6),(w+.06,D+2.4,1.4),marco,0,m=T); m.box((0,D/2,tot+1.9),(w-.6,D+.8,1.6),techo,.3,m=T)
         for i in range(int(w/3)): m.box((-w/2+1.5+i*3,-.9,tot-.7),(1,1.2,1.3),marco,.15,m=T)
     else:
-        b=bmesh.new(); a=[b.verts.new(q) for q in((-w/2-1.2,-1.4,tot),(w/2+1.2,-1.4,tot),(w/2+1.2,D+1.4,tot),(-w/2-1.2,D+1.4,tot),(-w/2-1.2,D/2,tot+11),(w/2+1.2,D/2,tot+11))]
+        b=bmesh.new(); a=[b.verts.new(q) for q in((-w/2-.03,-1.4,tot),(w/2+.03,-1.4,tot),(w/2+.03,D+1.4,tot),(-w/2-.03,D+1.4,tot),(-w/2-.03,D/2,tot+11),(w/2+.03,D/2,tot+11))]
         for q in((0,1,5,4),(2,3,4,5),(0,4,3),(1,2,5),(3,2,1,0)): b.faces.new([a[i] for i in q])
         m.add(b,T,techo)
-        for q in range(6): m.box((0,-1.2+q*2.05,tot+.4+q*1.72),(w+2.8,2.3,.45),esc(hx(techo),1.0+.09*(q%2)),.1,(.7,0,0),m=T)
+        for q in range(6): m.box((0,-1.2+q*2.05,tot+.4+q*1.72),(w+.12,2.3,.45),esc(hx(techo),1.0+.09*(q%2)),.1,(.7,0,0),m=T)
         m.box((w*.25,D*.3,tot+9),(3,3,8),P['coral'],.2,m=T); m.box((w*.25,D*.3,tot+13),(3.8,3.8,1),marco,.2,m=T)
     return tot
-ed=[(134,28,3,'#5FDCCB',P['blanco'],P['marino'],(P['blanco'],P['teal']),'PIZZA','cornisa'),(117.5,27,2,'#FFCB66',P['blanco'],'#E8604F',(P['rojo'],P['blanco']),None,'teja'),(101.5,29,4,'#FF9C88',P['blanco'],P['marino'],(P['amar'],P['blanco']),'CAFÉ','cornisa'),
-    (84,30,3,'#BBA4FF',P['blanco'],'#5B3FB0',(P['mor'],P['blanco']),None,'cornisa'),(67,28,2,'#7CCBFF',P['blanco'],'#3567B8',(P['cielo'],P['blanco']),'CINE','teja'),(50,29,4,'#FFDE80',P['blanco'],P['marino'],(P['coral'],P['blanco']),None,'cornisa'),(33,28,3,'#FFB3D3',P['blanco'],'#B8447A',('#FF6FA8',P['blanco']),'FLORES','cornisa'),(150,28,4,'#A9E383',P['blanco'],'#35714A',(P['pasto2'],P['blanco']),None,'cornisa'),(166,28,2,'#FFA08A',P['blanco'],P['marino'],(P['rojo'],P['blanco']),None,'teja'),(16,28,4,'#5FDCCB',P['blanco'],P['marino'],(P['teal'],P['blanco']),None,'cornisa')]
+ed=[(134,28,3,'#5FDCCB',P['blanco'],P['marino'],(P['blanco'],P['teal']),'PIZZA','cornisa'),(117.5,27,2,'#FFCB66',P['blanco'],'#E8604F',(P['rojo'],P['blanco']),None,'teja'),(101.5,29,4,'#FF9C88',P['blanco'],P['marino'],(P['amar'],P['blanco']),'CAFE','cornisa'),
+    (84,30,3,'#BBA4FF',P['blanco'],'#5B3FB0',(P['mor'],P['blanco']),None,'cornisa'),(67,28,2,'#7CCBFF',P['blanco'],'#3567B8',(P['cielo'],P['blanco']),'CINEMA','teja'),(50,29,4,'#FFDE80',P['blanco'],P['marino'],(P['coral'],P['blanco']),None,'cornisa'),(33,28,3,'#FFB3D3',P['blanco'],'#B8447A',('#FF6FA8',P['blanco']),'FLOWERS','cornisa'),(150,28,4,'#A9E383',P['blanco'],'#35714A',(P['pasto2'],P['blanco']),None,'cornisa'),(166,28,2,'#FFA08A',P['blanco'],P['marino'],(P['rojo'],P['blanco']),None,'teja'),(16,28,4,'#5FDCCB',P['blanco'],P['marino'],(P['teal'],P['blanco']),None,'cornisa')]
 for i,(d,w,p,co,ma,te,to,le,re) in enumerate(ed):
     a=math.radians(d); n='Edificio%d'%i; m=mod(n); tot=edificio(m,M(),w,p,co,ma,te,to,le,rem=re)
     if re=='cornisa':
@@ -189,11 +190,11 @@ t=mod('Tienda'); w,D,H=32,20,15; mar=P['blanco']; co='#FF7D66'
 t.box((0,D/2,-.1),(w+3,D+5,.9),P['borde'],.2); 
 for i in range(8):
     for j in range(5): t.box((-14+i*4,2+j*4,.42),(3.9,3.9,.12),P['crema'] if (i+j)%2 else '#F2B48C',0)
-t.box((0,D-.5,H/2),(w,1,H),'#FFE2B8',.1)
+t.box((0,D-.55,H/2),(w-.2,1,H-.1),'#FFE2B8',.1)
 for sx in(-1,1): t.box((sx*(w/2-.5),D/2,H/2),(1,D,H),'#FFD9A6',.1); t.box((sx*(w/2-.7),0,H/2),(2.2,2.2,H),co,.25); t.box((sx*5.6,0,H/2),(1.4,1.6,H),mar,.2)
 for sx in(-1,1): t.box((sx*10.4,0,1.6),(8.6,1.4,3.2),co,.2); t.box((sx*10.4,0,3.4),(8.9,2,.6),mar,.1); t.box((sx*10.4,0,11.6),(8.9,1.4,.8),mar,.1); t.box((sx*10.4,0,7.5),(.35,.6,8),mar,.05)
 t.box((0,0,13.6),(w+.6,2,3.2),co,.25); t.box((0,D/2,H+.7),(w+3,D+3,1.5),mar,.35); t.box((0,D/2,H+2.1),(w+1,D+1,1.7),P['marino'],.35); toldo(t,0,12.6,w,P['rojo'],P['blanco'],M(),5)
-t.box((0,.2,H+6.4),(25,1.6,6.6),P['marino'],.6,seg=2); t.texto('TIENDA',5.6,.9,P['amar'],M.Translation((0,-1.0,H+6.4))@M.Rotation(math.pi/2,4,'X'),.08,borde='#1C2347')
+t.box((0,.2,H+6.4),(25,1.6,6.6),P['marino'],.6,seg=2); t.texto('SHOP',5.6,.9,P['amar'],M.Translation((0,-1.0,H+6.4))@M.Rotation(math.pi/2,4,'X'),.08,borde='#1C2347')
 for z in(3.4,7,10.6):
     t.box((0,D-2.2,z),(27,2.6,.4),P['madera'],.1)
     for q in range(9):
@@ -246,7 +247,7 @@ for x,z,s_,ro in((0,0,1,0),(-2.2,-1.4,.6,-.4),(2.1,-1.6,.55,.42)):
     T=M.Translation((x,0,z))@M.Rotation(ro,4,'Y')@M.Scale(s_,4); i2.cyl((0,0,0),1.7,3.6,'#2FD48A',6,smooth=False,m=T,fn=luz(.25)); i2.cyl((0,0,2.9),1.7,2.2,'#7DF5B9',6,r2=.02,smooth=False,m=T,fn=luz(.2)); i2.cyl((0,0,-2.6),.02,1.6,'#1FA86B',6,r2=1.7,smooth=False,m=T)
 i3=mod('Icono3'); i3.box((0,0,-2.2),(5,4.2,2),P['mor'],.4); i3.box((0,0,-1.1),(4.3,3.5,.4),P['marino'],.15); i3.cyl((0,0,.9),.42,4,P['gris'],12); i3.ball((0,0,3.2),1.35,P['rojo'],3)
 for x in(-1.5,1.5): i3.cyl((x,-1.1,-.8),.5,.4,[P['amar'],P['teal']][x>0],14,bev=.08)
-for k,(a,no,idm) in enumerate(zip(A_PORT,('CIUDAD','ESMERALDA','ARCADE'),('Ciudad','Esmeralda','Arcade'))):
+for k,(a,no,idm) in enumerate(zip(A_PORT,('CITY','EMERALD','ARCADE'),('Ciudad','Esmeralda','Arcade'))):
     x,y,rz=61*math.cos(a),61*math.sin(a),a-math.pi/2; pon('Portal',x,y,0,rz); T=M.Translation((x,y,0))@M.Rotation(rz,4,'Z')
     I.append(('Remolino%d'%(k+1),T@M.Translation((0,1.9,ZC)))); I.append(('Icono%d'%(k+1),T@M.Translation((0,1.5,23.6))))
     n=mod('Placa%d'%(k+1)); n.box((0,1.4,17.6),(len(no)*2+4,1.2,3.5),P['marino'],.35); n.texto(no,2.8,.5,P['blanco'],M.Translation((0,.6,17.6))@M.Rotation(math.pi/2,4,'X')); I.append((n.n,T))
@@ -316,11 +317,11 @@ for a,b in JA:
     for q in range(n):
         d=math.degrees(a+(b-a)*(q+.5)/n); k=(q*7+int(d))%5
         if k in(0,1,3): pol(['ArbolA','ArbolB','ArbolA','Pino','ArbolB'][k],70,d,R.uniform(0,360),1.1,R.uniform(.8,1.05))
-        else: pol('Arbusto',70,d,R.uniform(0,360),1.2,R.uniform(1,1.4))
+        else: pol('Arbusto',71.4,d,R.uniform(0,360),1.2,R.uniform(.85,1.15))
     n=max(2,int(L_/3.6))
-    for q in range(n): pol(R.choice(['FloresA','FloresB','FloresC','FloresD','Arbusto']),66.2,math.degrees(a+.03+(b-a-.06)*q/(n-1)),R.uniform(0,360),1.3,R.uniform(.75,1.05))
+    for q in range(n): f_=R.choice(['FloresA','FloresB','FloresC','FloresD','Arbusto']); pol(f_,66.2,math.degrees(a+.03+(b-a-.06)*q/(n-1)),R.uniform(0,360),1.3,R.uniform(.75,1.05)*(.5 if f_=='Arbusto' else .9))
 for d in(122.5,113.5,76.5,67.5,-15.5,-24.5,200.5,209.5): pol('Farola',60.2,d,0); pol('Foco',60.2,d,0)
-for d in(104,64,284): pol('Banca',57.5,d)
+for d in(64,284): pol('Banca',57.5,d)
 for n,r_,d,sen in(('Taxi',91.5,20,1),('Auto',91.5,140,1),('Patrulla',91.5,260,1),('Auto',81.5,80,-1),('Taxi',81.5,200,-1),('Auto',81.5,320,-1)):
     pol(n,r_,d,d+(180 if sen>0 else 0),-.6)
 for d in(108,92,60,200,300): pol('Hidrante',99.5,d,None,-.2)
@@ -339,9 +340,9 @@ def zona(n,grados,titulo,y0,ylet,pads,col,muñecos=()):
         c.append(('cyl',(x,y0,.65),(5,5,1.3),0)); MARCAS.append((tipo,idp,T@M.Translation((x,y0,4.2))))
     for x in muñecos: m.cyl((x,y0+14,.55),1.8,.5,P['marino'],20,bev=.1); m.cyl((x,y0+14,.8),1.5,.2,P['amar'],20); MARCAS.append(('Muneco','',T@M.Translation((x,y0+14,.95))))
     for sx in(-1,1): m.cyl((sx*13.2,ylet,5.5),.5,11,P['marino'],12); m.ball((sx*13.2,ylet,11.6),.9,P['amar'],2); c.append(('cyl',(sx*13.2,ylet,5.5),(1.2,1.2,11),0))
-    m.box((0,ylet,9.2),(27,1,3.8),P['marino'],.4); m.texto(titulo,2.35,.5,P['blanco'],T.inverted()@T@M.Translation((0,ylet-.7,9.2))@M.Rotation(math.pi/2,4,'X')); COL[n]=c
-zona('ZonaHabilidades',192,'PRUEBA LAS HABILIDADES',34,53.5,(('Habilidad','Water','#4FB4FF'),('Habilidad','Pusher','#4FB4FF'),('Habilidad','Leap',P['zom']),('Habilidad','Roar',P['zom'])),'#8F78D8',(-7.8,0,7.8))
-zona('ZonaPoderes',334,'PRUEBA LOS PODERES',43,50,(('Poder','Energy',P['amar']),('Poder','Shield','#4FB4FF'),('Poder','Recharge',P['mor']),('Poder','Scent',P['rojo'])),'#2FB5A6')
+    m.box((0,ylet,9.1),(27,1,4.8),P['marino'],.4); [m.texto(t_,s_,.5,c_,M.Translation((0,ylet-.7,z_))@M.Rotation(math.pi/2,4,'X')) for t_,s_,c_,z_ in((titulo[0],2.2,P['blanco'],10.0),(titulo[1],1.35,P['amar'],7.8))]; COL[n]=c
+zona('ZonaHabilidades',192,('TRY THE ABILITIES','PRUEBA LAS HABILIDADES'),34,53.5,(('Habilidad','Water','#4FB4FF'),('Habilidad','Pusher','#4FB4FF'),('Habilidad','Leap',P['zom']),('Habilidad','Roar',P['zom'])),'#8F78D8',(-7.8,0,7.8))
+zona('ZonaPoderes',334,('TRY THE POWER-UPS','PRUEBA LOS PODERES'),43,50,(('Poder','Energy',P['amar']),('Poder','Shield','#4FB4FF'),('Poder','Recharge',P['mor']),('Poder','Scent',P['rojo'])),'#2FB5A6')
 # ---- circuito
 o=mod('Circuito'); CC=[]
 def plat(x,y,z,r_,col,num=None):
@@ -366,7 +367,7 @@ for q in range(10): a=math.pi/2+q*math.pi/5; rr=1.9 if q%2==0 else .85; pts.appe
 o.ext(pts,.22,P['amar'],M.Translation((18,-28.5,13.62)))
 A=M.Translation((-20,-19.6,0))@M.Rotation(math.pi,4,'Z')
 for sx in(-1,1): o.cyl((sx*6.4,0,5),.65,10,P['rojo'],14,m=A); [o.cyl((sx*6.4,0,1.2+q*2.4),.68,1.1,P['blanco'],14,m=A) for q in range(4)]; o.ball((sx*6.4,0,10.7),1,P['amar'],2,m=A); CC.append(('cyl',(-20+sx*6.4,-19.6,5),(1.5,1.5,10),0))
-o.box((0,0,9),(14.5,1.1,4),P['marino'],.45,m=A); o.texto('CIRCUITO',2.9,.5,P['amar'],A@M.Translation((0,-.75,9))@M.Rotation(math.pi/2,4,'X'))
+o.box((0,0,9),(14.5,1.1,4),P['marino'],.45,m=A); o.texto('OBBY',3.1,.5,P['amar'],A@M.Translation((0,-.75,9))@M.Rotation(math.pi/2,4,'X'))
 COL['Circuito']=CC; I.append(('Circuito',M()))
 m=mod('Giro'); 
 for q in range(7): m.cyl((-5.4+q*1.8,0,0),.6,1.8,P['rojo'] if q%2 else P['blanco'],14,rot=(0,math.pi/2,0))
@@ -390,8 +391,8 @@ MARCAS.append(('Tienda','',M.Translation((61*math.cos(A_TIENDA),61*math.sin(A_TI
 # ---- tabla de los mejores de la semana, entre la tienda y la mano (el texto lo dibuja WeeklyBoardController)
 m=mod('Tabla'); m.box((0,.2,.35),(18.4,4.6,.7),P['borde'],.2); m.box((0,.2,.8),(16.6,3.4,.4),P['coral'],.12)
 for sx in(-1,1): m.cyl((sx*7.2,.4,2.6),.75,4.2,P['amar'],16,bev=.1); m.toro((sx*7.2,.4,1.2),.95,.25,P['marino'],18,6)
-m.box((0,.4,9.6),(18.6,1.7,12.6),P['marino'],.7,seg=2); m.box((0,-.38,8.5),(17,.5,9.4),'#1C2347',.12); m.box((0,-.35,14.5),(17,1.1,2.3),P['mor'],.45,seg=2)
-m.texto('MEJORES DE LA SEMANA',1.55,.4,P['amar'],M.Translation((0,-1.0,14.5))@M.Rotation(math.pi/2,4,'X'))
+m.box((0,.4,9.6),(18.6,1.7,12.6),P['marino'],.7,seg=2); m.box((0,-.38,8.5),(17,.5,9.4),'#1C2347',.12); m.box((0,-.35,14.5),(17,1.1,2.6),P['mor'],.45,seg=2)
+m.texto('WEEKLY TOP PLAYERS',1.4,.4,P['amar'],M.Translation((0,-1.0,15.0))@M.Rotation(math.pi/2,4,'X')); m.texto('MEJORES DE LA SEMANA',.9,.4,P['blanco'],M.Translation((0,-1.0,13.8))@M.Rotation(math.pi/2,4,'X'))
 for sx in(-1,1):
     for q in range(6): m.ball((sx*8.9,-.45,4.6+q*2.0),.3,'#FFE27A',2)
 for x in(-4.2,4.2): m.cyl((x,.4,16.2),.5,.8,P['marino'],12); m.ball((x,.4,17.1),.85,[P['zom'],P['cielo']][x>0],2)
@@ -411,7 +412,7 @@ for q in range(48):
     am=q*2*math.pi/48; suelo.append(('box',(103*math.cos(am),103*math.sin(am),-.7),(11.2,14.3,1),am)); suelo.append(('box',(105.3*math.cos(am),105.3*math.sin(am),40),(1.4,14.3,84),am))
 COL['Suelo']=suelo
 pon('GloboA',-75,120,92,0,1.5); pon('GloboB',62,140,112,0,1.3); pon('GloboB',-120,50,120,0,1.1)
-for q in range(16): a=q*.3927+.1; pon('Nube',R.uniform(170,260)*math.cos(a),R.uniform(170,260)*math.sin(a),R.uniform(105,160),R.uniform(0,6),R.uniform(1,1.9))
+for q in range(16): a=q*.3927+.1; pon('Nube',R.uniform(170,260)*math.cos(a),R.uniform(170,260)*math.sin(a),R.uniform(150,195),R.uniform(0,6),R.uniform(1,1.9))
 for n_ in('Suelo','Jardin','Calle','Mano','Letrero','Focos','Hoyo','Baba','Grietas','Lejos'): I.append((n_,M()))
 print('modelado',round(time.time()-t0,1))
 out=hornear(Ms,I); print('sombras',round(time.time()-t0,1))

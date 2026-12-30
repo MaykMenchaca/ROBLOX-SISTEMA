@@ -108,7 +108,7 @@ px(1,14,-100,100,pu(-81,9),pu(-56,11,11),pu(-35,8),ve(-24,7,'V',4.2,9.6),(-4,11,
 px(1,36,-50,50,ve(-34,9),pu(0,8),ve(34,9))
 for s in(-1,1):
     py(1,s*50,14,36,(27,6.6,0,6.6,'d')); py(1,s*17,14,36,(27,6.6,0,6.6,'d') if s<0 else pu(25,7.6))
-    py(1,s*62,14,86,pu(23,15,10.4),pu(42,9),pu(62,9),pu(79,13.8,11)); py(1,s*48,36,72,pu(54,12,10.4))
+    py(1,s*62,14,86,pu(23,15,10.4),pu(42,9),pu(62,9),pu(79,13.4,11)); py(1,s*48,36,72,pu(54,12,10.4))
     px(1,32,*sorted((s*100,s*62))); px(1,72,*sorted((s*100,s*62))); py(1,s*30,86,Y1,(97,6.6,0,6.6,'d'))
 px(1,72,-48,48,pu(-30,9),pu(0,8),pu(30,9)); px(1,86,-100,100,pu(-80,9),pu(-44,9),pu(-18,8),pu(18,8),pu(44,9),pu(80,9))
 # --- segundo piso: afuera
@@ -121,7 +121,7 @@ py(2,-50,Y0,0,pu(-18,9)); py(2,50,Y0,0,pu(-18,8))
 px(2,14,-100,100,pu(-81,9),pu(-56,11,11),pu(-38,9),pu(-12,9),pu(12,9),pu(38,9),pu(56,11,11),pu(81,9))
 px(2,36,-50,50,pu(-25,10),pu(25,10)); py(2,0,14,36,pu(20,8))
 for s in(-1,1):
-    py(2,s*50,14,36); py(2,s*62,14,86,pu(18.6,7.6),pu(42,9),pu(62,9),pu(79,13.8,11)); py(2,s*48,36,72,(45,13,3.2,11,'v'),(63,13,3.2,11,'v'))
+    py(2,s*50,14,36); py(2,s*62,14,86,pu(18.6,7.6),pu(42,9),pu(62,9),pu(79,13.4,11)); py(2,s*48,36,72,(45,13,3.2,11,'v'),(63,13,3.2,11,'v'))
     px(2,32,*sorted((s*100,s*62))); px(2,72,*sorted((s*100,s*62))); py(2,s*62,86,Y1,pu(92.5,10))
 px(2,72,-48,48,(-30,16,3.2,11,'v'),pu(0,8),(30,16,3.2,11,'v')); px(2,86,-100,100,pu(-81,9),pu(-42,9),pu(-14,9),pu(14,9),pu(42,9),pu(81,9)); py(2,0,86,Y1,pu(92,8))
 # ductos: pasos bajos de lámina entre cuartos
@@ -132,7 +132,7 @@ def ducto(x,y,L=5):
 for x,y in((-17,27),(-50,27),(50,27),(-30,97),(30,97)): ducto(x,y)
 def rejilla(x,y,rz):
     T=tr(x,y,0,rz)@M.Rotation(-.3,4,'X'); [m.box((0,0,.7+k*1.05),(6,.25,.6),P['metal2'],0,(.5,0,0),m=T) for k in range(6)]; [m.box((k*3,0,3.2),(.5,.5,6.4),P['metal'],0,m=T) for k in(-1,1)]
-rejilla(-13.6,20.6,.3); rejilla(-46.4,34.2,pi); rejilla(46.4,20.4,.1); rejilla(26,106,pi); rejilla(-33.8,106,pi)
+rejilla(-13.3,16.9,pi); rejilla(-44.5,16.9,pi); rejilla(46.5,17.1,pi); rejilla(25.6,88.9,pi); rejilla(-32.8,104.2,-pi/2)
 for n in(1,2):      # tubos a la vista en los pasillos
     z=lz(n)
     for y,x0,x1 in((11.4,-98,98),(83.4,-98,98)): m.box(((x0+x1)/2,y,z+12.4),(x1-x0,3,2.4),P['metal'],0); [m.box((x0+8+k*12,y,z+12.4),(.5,3.5,2.9),P['metal2'],0) for k in range(int((x1-x0)/12))]
@@ -140,14 +140,14 @@ for n in(1,2):      # tubos a la vista en los pasillos
 def foco(x,y,n=1,rz=0,on=True,cuelga=0,l=7,luz=True):
     z=lz(n)+H-.25; T=tr(x,y,z,rz)@M.Rotation(cuelga,4,'Y')@M.Translation((l/2 if cuelga else 0,0,0)); du.m.box((0,0,0),(l+.6,2.2,.5),P['marco'],0,m=T); (FOC if on else du.m).box((0,0,-.25),(l,1.5,.2),'#FFFFFF' if on else '#8A969C',0,m=T)
     if on and luz: marca('Luz','',tr(x,y,z-1.8))
-for x,y,rz,on,cu in((-26,-18,0,1,0),(0,-18,0,1,0),(26,-18,0,1,0),(-33,26,0,1,0),(0,26,0,1,0),(33,20,0,0,0),(-75,-18,0,1,0),(75,-18,0,1,0),(-86,7,0,1,0),(-56,7,0,0,0),(-32,7,0,1,0),(-10,7,0,0,.5),(12,7,0,1,0),(56,7,0,1,0),(84,7,0,0,0),
-    (-56,30,pi/2,1,0),(-55,58,pi/2,1,0),(56,30,pi/2,0,0),(55,58,pi/2,1,0),(-82,20,0,1,0),(82,20,0,1,0),(-81,52,0,1,0),(81,52,0,1,0),(-70,79,0,1,0),(-24,79,0,1,0),(24,79,0,0,.5),(60,79,0,1,0),(-66,97,0,1,0),(0,97,0,1,0),(48,97,0,1,0),(82,97,0,1,0)): foco(x,y,1,rz,on,cu)
-for x,y,rz,on,cu in((-28,-18,0,1,0),(0,-18,0,0,.5),(28,-18,0,1,0),(-75,-18,0,1,0),(75,-18,0,1,0),(-80,7,0,1,0),(-28,7,0,1,0),(0,7,0,0,0),(28,7,0,1,0),(80,7,0,1,0),(-25,25,0,1,0),(25,25,0,1,0),(-55,46,pi/2,1,0),(55,46,pi/2,1,0),(-78,18,0,1,0),(78,18,0,1,0),
+for x,y,rz,on,cu in((-26,-11,0,1,0),(0,-18,0,1,0),(26,-11,0,1,0),(-33,26,0,1,0),(0,26,0,1,0),(33,20,0,0,0),(-75,-18,0,1,0),(75,-18,0,1,0),(-86,7,0,1,0),(-56,7,0,0,0),(-32,7,0,1,0),(-10,7,0,0,.5),(12,7,0,1,0),(56,7,0,1,0),(84,7,0,0,0),
+    (-56,30,pi/2,1,0),(-55,58,pi/2,1,0),(56,30,pi/2,0,0),(55,58,pi/2,1,0),(-82,20,0,1,0),(82,20,0,1,0),(-81,52,0,1,0),(81,52,0,1,0),(-70,79,0,1,0),(-24,79,0,1,0),(24,79,0,0,.5),(55,79,0,1,0),(-66,97,0,1,0),(0,97,0,1,0),(48,97,0,1,0),(82,97,0,1,0)): foco(x,y,1,rz,on,cu)
+for x,y,rz,on,cu in((-28,-18,0,1,0),(0,-10,0,0,.5),(28,-18,0,1,0),(-75,-18,0,1,0),(75,-18,0,1,0),(-80,7,0,1,0),(-28,7,0,1,0),(0,7,0,0,0),(28,7,0,1,0),(80,7,0,1,0),(-25,25,0,1,0),(25,25,0,1,0),(-55,46,pi/2,1,0),(55,46,pi/2,1,0),(-78,18,0,1,0),(78,18,0,1,0),
     (-80,52,0,1,0),(80,52,0,1,0),(-56,79,0,1,0),(0,79,0,1,0),(56,79,0,1,0),(-32,97,0,1,0),(32,97,0,1,0),(-80,93,0,1,0),(80,93,0,1,0)): foco(x,y,2,rz,on,cu)
 marca('Luz','',tr(-20,54,9)); marca('Luz','',tr(24,54,9))
 # ============================================================ escaleras
 es=Zona('Escalera')      # 16 escalones hacia +X, macizos; el pie queda en x=0
-for i in range(16): es.box((1.7*(i+.5),0,(i+1)/2),(1.72,7.4,i+1),'#5F6C78' if i%2 else '#6C7985',0,True); es.m.box((1.7*i+.12,0,i+1),(.26,7.4,.12),P['amar'],0)
+for i in range(16): es.box((1.7*(i+.5),0,(i+1)/2),(1.7,7.4,i+1),'#5F6C78' if i%2 else '#6C7985',0,True); es.m.box((1.7*i+.12,0,i+1),(.26,7.5,.12),P['amar'],0)
 an=atan2(1,1.7); L=hypot(27.2,16)
 for u in(.3,.5,.7,.9): es.m.box((27.2*u,-3.5,16*u+2),(.3,.3,3.4),P['marco'],0)
 es.m.box((27.2*.6,-3.5,16*.6+3.9),(L*.72,.4,.45),P['amar'],0,(0,-an,0)); es.sol('box',(20,-3.5,14),(12,.4,8))
@@ -176,12 +176,12 @@ for s in(-1,1):
 el=Zona('Elevador',M()); m=el.m
 for sx in(-1,1):
     for sy in(60.6,71): m.box((sx*6.6,sy,15.2),(.9,.9,30.4),P['metal2'],0)
-    for k in range(7): m.box((sx*6.6,65.8,2+k*4.4),(.4,10,.4),P['metal'],0); m.box((sx*6.6,65.8,4.2+k*4.4),(.25,.25,11.2),P['metal2'],0,((-1)**k*1.13,0,0))
+    for k in range(7): m.box((sx*6.6,65.8,2+k*4.4),(.4,10,.4),P['metal'],0); k<6 and m.box((sx*6.6,65.8,4.2+k*4.4),(.25,.25,11.2),P['metal2'],0,((-1)**k*1.13,0,0))
     el.sol('box',(sx*6.9,66,15),(1,12,30))
-for k in range(7): m.box((0,60.6,2+k*4.4),(13,.4,.4),P['metal'],0); m.box((0,60.6,4.2+k*4.4),(13.6,.25,.25),P['metal2'],0,(0,(-1)**k*.33,0))
+for k in range(7): m.box((0,60.6,2+k*4.4),(13,.4,.4),P['metal'],0); k<6 and m.box((0,60.6,4.2+k*4.4),(13.6,.25,.25),P['metal2'],0,(0,(-1)**k*.33,0))
 el.sol('box',(0,60.3,15),(14,1,30)); el.box((0,66,30.8),(14.6,12,1.2),P['marco'],0,True); m.cyl((0,66,32.2),2.4,1.8,P['metal2'],12); m.box((0,66,.02),(12,11,.1),P['negro'],0)
 for n in(1,2):
-    z=lz(n); m.box((0,72.9,z+11.4),(9,.5,2.2),P['marco'],0); T=tr(0,73.2,z+11.4,pi)@FR; texto(FRI,'ELEVADOR',1.5,.15,'#FFFFFF',T); m.box((5.8,72.9,z+5),(1,.3,1.8),P['marco'],0); FRI.ball((5.8,73.1,z+5.3),.24,'#FFFFFF',1)
+    z=lz(n); m.box((0,72.9,z+11.4),(9,.5,2.2),P['marco'],0); T=tr(0,73.2,z+11.4,pi)@FR; texto(FRI,'ELEVATOR',1.5,.15,'#FFFFFF',T); m.box((5.8,72.9,z+5),(1,.3,1.8),P['marco'],0); FRI.ball((5.8,73.1,z+5.3),.24,'#FFFFFF',1)
 CI=dict(Kind='Lift',Offset=[0,0,16],Period=16,Phase=0)
 cp=mod('CabinaPiso'); cp.box((0,0,-.25),(11.6,10,.8),P['metal2'],.05); [cp.box((k*2.6,0,.16),(1.6,9.2,.06),P['metal'],0) for k in(-2,-1,0,1,2)]; [cp.box((0,k*4.8,.17),(11.4,.5,.06),P['amar'],0) for k in(-1,1)]; I.append(('CabinaPiso',tr(0,66))); MOVILES.append(dict(n='CabinaPiso',Solid=1,**CI))
 cm=mod('CabinaMarco'); [cm.box((sx*5.6,sy*4.8,5.4),(.4,.4,10.4),P['amar'],0) for sx in(-1,1) for sy in(-1,1)]; cm.box((0,0,10.8),(11.8,10.2,.6),P['marco'],0); [cm.box((sx*5.6,0,z),(.3,9.6,.35),P['amar'],0) for sx in(-1,1) for z in(3.4,6)]; cm.box((0,-4.8,3.4),(11.2,.3,.35),P['amar'],0); I.append(('CabinaMarco',tr(0,66))); MOVILES.append(dict(n='CabinaMarco',**CI))
@@ -224,10 +224,10 @@ def papeles(n,k,x0,y0,x1,y1): [du.m.box((R.uniform(x0,x1),R.uniform(y0,y1),lz(n)
 papeles(1,30,-46,-33,46,12); papeles(1,14,-96,2,96,12); papeles(2,30,-96,2,96,12); papeles(2,14,-96,74,96,84); papeles(2,16,-96,-32,-54,-4)
 # letreros
 def letrero(x,y,z,t,ancho,col=ROJ,s=2.5,rz=0): T=tr(x,y,z,rz); du.m.box((0,0,0),(ancho,.6,3.4 if s>2 else 2.6),P['marco'],0,m=T); texto(col,t,s,.25,'#FFFFFF',T@M.Translation((0,-.42,0))@FR)
-letrero(0,-1.2,12.6,'URGENCIAS',19); letrero(-39,-1.0,11.3,'CUARTOS',11,FRI,1.9); letrero(39,-1.0,11.3,'RAYOS X',11,FRI,1.9); letrero(-75,1,11.3,'COMEDOR',11,FRI,1.7,pi)
-for s in(-1,1): letrero(s*56,13,12.6,'ESCALERAS',12,FRI,1.6); letrero(s*56,13,Z2+12.6,'AZOTEA',10,FRI,1.6)
-letrero(-80,85,11.3,'COCINA',10,FRI,1.7); letrero(0,85,11.4,'ARCHIVO',11,FRI,1.7); letrero(62,85,11.4,'QUIRÓFANO',13,FRI,1.7)
-letrero(-28,1,Z2+12.2,'CUARENTENA',19,ROJ,2.2,pi); letrero(28,1,Z2+12.2,'CUARENTENA',19,ROJ,2.2,pi); letrero(-28,85,Z2+11.4,'PEDIATRÍA',13,FRI,1.7); letrero(28,85,Z2+11.4,'BIBLIOTECA',13,FRI,1.6)
+letrero(0,-1.2,12.6,'EMERGENCY',19); letrero(-39,-1.0,11.3,'ROOMS',11,FRI,1.9); letrero(39,-1.0,11.3,'X-RAY',11,FRI,1.9); letrero(-75,1,11.3,'CAFETERIA',13,FRI,1.7,pi)
+for s in(-1,1): letrero(s*56,9.3,12.4,'STAIRS',10,FRI,1.7); letrero(s*56,9.3,Z2+12.4,'ROOF',10,FRI,1.7)      # cuelgan del ducto, para que no los tape
+letrero(-80,81.3,12.2,'KITCHEN',11,FRI,1.7); letrero(0,81.3,12.2,'RECORDS',11,FRI,1.7); letrero(80,81.3,12.2,'SURGERY',11,FRI,1.7)
+letrero(-28,1,Z2+12.2,'QUARANTINE',19,ROJ,2.2,pi); letrero(28,1,Z2+12.2,'QUARANTINE',19,ROJ,2.2,pi); letrero(-28,81.3,Z2+12.2,'PEDIATRICS',14,FRI,1.7); letrero(28,81.3,Z2+12.2,'LIBRARY',11,FRI,1.7)
 def cruz(M_,T,s): [M_.box((0,0,0),z,'#FFFFFF',0,m=T) for z in((s,.3,s/3),(s/3,.3,s))]
 # ============================================================ planta baja: cuartos
 re=Zona('Recepcion',M()); m=re.m
@@ -243,13 +243,13 @@ def cinta(a,b,z=4.2):
 def acordona(a,b,z=0): poste(*a,z); poste(*b,z); cinta(a,b,z+4.2)
 acordona((-20,-31),(-12,-31)); acordona((12,-31),(20,-30)); acordona((-34,-4),(-32,-12),Z2); acordona((22,-4),(20,-13),Z2); acordona((90,2.6),(92,11.4)); acordona((-20,74),(-14,83),Z2)
 # comedor
-pp(0,('Mesa',-88,-24,0),('Mesa',-88,-10,.2),('Mesa',-62,-26,0),('Mesa',-62,-9,-.1),('Bote',-96.6,-33,0),('Bote',-53,-33,0)); re.box((-75,-21,1.8),(12,3,3.6),P['bajo'],0,True); m.box((-75,-21,3.8),(12.6,3.8,.4),P['raya'],0); [m.cyl((-79+k*2.6,-21,4.3),.8,.5,c,10) for k,c in enumerate(('#D9A441',P['rojo'],'#DDE5E2','#6FA06A'))]
+pp(0,('Mesa',-88,-24,0),('Mesa',-88,-10,.2),('Mesa',-62,-26,0),('Mesa',-62,-9,-.1),('Bote',-94.8,-33.4,0),('Bote',-53,-33,0)); re.box((-75,-21,1.8),(12,3,3.6),P['bajo'],0,True); m.box((-75,-21,3.8),(12.6,3.8,.4),P['raya'],0); [m.cyl((-79+k*2.6,-21,4.3),.8,.5,c,10) for k,c in enumerate(('#D9A441',P['rojo'],'#DDE5E2','#6FA06A'))]
 for k in range(2): re.box((-98,-6-k*24.4,4),(2.6,4,8),(P['rojo'],'#3E6E8A')[k],.15,True); FRI.box((-96.6,-6-k*24.4,5),(.1,3,4),'#FFFFFF',0)
 # urgencias: aquí llegan las ambulancias
 pp(0,('Camilla',58,-28,pi/2),('Camilla',58,-8,pi/2),('Camilla',92,-26,1.4),('Carrito',66,-32,0),('Suero',61.5,-30,0),('Suero',61.5,-10,0),('Carrito',95,-6,pi/2),('Cajas',94,-13,0),('Biombo',64.5,-18,pi/2)); [du.m.box((75+s*7,-19,.13),(.6,30,.05),P['amar'],0) for s in(-1,1)]
 # cuartos
 ha=Zona('Cuartos',M()); m=ha.m
-pp(0,('Camilla',-43,31,-pi/2),('Camilla',-29,31,-pi/2),('Biombo',-36,28.6,pi/2),('Suero',-39.6,33.6,0),('Suero',-25.6,33.6,0))
+pp(0,('Camilla',-43,31,-pi/2),('Camilla',-29,31,-pi/2),('Biombo',-36,28.1,pi/2),('Suero',-39.6,33.6,0),('Suero',-25.6,33.6,0))
 m.box((-21,34.6,5.6),(3.8,1.4,3),P['marco'],0); FRI.box((-21,33.86,5.7),(3.2,.06,2.2),'#FFFFFF',0); m.box((-21,34.6,2),(3,1.6,4),P['metal'],0); ha.sol('box',(-21,34.4,3.4),(4,2,7))
 # farmacia
 pp(0,('Estante',-9.8,34,0),('Estante',10.2,34,0),('Estante',-6,21.4,0),('Bote',14.6,20,0)); ha.box((-4,16.4,2),(12,3,4),P['bajo'],0,True); m.box((-4,16.2,4.1),(12.6,3.6,.4),P['raya'],0); cruz(VER,tr(-4,13.1,11.6),2.8)
@@ -265,14 +265,14 @@ def matraces(x,y,z=0):
 matraces(27,20)
 # lavandería: aquí cae el tubo de la ropa
 lv=Zona('Lavanderia',M()); m=lv.m
-for k in range(5): pon('Lavadora',-97.4,36+k*4.6 if k<3 else 68-(k-3)*4.6,0,pi/2)
+for k in range(5): pon('Lavadora',*((-97.4,36+k*4.6,0,pi/2) if k<3 else (-97.4,68,0,pi/2) if k==3 else (-88.4,69.1,0,0)))
 def pila(Z,x,y):
     for k in range(16): a=k*2.4; r=.5+k*.2; Z.m.ball((x+r*cos(a),y+r*sin(a),.7+R.random()*1.2),R.uniform(1,1.7),R.choice(('#DCE6E4','#C6D2D6','#A9C3C6','#7FA8AC')),1,(1,1,.6))
 pila(lv,-94,62); pila(lv,94,62)
 def tubo_ropa(s):
     for a,b,c in(((s*96,62),(.3,4.6),0),((s*92,62),(.3,4.6),0),((s*94,60),(4.6,.3),0),((s*94,64),(4.6,.3),0)): m.box((*a,12),(*b,5),P['metal'],0)
     z=Z2; lv.box((s*96.4,62,z+1.1),(.6,5.4,2.2),P['amar'],0,True); [lv.box((s*94,62+k*2.4,z+1.1),(4.8,.6,2.2),P['amar'],0,True) for k in(-1,1)]; m.box((s*91.8,62,z+.2),(.6,5.4,.3),P['amar'],0); m.box((s*98.6,62,z+7),(.4,8,3),P['marco'],0)
-    T=tr(s*98.2,62,z+7,-s*pi/2)@FR; texto(FRI,'ROPA',1.8,.2,'#FFFFFF',T)
+    T=tr(s*98.2,62,z+7,-s*pi/2)@FR; texto(FRI,'LAUNDRY',1.4,.2,'#FFFFFF',T)
 tubo_ropa(-1); tubo_ropa(1)
 pp(0,('Mesa',-78,44,.1),('Cajas',-67,69,.2),('Cajas',-67,35,0)); [m.tubo([(-96,y,9.6),(-64,y,9.6)],.1,P['metal2'],4) for y in(50,57)]; [m.box((-90+k*5.6,y,7),(4,.12,5),c,0) for y in(50,57) for k,c in enumerate(('#DCE6E4','#A9C3C6','#C6D2D6','#7FA8AC')) if (k+int(y))%3]
 # rayos X
@@ -284,8 +284,8 @@ pp(0,('Archivero',97.4,36,-pi/2),('Archivero',97.4,69,-pi/2),('Rueda',69,50,2),(
 co=Zona('Cocina',M()); m=co.m
 co.box((-66,95.6,1.7),(34,3.6,3.4),P['metal'],0,True); m.box((-66,95.6,3.6),(35,4.2,.35),'#C4CDD2',0)
 for k in range(6): m.cyl((-80+k*5.4,95.4,4.6+.2*(k%2)),1.2,1.6+.4*(k%2),(P['metal'],P['rojo'],'#7C8894')[k%3],12); m.cyl((-80+k*5.4,95.4,5.6+.4*(k%2)),1.3,.2,P['metal2'],12)
-for x in(-96.6,-91.6): co.box((x,105.4,4.4),(4.6,4,8.8),'#C4CDD2',.2,True); m.box((x+1.6,103.3,5.4),(.3,.3,2.6),P['metal2'],0)
-co.box((-50,105.6,1.8),(10,3.6,3.6),P['metal2'],0,True); [m.cyl((-53+k*3,105.4,3.7),1,.3,P['negro'],12) for k in range(3)]; m.box((-50,105.8,10.6),(11,3.4,3),P['metal'],0); m.box((-50,106.6,13),(4,1.6,2.4),P['metal'],0); pp(0,('Bote',-33.4,88.6,0),('Cajas',-72,105,0),('Carrito',-57,89,.4))
+for x in(-96.6,-91.6): co.box((x,104.6,4.4),(4.6,4,8.8),'#C4CDD2',.2,True); m.box((x+1.6,102.5,5.4),(.3,.3,2.6),P['metal2'],0)
+co.box((-50,105.6,1.8),(10,3.6,3.6),P['metal2'],0,True); [m.cyl((-53+k*3,105.4,3.7),1,.3,P['negro'],12) for k in range(3)]; m.box((-50,105.8,10.6),(9.4,3.4,3),P['metal'],0); m.box((-50,106.6,13),(4,1.6,2.4),P['metal'],0); pp(0,('Bote',-33.4,88.6,0),('Cajas',-72,105,0),('Carrito',-57,89,.4))
 # archivo
 pp(0,*[('Archivero',x,106.2,0) for x in(-26,-12,12,26)],*[('Libros',s*15,97,pi/2) for s in(-1,1)],*[('Libros',s*7.4,95.4,pi/2) for s in(-1,1)],('Cajas',-24,89.4,.4))
 # quirófano
@@ -295,16 +295,16 @@ m.tubo([(64,97,14),(64,97,11.4),(66.4,97,10.4)],.3,P['metal'],6); m.cyl((66.4,97
 pp(0,('Carrito',57,101,0),('Carrito',72,92,.3),('Suero',58,94,0),('Archivero',97.4,90,-pi/2),('Archivero',97.4,104,-pi/2),('Camilla',90,97,pi/2),('Biombo',78,97,pi/2),('Estante',40,106.2,0)); m.box((74,105,4.6),(4,2,2.8),P['marco'],0); FRI.box((74,103.95,4.6),(3.4,.08,2.2),'#FFFFFF',0); m.box((74,105,1.6),(3,2,3.2),P['metal'],0); qu.sol('box',(74,105,3),(4,2,6))
 # ============================================================ segundo piso: cuartos
 z=Z2
-pp(z,*[('Camilla',x,y,r) for x,y,r in((-44,-30,0),(-20,-31,pi/2),(-8,-30,pi/2),(20,-31,pi/2),(43,-30,pi),(-43,-7,0),(43,-8,pi))],*[('Biombo',x,-28.4,pi/2) for x in(-14,-26,14,26)],*[('Suero',x,-33,0) for x in(-17,-5,23)],('Carrito',-4,-8,.3),('Rueda',10,-12,2.2),('Bote',47,-33,0),('Bote',-47,-24.6,0))
+pp(z,*[('Camilla',x,y,r) for x,y,r in((-44,-30,0),(-20,-31,pi/2),(-8,-30,pi/2),(20,-31,pi/2),(43,-30,pi),(-43,-7,0),(43,-8,pi))],*[('Biombo',x,-28.1,pi/2) for x in(-14,-26,14,26)],*[('Suero',x,-33,0) for x in(-17,-5,23)],('Carrito',-4,-8,.3),('Rueda',10,-12,2.2),('Bote',47,-33,0),('Bote',-47,-24.6,0))
 capsulas=[(-8,-18),(8,-18)]
 for x,y in capsulas: capsula(x,y,z,14)
 marca('Luz','Verde',tr(0,-18,z+6))
 # oficinas y terapia
 for x,y,r in((-92,-26,0),(-80,-26,0),(-62,-22,pi/2),(-92,-9,pi),(-62,-9,pi/2)): escritorio(x,y,z,r,x<-63 or y<-20)
-pp(z,('Archivero',-97,-34.2,0),('Archivero',-70,-34.2,0),('Archivero',-66.8,-34.2,0),('Cajas',-72,-16,.3),('Camilla',58,-28,pi/2),('Camilla',70,-28,pi/2),('Camilla',82,-28,pi/2),('Camilla',94,-28,pi/2),*[('Biombo',x,-28.4,pi/2) for x in(64,76)],*[('Suero',x,-33,0) for x in(61,73,85)],('Carrito',60,-8,0),('Rueda',90,-10,1))
+pp(z,('Archivero',-97,-34.2,0),('Archivero',-70,-34.2,0),('Archivero',-73.4,-34.2,0),('Cajas',-72,-16,.3),('Camilla',58,-28,pi/2),('Camilla',70,-28,pi/2),('Camilla',82,-28,pi/2),('Camilla',94,-28,pi/2),*[('Biombo',x,-28.1,pi/2) for x in(64,76)],*[('Suero',x,-33,0) for x in(61,73,85)],('Carrito',60,-8,0),('Rueda',90,-10,1))
 ce=Zona('Centro2',M()); m=ce.m
 # descanso de médicos: literas
-for x in(-45,-31,-7.5): ce.box((x,32,.9+z),(5,8,.6),P['tela'],0,True); ce.box((x,32,5.6+z),(5,8,.6),'#A9C3C6',0,True); [m.box((x+sx*2.4,32+sy*3.9,4.2+z),(.35,.35,8.4),P['metal2'],0) for sx in(-1,1) for sy in(-1,1)]; [m.box((x,35,k+z),(3,1.4,.5),'#F3F7F6',.1) for k in(1.4,6.1)]
+for x in(-45,-34,-7.5): ce.box((x,31,.9+z),(5,8,.6),P['tela'],0,True); ce.box((x,31,5.6+z),(5,8,.6),'#A9C3C6',0,True); [m.box((x+sx*2.4,31+sy*3.9,4.2+z),(.35,.35,8.4),P['metal2'],0) for sx in(-1,1) for sy in(-1,1)]; [m.box((x,34,k+z),(3,1.4,.5),'#F3F7F6',.1) for k in(1.4,6.1)]
 pp(z,('Archivero',-47.6,18,pi/2),('Sillas',-25,16.4,pi),('Mesa',-24,25,0))
 # laboratorio de arriba
 la.box((14,31.6,z+1.9),(12,3.4,3.8),P['metal2'],0,True); m=la.m; m.box((14,31.6,z+3.95),(12.6,4,.3),P['raya'],0); [(m.cyl((9+k*2,31.6,z+4.8),.6,1.3,c,9,r2=.25),m.cyl((9+k*2,31.6,z+5.7),.22,.7,P['tela'],7)) for k,c in enumerate((P['rojo'],'#4F9DA8','#D9A441','#6FA06A','#5877A8'))]
@@ -320,7 +320,7 @@ m.ball((-24,94,z+1.5),1.5,P['rojo'],2); m.toro((-24,94,z+1.5),1.5,.12,'#F3F7F6',
 for k in range(7): m.anillo((0,0,0),6.4-k*.6,7-k*.6,.15,('#C9564A','#D98A41','#D8B23C','#6FA06A','#4F9DA8','#5877A8','#7C6AA0')[k],0,pi,18,m=tr(-30,86.8,z+3,pi)@FR)
 pp(z,('Mesa',-42,92,.2),('Camilla',-6,104,0),('Sillas',-22,106,0))
 # biblioteca
-pp(z,*[('Libros',x,99,pi/2) for x in(12,21,38,47)],('Libros',30,106.2,0),('Mesa',30,95,0),('SillasCaidas',55,104,.4),('Cajas',5,104.6,.1)); escritorio(56,90,z,-pi/2)
+pp(z,*[('Libros',x,99,pi/2) for x in(12,21,38,47)],('Libros',30,106.2,0),('Mesa',30,95,0),('SillasCaidas',55,104,.4),('Cajas',5,104.6,.1)); escritorio(56,91.2,z,-pi/2)
 # pasillos
 pp(0,('Rueda',-70,4,2.4),('Camilla',70,10,.2),('Carrito',46.6,4,1.4),('Bote',-97,1.8,0),('Camilla',-52,64,pi/2),('Rueda',53,42,.6),('Carrito',-52,83,.2),('Bote',36,74.4,0),('Cajas',94,74.6,0),('SillasCaidas',66,82,.3))
 pp(z,('Camilla',-46,10.4,.15),('Rueda',12,4,1.8),('Carrito',52,3.6,.4),('Camilla',90,4,0),('SillasCaidas',-88,10,.2),('Sillas',14,74.4,pi),('Sillas',-14,74.4,pi),('Bote',-96.6,74.6,0),('Camilla',70,82.6,0),('Rueda',-58,62,.9),('Carrito',58.6,52,pi/2))
@@ -343,11 +343,11 @@ fx=Zona('Fachada',M()); m=fx.m
 m.box((0,-37,ZA+7),(46,1.4,7.4),P['marco'],.25); [m.box((s*17,-35,ZA+4),(.7,5,.7),P['metal2'],0,(.7,0,0)) for s in(-1,0,1)]
 for k,ch in enumerate('HOSPITAL'): texto(ROJ if k<7 else m,ch,5.6,.5,'#FFFFFF' if k<7 else '#4A3438',tr(-17.5+k*5,-37.95,ZA+7)@FR)      # la última letra está fundida
 fx.box((0,-41,12.4),(26,9,.9),P['marco'],0,True); [fx.cyl((s*11.8,-44.4,6),.45,12,P['metal2'],8,True) for s in(-1,1)]; m.box((0,-45.6,12.4),(26.4,.4,1.3),P['rojo'],0)
-for za in(H+1,ZA-1): [m.box((0,yy,za),(201.6+(za>20)*.6,1.7,2.2),P['zoc'],0) for yy in(Y0-.1,Y1+.1)]; [m.box((s*100.1,36,za),(1.7,146,2.2),P['zoc'],0) for s in(-1,1)]
+for za in(H+1,ZA-1): [m.box((0,yy,za),(201.6+(za>20)*.6,1.7,1.9),P['zoc'],0) for yy in(Y0-.1,Y1+.1)]; [m.box((s*100.1,36,za),(1.7,146,1.9),P['zoc'],0) for s in(-1,1)]
 for s in(-1,1):
     for yy in(Y0,Y1): m.box((s*100,yy,15.8),(3,3,31.6),P['zoc'],0)
     for x in(43,50,68,82): m.box((s*x,Y0-.8,15.6),(1.5,1,31),esc(hx(P['alto']),.8),0)
-    T=tr(s*75,-37.4,14.9)@FR; m.box((s*75,-37.1,14.9),(24,.6,3),P['marco'],0); texto(ROJ if s>0 else FRI,'AMBULANCIAS' if s>0 else 'COMEDOR',2.2,.25,'#FFFFFF',T)
+    T=tr(s*75,-37.8,14.9)@FR; m.box((s*75,-37.45,14.9),(24,.6,3),P['marco'],0); texto(ROJ if s>0 else FRI,'AMBULANCE' if s>0 else 'CAFETERIA',2.2,.25,'#FFFFFF',T)
 # ============================================================ azotea
 at=Zona('Azotea',M()); m=at.m
 for r in partes([PAT]+HA):
@@ -359,7 +359,7 @@ G=lambda c:(c,9,0,3.4,'p')      # hueco para la tirolesa
 def pret(x0,y0,x1,y1,corte=None):
     ej=0 if y0==y1 else 1; tr_=[((x0,y0),(x1,y1))] if corte is None else [((x0,y0),((corte-4.5,y0) if not ej else (x0,corte-4.5))),(((corte+4.5,y0) if not ej else (x0,corte+4.5)),(x1,y1))]
     for a,b in tr_: pretil(a,b); L_=hypot(b[0]-a[0],b[1]-a[1]); m.box(((a[0]+b[0])/2,(a[1]+b[1])/2,ZA+3.7),(L_+.4 if not ej else 2,2 if not ej else L_+.4,.4),'#8794A8',0)
-pret(-100,Y0,0,Y0,-84); pret(0,Y0,100,Y0,84); pret(-100,Y1,-63,Y1) ; pret(-63,Y1,63,Y1); pret(63,Y1,100,Y1)
+pret(-100,Y0,0,Y0,-84); pret(0,Y0,100,Y0,84); pret(-100,Y1,-92.2,Y1); pret(-63,Y1,63,Y1); pret(92.2,Y1,100,Y1)
 for s in(-1,1): pret(s*100,Y0,s*100,Y1,90)
 for a in((-48,36,48,36),(48,36,48,72),(48,72,8,72),(-8,72,-48,72),(-48,72,-48,36)): baranda(*a,ZA)
 for s in(-1,1):      # casetas de las escaleras
@@ -404,20 +404,20 @@ def ambulancia(x,y,rz,on=True):
     for G_,s in((ROJ,-1),(FRI,1)): (G_ if on else fx.m).box((s*1.6,-2.6,8.1),(1.8,1.2,.8),'#FFFFFF' if on else '#5A4A50',.1,m=X)
 ambulancia(33,-58,.25); ambulancia(75,-54,0); ambulancia(-34,-88,2.2,False); ambulancia(140,30,1.5,False)
 q=mueble('Carpa',((-7.8,0,4),(.8,16,8)),((7.8,0,4),(.8,16,8)),((0,0,10.4),(16.4,16.4,2))); 
-for s in(-1,1): [q.box((s*7.8,y,4),(.5,.5,8),P['metal2'],0) for y in(-7.6,0,7.6)]; q.box((s*7.7,0,4),(.3,15.6,8),'#C9D3D6',0); q.box((s*7.75,0,3),(.4,15.8,1),'#3568A8',0); q.box((s*4,0,9.9),(8.8,16.4,.4),'#DCE4E6',0,(0,s*.42,0))
-[q.ext([(-8,0),(8,0),(0,3.6)],.3,'#C9D3D6',M.Translation((0,y,8))@FR) for y in(-7.9,8.1)]
-pp(0,('Carpa',-70,-70,.1),('Carpa',-46,-66,-.15),('Carpa',30,-94,.2)); [cruz(FRI if x<-60 else ROJ,tr(x,y,9.6,r),2.4) for x,y,r in((-70-.8,-78.3,.1),(-46-1.2,-74.3,-.15))]; pp(0,('Camilla',-70,-68,pi/2),('Cajas',-74,-65,0),('Mesa',-46,-66,1.4),('Cajas',33,-90,.2)); marca('Luz','',tr(-58,-68,8))
+for s in(-1,1): [q.box((s*7.8,y,4),(.5,.5,8),P['metal2'],0) for y in(-7.6,0,7.6)]; q.box((s*7.72,0,4),(.28,15.5,8),'#C9D3D6',0); q.box((s*7.72,0,3),(.5,15.8,1),'#3568A8',0); q.box((s*4,0,9.9),(8.8,16.4,.4),'#DCE4E6',0,(0,s*.42,0))
+[q.ext([(-8,0),(8,0),(0,3.6)],.3,'#C9D3D6',M.Translation((0,y,8))@FR) for y in(-7.75,8.0)]
+pp(0,('Carpa',-70,-70,.1),('Carpa',-46,-66,-.15),('Carpa',30,-94,.2)); [cruz(FRI if x<-60 else ROJ,tr(x,y,9.6,r),2.4) for x,y,r in((-70-.8,-78.3,.1),(-46-1.2,-74.3,-.15))]; pp(0,('Camilla',-68.2,-68,pi/2),('Cajas',-74,-65,0),('Mesa',-46,-66,1.4),('Cajas',33,-90,.2)); marca('Luz','',tr(-58,-68,8))
 ex=Zona('Afuera',M()); m=ex.m
 q=mueble('Valla',((0,0,1.9),(8,1.4,3.8))); [q.box((-3+k*2,0,3),(1.96,.4,1.2),P['amar'] if k%2 else P['negro'],0) for k in range(4)]; [q.box((-3+k*2,0,1.4),(1.96,.4,.9),'#D9E1E4' if k%2 else P['rojo'],0) for k in range(4)]; [q.box((s*3.4,0,1.8),(.4,1.8,3.6),P['metal2'],0) for s in(-1,1)]
 for x,y,r in((-18,-104,.1),(16,-106,-.1),(-9,-108,.2),(56,-84,1.2),(-92,-60,1.5),(-100,-90,.5),(10,-72,.2),(-14,-70,-.3),(112,-60,.1),(-60,-96,.2),(80,-88,-.2)): pon('Valla',x,y,0,r)
 # planta de luz, tanque y contenedores, atrás
-ex.box((0,150,5),(30,16,10),'#6E7C92',.2,True); m.box((0,150,10.4),(32,18,1),P['marco'],0); [m.box((-9+k*6,141.9,5),(4,.3,6),P['marco'],0) for k in range(4)]; [ex.cyl((s*10,150,13),1.2,5,P['metal2'],10) for s in(-1,1)]; texto(ROJ,'PLANTA DE LUZ',2.2,.25,'#FFFFFF',tr(0,141.6,9)@FR); marca('Luz','',tr(0,136,8))
+ex.box((0,150,5),(30,16,10),'#6E7C92',.2,True); m.box((0,150,10.4),(32,18,1),P['marco'],0); [m.box((-9+k*6,141.9,5),(4,.3,6),P['marco'],0) for k in range(4)]; [ex.cyl((s*10,150,13),1.2,5,P['metal2'],10) for s in(-1,1)]; texto(ROJ,'POWER PLANT',2.2,.25,'#FFFFFF',tr(0,141.6,9)@FR); marca('Luz','',tr(0,136,8))
 ex.cyl((-44,150,7),6,14,'#A9B5BC',16,True); m.ball((-44,150,14),6,'#A9B5BC',2,(1,1,.4)); m.toro((-44,150,5),6.1,.25,P['rojo'],20,4)
 def contenedor(x,y,rz,c): T=tr(x,y,0,rz); m.box((0,0,3),(11,5.4,5),c,.15,m=T); m.box((0,0,5.8),(11.4,5.8,.6),P['negro'],.1,(.05,0,0),m=T); [m.box((-4+k*2,-2.8,3),(.4,.3,4.4),esc(hx(c),.8),0,m=T) for k in range(5)]; ex.sol('box',(x,y,3),(11,5.4,6),rz)
 contenedor(48,122,.1,'#4C6B58'); contenedor(66,124,-.2,'#4C5E7A'); contenedor(-84,120,.2,'#7A5648'); contenedor(108,112,1.4,'#4C6B58')
 gris=lambda c:mix(c,(sum(c)/3*.9,)*3,.45); TAM={}
 for n,f,l_ in(('Auto','car_hatchback',15),('Camioneta','car_stationwagon',16.5),('Sedan','car_sedan',16)): TAM[n]=kay(n,f,l_,gris); s=TAM[n]; COL[n]=[('box',(0,0,s.z/2),tuple(s),0)]
-for n,x,y,r in(('Auto',120,-88,pi/2),('Sedan',121,-72,-pi/2),('Camioneta',122,-40,1.5),('Sedan',122,-24,-1.6),('Auto',146,-88,1.6),('Camioneta',147,-56,-1.5),('Auto',146,-8,1.5),('Sedan',122,120,.4),('Camioneta',-110,-84,.9),('Auto',4,-122,.2),('Sedan',-60,132,1.4),('Auto',84,146,1.9)): pon(n,x,y,0,r)
+for n,x,y,r in(('Auto',120,-88,pi/2),('Sedan',121,-72,-pi/2),('Camioneta',122,-40,1.5),('Sedan',122,-24,-1.6),('Auto',146,-88,1.6),('Camioneta',147,-56,-1.5),('Auto',146,-8,1.5),('Sedan',122,120,.4),('Camioneta',-110,-84,.9),('Auto',28,-115,.4),('Sedan',-60,132,1.4),('Auto',84,146,1.9)): pon(n,x,y,0,r)
 q=mueble('Farol'); COL['Farol']=[('cyl',(0,0,8),(1.1,1.1,16),0)]; q.cyl((0,0,.6),.9,1.2,P['marco'],8); q.cyl((0,0,8),.34,16,P['marco'],8); q.box((0,-1.7,16),(.4,3.8,.4),P['marco'],0); q.box((0,-3.6,15.8),(1.6,3,.5),P['marco'],0)
 for x,y,rz,on in((-22,-60,0,1),(54,-66,pi/2,1),(-120,-50,pi/2,1),(-84,-100,0,1),(10,-96,-pi/2,1),(112,-100,0,1),(132,-30,pi,1),(-134,10,pi/2,1),(-118,96,pi/2,1),(132,56,pi,0),(118,140,0,1),(-90,146,0,0),(-24,132,0,1),(150,66,pi/2,0)):
     T=tr(x,y,0,rz); I.append(('Farol',T)); on and FOC.box((0,-3.6,15.5),(1.2,2.4,.15),'#FFFFFF',0,m=T); on and marca('Luz','',T,(0,-4,12))
@@ -434,13 +434,14 @@ le=mod('LejosBosque'); I.append(('LejosBosque',M()))
 for i in range(150):
     a=2*pi*i/150+R.uniform(-.02,.02); r=(186+R.random()*70)/max(abs(cos(a)),abs(sin(a)))**.8; h=R.uniform(22,44); c=mix(hx('#2E3850'),hx('#46557A'),min(1,(r-180)/140)); [le.cyl((r*cos(a),21+r*sin(a),h*(.32+.24*k)),h*(.24-.06*k),h*.42,c,6,r2=.1,smooth=False) for k in range(3)]
 for i in range(26): a=2*pi*i/26; r=R.uniform(300,350); h=R.uniform(40,110); le.box((r*cos(a),21+r*sin(a),h/2),(R.uniform(26,44),R.uniform(26,44),h),esc(hx('#3C4868'),R.uniform(.85,1.1)),0,(0,0,a))
-le.anillo((0,21,-.6),168,410,.3,'#3F5048',n=40)
+le.anillo((0,21,-1),168,410,.3,'#3F5048',n=40)
 # ============================================================ salidas y potenciadores
 for x,y,z in((-138,-70,0),(138,-104,0),(0,-86,0),(-136,16,0),(136,8,0),(-104,154,0),(104,154,0),(20,128,0),(-14,-22,0),(-75,-29,0),(82,64,0),(-88,90,0),(0,54,0),(0,-8,Z2),(-70,46,Z2),(68,64,Z2)): marca('Spawn','',tr(x,y,z))
 for x,y,z in((36,24,0),(-80,66,0),(0,90,0),(0,48,0),(80,-14,Z2),(-30,20,Z2),(30,100,Z2),(0,84,ZA)): marca('Buff','',tr(x,y,z))
 LUZ.update(alcance=28,brillo=.8,color=[238,240,222])
 # ============================================================ pocas piezas para el teléfono: lo que no se repite mucho se funde en un modelo por zona
 def fundir(destino,*nombres):
+    if REVISAR: return      # para saber qué se encima con qué
     if destino not in Ms: Zona(destino,M())
     for n in nombres:
         for q,T in [x for x in I if x[0]==n]:

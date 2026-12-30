@@ -22,11 +22,11 @@ def puerta(n,grupo,T,centro,medida,sube,dur=None):
 def cara(m,pts,col,mt=None):
     b=bmesh.new(); f=b.faces.new([b.verts.new(p) for p in pts]); f.normal_update(); return m.add(b,mt or M(),col)
 def copia(dst,src,mt):
-    b=bmesh.new(); vs=[b.verts.new(v.co) for v in src.bm.verts]; src.bm.verts.index_update(); cs=[]
+    b=bmesh.new(); vs=[b.verts.new(v.co) for v in src.bm.verts]; src.bm.verts.index_update(); cs=[]; ps=[]
     for f in src.bm.faces:
-        try: b.faces.new([vs[v.index] for v in f.verts]); cs.append((V(f[src.col]),f[src.sm]))
+        try: b.faces.new([vs[v.index] for v in f.verts]); cs.append((V(f[src.col]),f[src.sm])); ps.append(f)
         except ValueError: pass
-    n0=len(dst.bm.faces); dst.add(b,mt,(1,1,1)); dst.bm.faces.ensure_lookup_table()
+    n0=len(dst.bm.faces); dst.add(b,mt,(1,1,1)); dst.bm.faces.ensure_lookup_table(); REVISAR and kit.traslapes.hereda(dst,src,n0,ps,mt)
     for i,(c,s) in enumerate(cs): dst.bm.faces[n0+i][dst.col]=c; dst.bm.faces[n0+i][dst.sm]=s
 def texto(m,txt,size,h,col,mt):
     "letras 3D con pocas caras y sin tapa de atrás"

@@ -208,7 +208,7 @@ function HumanDolls.load()
 		paint(model, outfit)
 		addHair(head, outfit.hair)
 		local sign = newBillboard(root, UDim2.fromScale(4, 0.9), 3.6, 90)
-		newLabel("¡AYUDA!", HELP_COLOR, 1, 0).Parent = sign
+		newLabel("HELP! / ¡AYUDA!", HELP_COLOR, 1, 0).Parent = sign
 		sign.Parent = root
 		table.insert(templates, model)
 	end
@@ -277,7 +277,7 @@ function HumanDolls.refuge(ground: Vector3): Model
 	disc("Light", REFUGE_LIGHT_HEIGHT, 3, 0.75)
 	model.PrimaryPart = base
 	local sign = newBillboard(base, UDim2.fromScale(9, 1.8), 7, 200)
-	newLabel("REFUGIO", REFUGE_COLOR, 1, 0).Parent = sign
+	newLabel("REFUGE / REFUGIO", REFUGE_COLOR, 1, 0).Parent = sign
 	sign.Parent = base
 	return model
 end

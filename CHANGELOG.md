@@ -9,6 +9,8 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Agregado
 
+- Letreros de los mapas y del lobby en inglés (GROCERY, CINEMA, EMERGENCY, MULTIBALL…). Los tableros e instrucciones van en inglés y español: tabla de la semana, práctica, poderes, palancas y paradas del metro. La votación tiene fotos nuevas de Ciudad, Esmeralda y Arcade.
+- Repaso de choques en los 5 mapas y el lobby: ya no se atraviesan coches, árboles, faroles, camas, tirolesas ni letreros, y se quitaron las superficies que parpadeaban. En los pedestales de poderes del lobby ya no se enciman las letras.
 - Al empezar cada ronda, en todos los mapas, los zombies aparecen quietos y ven la silueta de los humanos durante 5 segundos; después empieza la persecución. Los humanos reciben un aviso.
 - Barra de herramientas abajo: el humano lleva todo lo que compró y elige con un toque (teclas 1 y 2) si usa la pistola de agua o el bate, también a media ronda. La recarga es compartida.
 - Linterna en la mano del humano. Se prende y se apaga desde la barra (tecla F) para esconderse. Sale en el Pueblo de la Niebla y, en la Ciudad, durante el apagón.
