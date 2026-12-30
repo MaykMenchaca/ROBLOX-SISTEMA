@@ -97,7 +97,7 @@ l.box((0,-3,z0),(W,2.6,HH),P['marino'],.9,seg=2,m=TIL); l.box((0,-4.2,z0),(W-3,1
 for sx in(-1,1):
     for sz in(-1,1): l.cyl((sx*(W/2-2.6),-5,z0+sz*(HH/2-2.6)),.8,.8,P['amar'],12,rot=(math.pi/2,0,0),bev=.15,m=TIL)
 fr=lambda x,z,rot=0:TIL@M.Translation((x,-6,z))@M.Rotation(rot,4,'Y')@M.Rotation(math.pi/2,4,'X')
-l.texto('ATRAPA AL',9.2,1.6,P['blanco'],fr(1.5,z0+1.6),.12,borde='#1C2347'); l.texto('HUMANO',14.6,2.0,'#FFD53D',fr(2.5,z0-8.2),.16,borde='#1C2347')
+l.texto('GRAB THE',9.2,1.6,P['blanco'],fr(1.5,z0+1.6),.12,borde='#1C2347'); l.texto('HUMAN!',14.6,2.0,'#FFD53D',fr(2.5,z0-8.2),.16,borde='#1C2347')
 foc=mod('Focos')
 for i in range(17):
     for sz in(-1,1): 

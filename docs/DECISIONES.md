@@ -122,13 +122,17 @@ Primero para mayores de 16 y después para todos, con 4 semanas de contenido lis
 **Qué cambia:** de D-24, los coleccionables quedan en pausa. De D-25, cambian el lobby "El Laboratorio", los espacios de los jugadores y el minijuego de espera; se mantienen los mapas vivos y la votación. También ajusta D-22: la Ciudad reemplazará al Patio y, cuando hay votos, el modo ya no solo se alterna.
 **Por qué:** la prioridad ahora es que los mapas y el lobby se vean realmente buenos. Decidió: el dueño del proyecto.
 
+### D-28 · 2026-12-29 · En inglés el juego se llama "Grab the Human!"
+Confirma la propuesta de D-23. En español sigue siendo *Atrapa al Humano*. Los letreros de los mapas y del lobby van en inglés, también el del nombre; los tableros e instrucciones van en inglés y español.
+**Por qué:** el juego busca público de todo el mundo. Decidió: el dueño del proyecto.
+
 ---
 
 ## Pendientes de decidir
 
 El código entre corchetes es el que usan las subfases en [plan/SUBFASES.md](plan/SUBFASES.md) para saber qué decisión las bloquea.
 
-- [x] **[P1]** *(decidido en D-23)* Nombre del juego: *Atrapa al Humano*. Falta confirmar el nombre en inglés → 4.10
+- [x] **[P1]** *(decidido en D-23 y D-28)* Nombre del juego: *Atrapa al Humano*; en inglés, *Grab the Human!* (D-28) → 4.10
 - [x] **[P2]** *(decidido en D-11)* Duración del agarre y cuánto ayuda forcejear. *Investigación: 3 s, con un toque válido cada 0.2–0.25 s.* → 0.7 o 3.1
 - [x] **[P3]** *(decidido en D-12)* ¿Los zombies convertidos son más lentos que el Paciente Cero? → 3.1
 - [x] **[P4]** *(decidido en D-17)* ¿Pistola de agua, empujador inflable o ambos? → 4.1

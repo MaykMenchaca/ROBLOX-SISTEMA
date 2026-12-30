@@ -880,7 +880,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - **Área:** Programación
 - **Semanas:** S5 (28 dic 2026 – 3 ene 2027)
 - **Depende de:** —
-- **Decisión pendiente:** P1 (solo el nombre en inglés)
+- **Decisión pendiente:** —
 - **Agentes:** programador-luau, documentador
 - **Skills:** —
 - **Issue:**
@@ -890,7 +890,7 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 **Entregables:**
 - El nombre en un solo lugar del código (`Config`), usado por el HUD, la bienvenida y el letrero del lobby
 - Documentos y agentes con el nombre nuevo; el historial (CHANGELOG, decisiones viejas) no se reescribe
-- Nombre en inglés confirmado; propuesta: *Grab the Human!*
+- Nombre en inglés: *Grab the Human!* (D-28)
 
 **Criterio de salida:**
 - [x] Buscar "El Zombie" solo encuentra historial, notas del nombre anterior, una maquinita del arcade (se cambia en 4.11) y el lugar **El Zombie [DEV]**, que una persona renombra en Roblox
