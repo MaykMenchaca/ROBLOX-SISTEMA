@@ -85,6 +85,10 @@ local function animar(pieza, movil, numero, sitio, escala)
 			)
 		end
 	end
+	if movil.Kind == "Fan" then -- aspas: las gira WindController cuando hay viento
+		CollectionService:AddTag(pieza, "WindFan")
+		return
+	end
 	if movil.Kind ~= "Spin" and not movil.Phase then
 		pieza:SetAttribute("Phase", numero * 1.3) -- que no vayan todas al mismo tiempo
 	end
@@ -328,6 +332,17 @@ return function(datos, prefijo)
 			parte.Parent = padre
 			cuenta[tipo] = (cuenta[tipo] or 0) + 1
 		end
+	end
+
+	-- Zonas donde el ventilador te hace volar.
+	for _, v in datos.vientos or {} do
+		local centro, medida = Vector3.new(unpack(v.centro)), Vector3.new(unpack(v.medida))
+		local sitio = lugar(centro.X, centro.Y, centro.Z)
+		local zona = invisible("Viento", "box", sitio, medida, false)
+		zona:SetAttribute("Push", Vector3.new(unpack(v.empuje)))
+		zona:SetAttribute("Height", CENTRO.Y + v.altura)
+		CollectionService:AddTag(zona, "WindZone")
+		zona.Parent = carpetas.Marcas
 	end
 
 	-- 4) Datos del mapa. Con agua, caer por debajo de su nivel te regresa a piso firme.

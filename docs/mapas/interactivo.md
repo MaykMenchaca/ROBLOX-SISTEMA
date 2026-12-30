@@ -48,6 +48,7 @@ Las piezas que se mueven por su cuenta van en `MOVILES` (un renglón por modelo,
 | `Swing` | flipper: descansa, da un golpe rápido y regresa | `Pivot`, `Axis`, `Angle` (radianes, con signo), `Period` |
 | `Roll` | bola que va y viene rodando | `Offset`, `Period`. El radio sale del alto de la pieza |
 | `Bump` | tope quieto: te rebota y brilla | — |
+| `Fan` | aspas de ventilador: solo giran cuando hay viento. Recibe `WindFan` en vez de `Obstacle` | `Speed`, `Pivot`, `Axis` |
 
 - `Knock` (studs por segundo) dice cuánto empuja; sin él no empuja. `Phase` (parte del ciclo, de 0 a 1) desfasa; sin ella, cada copia va a su tiempo.
 - `Local` = 1: `Pivot`, `Offset` y `Axis` se miden desde la copia y giran con ella. Úsalo si pones varias copias del mismo modelo.
@@ -55,6 +56,7 @@ Las piezas que se mueven por su cuenta van en `MOVILES` (un renglón por modelo,
 
 Un mapa de Estampida trae además `zonas` en `extras.json`: `ZonaA` (X negativa) y `ZonaB`, cada una con `n`, `centro` y `medida`. Los colores de neón van en `neon`: nombre del modelo y color de 0 a 255.
 
+- `viento(centro, medida, empuje, altura)` en la escena crea una zona de viento (`WindZone`). `VUELOS` da los segundos de vuelo de cada lanzador, para que no peguen en el techo.
 - Un modelo llamado `Campana` recibe solo la etiqueta `EventBell`.
 - `luz` (`alcance`, `brillo`) cambia la fuerza de los focos `Luz`; sin ella son 26 studs y 0.7.
 
@@ -70,6 +72,8 @@ Una pieza = una parte (`BasePart`), no un modelo. Las posiciones son del mundo (
 | `EventDoor` | `Group`, `Offset` Vector3 (sube su propia altura), `Duration` (6) | Se guarda en la posición **cerrada**; abierta = cerrada + `Offset`. Mientras se mueve no choca, así que no sirve de elevador. Las mallas de la misma puerta llevan la misma etiqueta y atributos. |
 | `EventLight` | — | Una luz, una pieza de neón, o una pieza con luces dentro. |
 | `EventBell` | `Pivot` Vector3, `Axis` Vector3 | Campana que se mece y suena en el aviso de la niebla. Va en un modelo que siempre está cargado, para que se oiga desde todo el mapa. |
+| `WindFan` | `Axis` Vector3, `Speed` (10) | Aspas que giran con el viento sobre el centro de su pieza. |
+| `WindZone` | `Push` Vector3 (0 = solo sube), `Height` (altura del mundo) | Caja invisible. Solo se lleva a quien va en el aire dentro de ella: su cara de abajo va más alta que quien está parado en la mesa. |
 | `TideWater` | `LowY`, `HighY` | Se guarda en la posición **baja**; en la marea sube `HighY` − `LowY`. |
 
 El código distingue lobby y mapa por la distancia (`Config.LOBBY_MIN_Z`), no por la altura: puede haber islas o azoteas tan altas como haga falta.
@@ -84,6 +88,7 @@ Cada mapa tiene uno en `Maps.luau`. El servidor escoge el momento, avisa 3 segun
 | Esmeralda | `Tide` | el agua sube y tapa las islas bajas unos 20 segundos. Tocar el agua no convierte: regresas a piso firme |
 | Pueblo | `Fog` | dobla la campana de la iglesia, sube la niebla 18 segundos, se apagan los faroles y las tablas de 6 casas se abren. Los zombies pierden el resplandor verde: solo se les ven los ojos |
 | Hospital | `Blackout` | se va la luz 16 segundos, brillan los letreros y las cápsulas, y se abren 6 puertas selladas. El elevador sigue andando |
+| Salón Gigante | `Wind` | se prenden los ventiladores 16 segundos: si brincas, el viento te lleva de una mesa a otra, y 2 remolinos te suben del piso. Se abren 3 puertas de papel |
 
 ## Reglas
 

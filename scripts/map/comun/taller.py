@@ -6,7 +6,7 @@ from kit import *; import kit,mesh
 from math import sin,cos,pi,radians as rad,degrees as deg,hypot,atan2
 t0=time.time(); bpy.ops.wm.read_factory_settings(use_empty=True); R=random.Random(11)
 RAPIDO=bool(os.environ.get('RAPIDO')); FOTO=os.environ.get('FOTO')
-Ms={}; I=[]; COL={}; MARCAS=[]; PUERTAS=[]; MOVILES=[]; NEON={}; P={}; LUZ={}; FOTOLUZ=dict(sol='#AFC6FF',fuerza=2.2,cielo='#7E95C6',ambiente=.75)   # luz de las fotos rápidas: de noche
+Ms={}; I=[]; COL={}; MARCAS=[]; PUERTAS=[]; MOVILES=[]; VIENTOS=[]; VUELOS={}; NEON={}; P={}; LUZ={}; FOTOLUZ=dict(sol='#AFC6FF',fuerza=2.2,cielo='#7E95C6',ambiente=.75)   # luz de las fotos rápidas: de noche
 def mod(n): Ms[n]=Mod(n); return Ms[n]
 def tr(x,y,z=0,rz=0): return M.Translation((x,y,z))@M.Rotation(rz,4,'Z')
 def pon(n,x=0,y=0,z=0,rz=0,s=1): I.append((n,tr(x,y,z,rz)@M.Scale(s,4)))
@@ -19,6 +19,9 @@ def puerta(n,grupo,T,centro,medida,sube,dur=None):
     I.append((n,T)); d=dict(n=n,grupo=grupo,centro=list(T@V(centro)),giro=giro(T),medida=list(medida),recorrido=list(sube))
     if dur: d['duracion']=dur
     PUERTAS.append(d)
+def viento(centro,medida,empuje,altura):
+    "zona donde el ventilador te hace volar durante el evento: hacia dónde empuja (studs/s) y a qué altura te lleva"
+    VIENTOS.append(dict(centro=list(centro),medida=list(medida),empuje=list(empuje),altura=altura))
 def cara(m,pts,col,mt=None):
     b=bmesh.new(); f=b.faces.new([b.verts.new(p) for p in pts]); f.normal_update(); return m.add(b,mt or M(),col)
 def copia(dst,src,mt):
@@ -127,8 +130,9 @@ def terminar(nombre,fotos=()):
         for n,mt in I:
             for sh,c,sz,rz in COL.get(n,[]): k=mt.to_scale().x; cols.append([sh]+_yup(mt@V(c))+[mt.to_euler('ZYX').z+rz]+[v_*k for v_ in(sz[0],sz[2],sz[1])])
         for d in PUERTAS: d.update(centro=_yup(d['centro']),recorrido=_yup(d['recorrido']),medida=[d['medida'][0],d['medida'][2],d['medida'][1]])
+        for d in VIENTOS: d.update(centro=_yup(d['centro']),empuje=_yup(d['empuje']),medida=[d['medida'][0],d['medida'][2],d['medida'][1]])
         for d in MOVILES: d.update({k:_yup(d[k]) for k in('Pivot','Offset','Axis') if k in d})
-        json.dump(dict(cols=cols,marcas=[[t,d]+_yup(mt.to_translation())+[mt.to_euler('ZYX').z] for t,d,mt in MARCAS],puertas=PUERTAS,moviles=MOVILES,neon=NEON,luz=LUZ),open('extras.json','w',encoding='utf-8'),ensure_ascii=False)
+        json.dump(dict(cols=cols,marcas=[[t,d]+_yup(mt.to_translation())+[mt.to_euler('ZYX').z] for t,d,mt in MARCAS],puertas=PUERTAS,moviles=MOVILES,vientos=VIENTOS,vuelos=VUELOS,neon=NEON,luz=LUZ),open('extras.json','w',encoding='utf-8'),ensure_ascii=False)
     json.dump(man,open('manifiesto%d.json'%(PARTE[0] if PARTE else 0),'w',encoding='utf-8')); print('mallas listas',len(man),round(time.time()-t0,1))
 def fotografiar(fotos):
     "fotos rápidas para revisar la forma sin abrir Roblox. FOTO=nombre, o FOTO=todas; CHOQUES=1 enseña los choques"
