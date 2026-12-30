@@ -1,6 +1,6 @@
 # Subfases del proyecto — fuente de verdad
 
-Este archivo define las **81 subfases** de "Atrapa al Humano" y es de donde salen los issues del [tablero](https://github.com/users/MaykMenchaca/projects/1).
+Este archivo define las **82 subfases** de "Atrapa al Humano" y es de donde salen los issues del [tablero](https://github.com/users/MaykMenchaca/projects/1).
 - Para crear o completar issues: `/orquestador tablero` (o `bash scripts/tablero/crear-issues.sh`). El script **no borra ni reescribe** nada: solo crea lo que falta y completa etiquetas, milestone y tablero.
 - Si cambias una subfase, hazlo por PR como cualquier cambio. El resumen por fase está en [../PLAN.md](../PLAN.md).
 
@@ -1408,6 +1408,30 @@ Las fiestas de diciembre caen en la Fase 1: ritmo más lento esperado.
 - [x] El elevador lleva al jugador sin aplastarlo ni dejarlo caer al hueco
 - [ ] Una partida con varias personas usa los dos pisos y la azotea
 - [ ] En un teléfono de verdad se ve el camino en el apagón y no va lento
+
+### 4.32 · Salón Gigante
+- **Fase:** 4
+- **Tipo:** mapa
+- **Etiquetas:** tarea, mapa, código
+- **Área:** Mapas y arte
+- **Semanas:** —
+- **Depende de:** 4.19, 4.24
+- **Decisión pendiente:** ¿entra al lanzamiento?
+- **Agentes:** programador-luau, auditor-mundo, probador
+- **Skills:** roblox-dev:roblox-performance
+- **Issue:**
+
+**Objetivo:** un mapa de día y colorido en el que el jugador es del tamaño de un lápiz.
+
+**Entregables:**
+- Salón de clases completo con mesas, librero, repisa y túneles, y evento del viento
+- `docs/mapas/salon.md`
+
+**Criterio de salida:**
+- [ ] Se llega a todas las apariciones, power-ups, palancas y tirolesas (falta subir jugando a la repisa de juguetes)
+- [x] El viento lleva al jugador de una mesa a otra y lo suelta al terminar
+- [ ] Una partida con varias personas usa el piso, las mesas y las repisas
+- [ ] En un teléfono de verdad no va lento
 
 ---
 

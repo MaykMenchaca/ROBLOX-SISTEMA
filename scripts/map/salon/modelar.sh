@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Dibuja la muestra del Salón Gigante en Blender (4 procesos a la vez) y deja las mallas en build/salon/mallas.
+# Dibuja el Salón Gigante en Blender (4 procesos a la vez) y deja las mallas en build/salon/mallas.
 # Uso, desde la raíz del repo: bash scripts/map/salon/modelar.sh v1
 # Sin sombras (un proceso): RAPIDO=1 bash … v1    Solo fotos: FOTO=todas bash … v1  (CHOQUES=1 enseña lo que choca)
 # Necesita modelos-3d/plaza/ con fredoka.ttf.

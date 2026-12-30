@@ -42,6 +42,12 @@ local TEXTS: { [string]: Texts } = {
 		finish = "SE FUE LA NIEBLA",
 		color = Colors.Turquoise,
 	},
+	Wind = {
+		warning = "LLEGA EL VIENTO EN",
+		start = "¡VIENTO! ¡SALTA Y VUELA!",
+		finish = "SE FUE EL VIENTO",
+		color = Colors.Yellow,
+	},
 }
 
 -- Valor original de una propiedad, para dejar el foco como estaba.

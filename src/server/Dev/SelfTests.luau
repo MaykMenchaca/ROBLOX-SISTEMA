@@ -63,6 +63,7 @@ local DoorRules = require(ReplicatedStorage.Shared.DoorRules)
 local FlashlightRules = require(ReplicatedStorage.Shared.FlashlightRules)
 local FogRules = require(ReplicatedStorage.Shared.FogRules)
 local MapEventRules = require(ReplicatedStorage.Shared.MapEventRules)
+local WindRules = require(ReplicatedStorage.Shared.WindRules)
 local MetroRules = require(ReplicatedStorage.Shared.MetroRules)
 local TideRules = require(ReplicatedStorage.Shared.TideRules)
 local WeeklyRules = require(ReplicatedStorage.Shared.WeeklyRules)
@@ -2285,6 +2286,38 @@ function SelfTests.run(): (number, number)
 			check("apagón de noche no es negro", dark.ambient.R > 0.15 and dark.fog ~= nil)
 		end
 
+		-- Viento: ventiladores y zonas que te llevan volando
+		check("viento apagado", WindRules.targetPower("", "Idle") == 0)
+		check("viento de otro evento", WindRules.targetPower("Fog", "Active") == 0)
+		check("viento al máximo", WindRules.targetPower("Wind", "Active") == 1)
+		local soft = WindRules.targetPower("Wind", "Warning")
+		check("viento avisa suave", soft > 0 and soft < 1)
+		check("ventilador sin brincos", WindRules.spin(0, 1, 0.1) < 0.1)
+		check("ventilador llega y no se pasa", WindRules.spin(0.99, 1, 1) == 1)
+		check("ventilador se apaga", WindRules.spin(0.05, 0, 1) == 0)
+		local gust: WindRules.Zone = {
+			cframe = CFrame.new(0, 40, 0),
+			size = Vector3.new(100, 40, 20),
+			push = Vector3.new(36, 0, 0),
+			height = 37,
+		}
+		check("dentro del viento", WindRules.contains(gust, Vector3.new(49, 25, -9)))
+		check("fuera del viento", not WindRules.contains(gust, Vector3.new(0, 25, 11)))
+		check("el piso no tiene viento", not WindRules.contains(gust, Vector3.new(0, 4, 0)))
+		-- Brincar de la mesa (cuerpo a 26) y volar dos segundos, cuadro por cuadro.
+		local flying, speed = Vector3.new(-40, 26, 0), Vector3.new(0, 50, 0)
+		local lowPoint, highPoint = flying.Y, flying.Y
+		for _ = 1, 120 do
+			speed = WindRules.velocity(gust, flying, speed, Vector3.zero, 1 / 60)
+			flying += speed / 60
+			lowPoint, highPoint = math.min(lowPoint, flying.Y), math.max(highPoint, flying.Y)
+		end
+		check("viento cruza de mesa a mesa", flying.X > 15)
+		check("viento te lleva a su altura", math.abs(flying.Y - gust.height) < 1)
+		check("viento no te tira ni te estrella", lowPoint >= 26 and highPoint < 50)
+		local aside = WindRules.velocity(gust, flying, speed, Vector3.zAxis, 1)
+		check("en el viento puedes moverte de lado", aside.Z > 12)
+
 		-- Niebla: más cerrada, pero nunca negra
 		local pueblo = Maps.get("Pueblo")
 		local night = pueblo and pueblo.mood
@@ -2349,6 +2382,7 @@ function SelfTests.run(): (number, number)
 		check("oscuro en niebla", SightRules.isDark("Fog", "Active"))
 		check("aviso no es oscuro", not SightRules.isDark("Blackout", "Warning"))
 		check("marea no es oscuro", not SightRules.isDark("Tide", "Active"))
+		check("viento no es oscuro", not SightRules.isDark("Wind", "Active"))
 		check("linternas de noche", SightRules.hasLamps(true, false))
 		check("linternas en el apagón", SightRules.hasLamps(false, true))
 		check("sin linternas de día", not SightRules.hasLamps(false, false))

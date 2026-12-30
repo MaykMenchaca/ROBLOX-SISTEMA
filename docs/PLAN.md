@@ -171,6 +171,7 @@ Cada línea es una subfase: **ID · título** (semanas). Detalle en [plan/SUBFAS
 - 4.23 · Arcade pinball (S10–S11) · jugable; falta el teléfono
 - 4.30 · Pueblo de la Niebla · jugable; falta el teléfono
 - 4.31 · Hospital en Cuarentena · jugable; falta probarlo con más gente y en teléfono
+- 4.32 · Salón Gigante · jugable; falta probarlo con más gente y en teléfono
 
 **4D · Lobby "La Plaza"**
 - 4.25 · Diseño de La Plaza ✔

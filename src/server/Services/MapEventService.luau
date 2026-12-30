@@ -1,5 +1,5 @@
 --!strict
--- MapEventService: dueño del evento de cada mapa (campo `event` de Maps): apagón, marea o niebla.
+-- MapEventService: dueño del evento de cada mapa (campo `event` de Maps): apagón, marea, niebla o viento.
 -- Escoge el momento durante la ronda, avisa EVENT_WARNING segundos antes, lo corre y deja todo
 -- como estaba: al terminar, si la ronda acaba a la mitad o si se cambia de mapa.
 -- El evento vive en 3 atributos de ReplicatedStorage (MapEvent, MapEventStartsAt y
@@ -62,6 +62,8 @@ local function currentEvent(): MapEventRules.EventInfo?
 		ready = #tidePlates() > 0
 	elseif event.kind == "Fog" then
 		ready = true -- la niebla no necesita piezas
+	elseif event.kind == "Wind" then
+		ready = #Pieces.inMap(Pieces.TAGS.WIND_ZONE) > 0
 	else
 		ready = #Pieces.inMap(Pieces.TAGS.EVENT_LIGHT) > 0
 			or DoorService.hasGroup(Pieces.EVENT_GROUP)

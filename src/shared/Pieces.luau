@@ -18,6 +18,8 @@ Pieces.TAGS = table.freeze({
 	EVENT_BELL = "EventBell",
 	TIDE_WATER = "TideWater",
 	LIFT_DOOR = "LiftDoor",
+	WIND_FAN = "WindFan",
+	WIND_ZONE = "WindZone",
 })
 
 -- Grupo de puertas que abre el evento del mapa (las demás las abre su palanca).

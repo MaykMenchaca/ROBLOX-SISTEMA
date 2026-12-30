@@ -35,7 +35,9 @@ def fila(v):
 
 
 def vuelo(a, b, sube):
-    # Segundos de vuelo: el que trae la escena (lanzamientos: [de, a, z, z, segundos]) o uno según la distancia.
+    # Segundos de vuelo: el que trae la escena (vuelos: {número: segundos}, o lanzamientos: [de, a, z, z, segundos])
+    # o uno según la distancia.
+    if a[1] in ex.get('vuelos', {}): return ex['vuelos'][a[1]]
     for l in ex.get('lanzamientos', []):
         if abs(l[0][0] - a[2]) + abs(-l[0][1] - a[4]) < 3: return l[4]
     lejos = ((a[2] - b[2]) ** 2 + (a[4] - b[4]) ** 2) ** .5
@@ -62,6 +64,7 @@ L += ['\t},', '\tvuelos = {'] + ['\t\t["%s"] = %s,' % (m[1], num(vuelo(m, llegad
 L += ['\t},', '\tpuertas = {'] + ['\t\t%s,' % tabla(p) for p in ex.get('puertas', [])]
 L += ['\t},', '\tmoviles = {'] + ['\t\t%s,' % tabla(p) for p in ex.get('moviles', [])]
 L += ['\t},']
+if ex.get('vientos'): L += ['\tvientos = {'] + ['\t\t%s,' % tabla(v) for v in ex['vientos']] + ['\t},']
 if ex.get('agua'): L += ['\tagua = %s,' % tabla(ex['agua'])]
 if ex.get('luz'): L += ['\tluz = %s,' % tabla(ex['luz'])]
 if ex.get('zonas'): L += ['\tzonas = {'] + ['\t\t%s,' % tabla(z) for z in ex['zonas']] + ['\t},']

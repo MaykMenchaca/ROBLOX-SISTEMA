@@ -9,6 +9,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Agregado
 
+- Mapa nuevo "Salón Gigante" (Infección, de día y colorido): eres del tamaño de un lápiz en un salón de clases enorme. Subes por sillas y libros, cruzas por reglas, te escondes en mochilas y en el túnel de los ratones, y subes en globos a la repisa de juguetes. Cuando se prenden los ventiladores, brincas y el viento te lleva volando de una mesa a otra.
 - El juego ya tiene nombre en inglés, **Grab the Human!**, y así sale en el letrero gigante del lobby.
 - Letreros de los mapas y del lobby en inglés (GROCERY, CINEMA, EMERGENCY, MULTIBALL…). Los tableros e instrucciones van en inglés y español: tabla de la semana, práctica, poderes, palancas y paradas del metro. La votación tiene fotos nuevas de Ciudad, Esmeralda y Arcade.
 - Repaso de choques en los 5 mapas y el lobby: ya no se atraviesan coches, árboles, faroles, camas, tirolesas ni letreros, y se quitaron las superficies que parpadeaban. En los pedestales de poderes del lobby ya no se enciman las letras.

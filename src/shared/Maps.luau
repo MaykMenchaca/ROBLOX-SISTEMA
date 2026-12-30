@@ -173,11 +173,30 @@ local LIST: { [string]: MapInfo } = {
 			},
 		},
 	},
+	Salon = {
+		name = "SALÓN GIGANTE",
+		photo = "rbxassetid://97313535129721",
+		modes = { "Infection" },
+		color = Color3.fromRGB(255, 176, 60),
+		event = { kind = "Wind", duration = 16, every = 32 },
+		-- Luz cálida: con la azulada de siempre, las paredes se ven grises.
+		mood = {
+			clockTime = 15,
+			brightness = 2.2,
+			exposure = 0,
+			ambient = Color3.fromRGB(176, 164, 148),
+			outdoorAmbient = Color3.fromRGB(206, 194, 176),
+			airColor = Color3.fromRGB(255, 240, 214),
+			airDecay = Color3.fromRGB(220, 200, 170),
+			airDensity = 0.05,
+			airHaze = 0,
+		},
+	},
 }
 
 local Maps = {
 	DEFAULT = "Patio", -- el modelo de Workspace.Mapa que no dice su id
-	ORDER = table.freeze({ "Ciudad", "Esmeralda", "Arcade", "Pueblo", "Hospital" }), -- orden en los menús
+	ORDER = table.freeze({ "Ciudad", "Esmeralda", "Arcade", "Pueblo", "Hospital", "Salon" }), -- orden en los menús
 	LIST = LIST,
 }
 
