@@ -9,6 +9,17 @@ Quien modela pone **marcas** en su escena de Blender. El constructor las convier
 - Los modelos no chocan: todo choque va en `COL` con cajas y cilindros simples. Nada de pisos con huecos.
 - Tope por mapa *(propuesta)*: 300,000 triángulos en total, 60 mallas distintas y 350 piezas. Repetir modelos no cuesta casi nada; hacer distintos, sí.
 - Alrededor hay un muro invisible, disimulado con edificios, riscos o agua.
+- **Letreros en inglés.** Solo los tableros e instrucciones van en los dos idiomas: inglés grande arriba y español abajo.
+
+## Revisar que nada se encime
+
+Antes de subir un mapa, corre la revisión. Encuentra piezas que se atraviesan o que parpadean y les toma foto:
+
+```bash
+REVISAR=1 bash scripts/map/hospital/modelar.sh rev
+```
+
+Con Ciudad, Esmeralda, Plaza y Arcade agrega `RAPIDO=1`. Los resultados quedan en `build/<mapa>/rev/`. No todo lo que reporta está mal: un poste en el piso o una rama en su tronco se tocan a propósito, así que mira las fotos. Si mueves una escalera o un puente, comprueba también que se siga pudiendo pasar.
 
 ## Marcas (`MARCAS` en la escena: tipo, dato, lugar)
 

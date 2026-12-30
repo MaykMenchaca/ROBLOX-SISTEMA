@@ -29,16 +29,17 @@ local LUZ_PORTAL = {
 	Remolino3 = Color3.fromRGB(240, 110, 255),
 }
 local HABILIDADES = {
-	Water = { "PISTOLA DE AGUA", "Humano", AZUL },
-	Pusher = { "BATE INFLABLE", "Humano", AZUL },
-	Leap = { "SALTO", "Zombie", VERDE },
-	Roar = { "RUGIDO", "Zombie", VERDE },
+	Water = { "WATER BLASTER", "Pistola de agua", "Human / Humano", AZUL },
+	Pusher = { "BOUNCY BAT", "Bate inflable", "Human / Humano", AZUL },
+	Leap = { "LEAP", "Salto", "Zombie", VERDE },
+	Roar = { "ROAR", "Rugido", "Zombie", VERDE },
 }
+-- El nombre lo trae la esfera (BuffController); aquí va solo qué hace, debajo de ella.
 local PODERES = {
-	Energy = { "ENERGÍA", "Llena tu energía", AMARILLO },
-	Shield = { "ESCUDO", "No te agarran 3 s", AZUL },
-	Recharge = { "RECARGA", "Habilidad lista", Color3.fromRGB(200, 160, 255) },
-	Scent = { "OLFATO", "Marca al más cercano", Color3.fromRGB(255, 140, 120) },
+	Energy = { "Full energy", "Llena tu energía" },
+	Shield = { "No grabs for 3 s", "No te agarran 3 s" },
+	Recharge = { "Ability ready", "Habilidad lista" },
+	Scent = { "Marks the nearest", "Marca al más cercano" },
 }
 
 local function lugar(x, y, z, giro)
@@ -114,27 +115,30 @@ local function invisible(nombre, forma, donde, medida, choca)
 	return parte
 end
 
-local function letrero(parte, textos)
+-- Cartel flotante: cada fila es { texto, alto (0 a 1), color }.
+local function letrero(parte, filas, tamano, altura)
 	local cartel = Instance.new("BillboardGui")
-	cartel.Size = UDim2.fromScale(5.4, 1.9)
-	cartel.StudsOffset = Vector3.new(0, 2.6, 0)
+	cartel.Size = tamano
+	cartel.StudsOffset = Vector3.new(0, altura, 0)
 	cartel.DistanceLowerLimit = 24 -- de cerca no crece más
 	cartel.MaxDistance = 75
 	cartel.LightInfluence = 0
-	for fila = 1, 2 do
+	local desde = 0
+	for _, fila in filas do
 		local texto = Instance.new("TextLabel")
-		texto.Size = UDim2.fromScale(1, if fila == 1 then 0.58 else 0.42)
-		texto.Position = UDim2.fromScale(0, if fila == 1 then 0 else 0.58)
+		texto.Size = UDim2.fromScale(1, fila[2])
+		texto.Position = UDim2.fromScale(0, desde)
 		texto.BackgroundTransparency = 1
 		texto.TextScaled = true
 		texto.Font = Enum.Font.FredokaOne
-		texto.TextColor3 = if fila == 1 then textos[3] else Color3.new(1, 1, 1)
-		texto.Text = textos[fila]
+		texto.TextColor3 = fila[3] or Color3.new(1, 1, 1)
+		texto.Text = fila[1]
 		local borde = Instance.new("UIStroke")
 		borde.Thickness = 2
 		borde.Color = Color3.fromRGB(35, 38, 74)
 		borde.Parent = texto
 		texto.Parent = cartel
+		desde += fila[2]
 	end
 	cartel.Parent = parte
 end
@@ -293,12 +297,19 @@ return function(datos, prefijo)
 			parte = invisible("Habilidad" .. dato, "box", donde, Vector3.one, false)
 			parte:SetAttribute("SkillId", dato)
 			CollectionService:AddTag(parte, "TrainingPad")
-			letrero(parte, HABILIDADES[dato])
+			local h = HABILIDADES[dato]
+			letrero(
+				parte,
+				{ { h[1], 0.46, h[4] }, { h[2], 0.3 }, { h[3], 0.24 } },
+				UDim2.fromScale(5.8, 2.5),
+				2.6
+			)
 		elseif tipo == "Poder" then
 			parte = invisible("Poder" .. dato, "box", donde, Vector3.one, false)
 			parte:SetAttribute("BuffId", dato)
 			CollectionService:AddTag(parte, "BuffPractice")
-			letrero(parte, PODERES[dato])
+			local p = PODERES[dato]
+			letrero(parte, { { p[1], 0.52 }, { p[2], 0.48 } }, UDim2.fromScale(5.4, 1.2), -2)
 		elseif tipo == "Tabla" then
 			parte = invisible("TablaSemana", "box", donde, Vector3.new(14.6, 7.9, 0.1), false)
 			CollectionService:AddTag(parte, "WeeklyBoard")

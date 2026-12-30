@@ -449,7 +449,7 @@ while r_<18.4:
     for i in range(n_): F_.anillo((0,0,-.1),r_+.1,r_+3.2,.3,esc(H(('arena2','crema','roca4')[int(r_/3.4)%3]),R.uniform(.97,1.04)),2*math.pi*(i+.02*0)/n_+.12/r_,2*math.pi*(i+1)/n_-.12/r_,3)
     r_+=3.4
 COL['Fuente']=[('cyl',(0,0,1),(14,14,2),0),('cyl',(0,0,5),(6,6,9),0)]; usa('Fuente',0,0,0,r=19)
-for n,x,y,r in(('CasaA',28,29,9),('CasaA',-29,29,9),('CasaC',39,-13,7.4),('CasaC',-38,-14,7.4),('CasaB',18,-37,6.6)): usa(n,x,y,.2,math.atan2(y,x)-math.pi/2,r=r+3); ald.dis.append((x*.8,y*.8,3))
+for n,x,y,r in(('CasaA',28,29,9),('CasaA',-27,31.5,9),('CasaC',39,-13,7.4),('CasaC',-38,-14,7.4),('CasaB',18,-37,6.6)): usa(n,x,y,.2,math.atan2(y,x)-math.pi/2,r=r+3); ald.dis.append((x*.8,y*.8,3))
 # ---- Cerro del Mirador: roca con un camino en espiral que sube a la cima
 S_=mod('Cerro'); G=40; zr=lambda t:6+16*min(t,2); ro=lambda t:42-9*t; F=[]; TH=rad(-60)
 PER=((-1.7,0),(-1.5,.35),(-.2,.35),(.7,-.7),(1.0,-2.6),(.2,-3.4),(.9,-6.4),(-.3,-7.4),(-.6,-10.6),(-2.6,-12),(-3.4,-14.6),(-5.2,-16.2))
@@ -525,7 +525,7 @@ def hongo(m,x,y,z,r,col,col2,L=None,z0=0):
     torno(m,[(.02,z),(r*.55,z-.02),(r*.9,z-.12),(r*1.0,z-1.0),(r*1.02,z-2.4),(r*.93,z-3.1),(r*.55,z-2.2),(r*.24,z-1.9)],26,lambda d,c:H(col) if d[0]<2 else H(col2) if d[0]<4 else H('crema') if d[1]%2 else H('roca4'),M.Translation((x,y,0)))
     q=r*.24; serpiente(m,[(x,y,z-1.7),(x,y,z0+(z-z0)*.6),(x,y,z0+(z-z0)*.25),(x,y,z0-.6)],[q*1.05,q*.9,q*1.05,q*1.5],12,lambda j,i:H('crema') if j%2 else H('blanco')); m.toro((x,y,z0+(z-z0)*.62),q*1.25,q*.3,P['blanco'],16,6)
     for i in range(7): a=i*.898+x; d=r*(.45 if i%2 else .76); m.cyl((x+d*math.cos(a),y+d*math.sin(a),z+.02),r*(.13 if i%2 else .1),.16,P['blanco'],12,smooth=False)
-    if L is not None: L.append(('cyl',(x,y,z-1.3),(2*r*.97,2*r*.97,2.6),0)); L.append(('cyl',(x,y,(z+z0)/2-1.3),(q*2.3,q*2.3,z-z0-2.4),0)); obs(x,y,q*1.5+1)
+    if L is not None: L.append(('cyl',(x,y,z-1.3),(2*r*.97,2*r*.97,2.6),0)); L.append(('cyl',(x,y,(z+z0)/2-1.3),(q*2.3,q*2.3,z-z0-2.4),0)); obs(x,y,q*1.5+1); ALTOS.append((x,y,r+5))
 for (x,y,z,r),(a,b) in zip(LH,(('mor','mor2'),('coral','#D94A44'),('rosa','#D95AA6'),('mor','mor2'))): hongo(HG,x,y,z,r,a,b,CH)
 for x,y,z,r,a,b in((94,38,9,4.5,'coral','#D94A44'),(100,-20,12,5,'rosa','#D95AA6'),(90,-10,6,3,'mor','mor2'),(147,54,8,4,'coral','#D94A44'),(163,34,5,2.6,'rosa','#D95AA6')): hongo(HG,x,y,z,r,a,b,CH)
 COL['Hongos']=CH; I.append(('Hongos',M()))
@@ -551,7 +551,7 @@ X_=mod('Cristalon');
 for x,y,r,h,i_,az in((0,0,4.6,40,.04,0),(4,2,3,27,.22,.4),(-3.6,3,2.8,24,.26,2.4),(-1,-4.4,3.2,30,.16,-1.8),(4.4,-3.2,2.2,17,.4,-.6),(-5,-1.5,2.2,15,.45,3.4),(1,5.2,2,13,.45,1.4)): cristal(X_,x,y,0,r,h,i_,az)
 for i in range(12): a=i*.5236; X_.ball((7.4*math.cos(a),7.4*math.sin(a),.3),1.9+.6*(i%3),P[('roca1','roca2','roca4')[i%3]],1,(1.2,1.1,.8),.3,smooth=False)
 COL['Cristalon']=[('cyl',(0,0,9),(16,16,19),0),('cyl',(0,0,25),(8,8,16),0)]; usa('Cristalon',112,-98,6,r=12)
-for x,y,s_,a in((90,-112,1.1,1),(132,-84,1.25,2),(120,-130,1.0,4),(147,-100,.9,.5)): usa('Racimo',x,y,6,a,s_,5)
+for x,y,s_,a in((85.5,-109,1.1,1),(132,-84,1.25,2),(120,-130,1.0,4),(150.5,-93,.9,.5)): usa('Racimo',x,y,6,a,s_,5)
 u=V((96,-84)).normalized(); usa('ArcoRoca',80.5,-70.4,6,math.atan2(-84,96)+math.pi/2,1,r=3)
 # ---- playa: concha gigante atravesable
 Q_=mod('ConchaGigante'); k=18; T=M.Translation((-104,-122,-7))@M.Rotation(rad(35),4,'Z'); A=[];B=[]; nn=16
@@ -575,7 +575,7 @@ ID=[0]
 def lanza(a,b,za,zb,caida=True):
     ID[0]+=1; usa('Geiser',*a,za,ID[0],r=6); pon('Chorro',*a,za+.6); marca('LanzadorA',ID[0],*a,za+.95); usa('Llegada',*b,zb,r=5); marca('LanzadorB',ID[0],*b,zb+.15); LANZ.append((a,b,za,zb,round(1.15+math.dist(a,b)/330+max(0,zb-za)/160,2)))   # último: segundos de vuelo
 LANZ=[]
-lanza((-14,-41),(74,64),0,44); lanza((13,154),(66,78),38,44); lanza((-84,-130),(-158,14),-7,18); lanza((90,86),(108,36),44,0); lanza((144,130),(47,122),-7,6); lanza((132,-24),(84,82),19.5,44); lanza((22,-130),(98,-112),-7,6); lanza((100,-127),(26,10),6,0); lanza((-140,132),(-46,120),8,6)
+lanza((-14,-41),(74,64),0,44); lanza((13,154),(66,78),38,44); lanza((-82,-134.5),(-158,14),-7,18); lanza((93,81),(108,36),44,0); lanza((144,130),(47,122),-7,6); lanza((132,-24),(84,82),19.5,44); lanza((22,-130),(98,-112),-7,6); lanza((100,-127),(26,10),6,0); lanza((-140,132),(-46,120),8,6)
 CU=mod('Cuerdas'); I.append(('Cuerdas',M()))
 def tiro(i,a,b,za,zb):
     d=(V(b)-V(a)).normalized(); an=math.atan2(d.y,d.x)
@@ -586,7 +586,7 @@ tiro(1,(20.5,128.2),(42,12),38,0); tiro(2,(83.3,52),(101,-74),44,6); tiro(3,(-13
 for i,(x,y,z,a) in enumerate(((-126,40,0,rad(-20)),(138,-104,6,rad(-80)),(-106,138,8,rad(-40)))):
     usa('Parada',x,y,z,a,r=9); marca('Metro',i+1,x,y,z+.55,a); I.append(('Numero%d'%(i+1),M.Translation((x,y,z))@M.Rotation(a,4,'Z')@M.Translation((0,3.4,14.2))))
 for p,z,g in PAL: usa('Palanca',*p,z,r=4); marca('Palanca',g,*p,z+1.7)
-for x,y,z in((-120,-19,0),(138,26,0),(48,-28,0),(-22,-122,-7),(-68,-116,-7),(-122,-86,-7),(116,124,-7),(84,-90,6),(-96,104,8),(30,-104,-7),(-176,-40,0),(-47,-25,0),(-54,99,6),(54,160,6),(136,51,0)): usa('HongoTramp',x,y,z+.15,0,1,5); marca('Trampolin','',x,y,z+2.1)
+for x,y,z in((-120,-19,0),(138,26,0),(49.5,-23,0),(-22,-122,-7),(-68,-116,-7),(-125,-92,-7),(116,124,-7),(84,-90,6),(-100,101,8),(30,-104,-7),(-176,-40,0),(-47,-25,0),(-54,99,6),(54,160,6),(136,51,0)): usa('HongoTramp',x,y,z+.15,0,1,5); marca('Trampolin','',x,y,z+2.1)
 SP=[(13,0,0),(-13,0,0),(9,-12,0),(-10,11,0),(-8,96,6),(16,92,6),(56,140,6),(-104,-18,0),(-140,-46,0),(-152,-8,18),(122,24,0),(116,-14,0),(104,-84,6),(122,-112,6),(-112,120,8),(-126,92,8)]
 for i,(x,y,z) in enumerate(SP): marca('Spawn','',x,y,z+.15); obs(x,y,3.4)
 BU=[(-139,1,0),(10,146,38),(150,-7,15),(81,71,44),(-142,112,8),(-104,-122,-7),(6,-136,-7),(134,140,-7)]
@@ -597,6 +597,7 @@ for i,d_ in enumerate((dict(n='Esmeralda',Kind='Spin',Speed=.5,nota='el hito: gi
  dict(n='Rueda',Kind='Spin',Speed=.6,Axis=[math.cos(wa),math.sin(wa),0],nota='rueda del molino: gira sobre su eje horizontal; su choque es fijo y ya va en cols'),dict(n='Chorro',Kind='Slide',Offset=[0,0,3],Period=1.6,nota='chorro de cada géiser, sin choque; sube y baja'),
  dict(n='Nube',Kind='Slide',Offset=[24,0,0],Period=60,nota='nubes lejanas, muy despacio'))): MOVILES.append(d_)
 # ---------- árboles y plantas, sin encimarse
+ALTOS+=[(118,139,9),(128,130,9),(133,120,9),(142,113,9),(95,153,9),(108.5,152.5,12)]; obs(108.5,152.5,12)      # platos y cangrejo de coral: ningún helecho los atraviesa
 FINO={n:IS[n] for n in CI}; FINO['Meseta']=mes
 def dlin(x,y,z,al):
     d=99
@@ -699,7 +700,7 @@ with azar(53):
         h=hueco(cri,8.6,6.5)
         if h: pantalla(GE,*h,6.1,math.atan2(h[1]+98,h[0]-112)+math.pi/2+(.5 if k_%2 else -.4),CG,'gema'); print('modelado: pantalla de cristal en',h)
 COL['Gemas']=CG; I.append(('Gemas',M()))
-for x,y,z,s_,a in((TX-5.5,TY+5.8,5.9,.8,1),(143.5,-119.5,6,1.0,2),(106,-137.5,6,.9,0),(76.5,-82.5,6,.9,3)): brillo(x,y,z,s_,a)
+for x,y,z,s_,a in((TX-5.5,TY+5.8,5.9,.8,1),(143.5,-119.5,6,1.0,2),(106,-137.5,6,.9,0),(76.5,-88.5,6,.9,3)): brillo(x,y,z,s_,a)
 # --- 3) arrecife: ruta alta de corales entre Hongos y el Caracol, cangrejo y corales gigantes
 CO=mod('Corales'); CC_=[]
 def plato(x,y,z,r,c,c2,tallo=True,base=-12):
@@ -721,7 +722,7 @@ with azar(59):
     coral(141,162,-12,40,'coral',1.35,6); coral(163,137,-12,34,'mor',1.2,5); coral(157,152,-12,24,'amar',1.0,5)
     for a,b,w in((141,162,4),(163,137,4),(157,152,3.5)): nuevo(a,b,w)
     # cangrejo-coral: su caparazón es parte de la ruta alta
-    KX,KY=108,150; T=M.Translation((KX,KY,0))@M.Rotation(rad(-98),4,'Z')     # mira hacia el puente
+    KX,KY=108.5,152.5; T=M.Translation((KX,KY,0))@M.Rotation(rad(-98),4,'Z')     # mira hacia el puente
     torno(CO,[(.02,-6.6),(8.5,-6.8),(9.6,-8.5),(9,-12)],12,lambda d,c:P[('arena','roca4','roca1')[d[0]]],M.Translation((KX,KY,0)),smooth=False)
     torno(CO,[(.02,3.95),(5.2,3.9),(6.9,3.0),(7.9,.9),(7.7,-1.0),(6.2,-2.9),(3,-4)],20,lambda d,c:H('#FF8B4A') if d[0]<2 else H('coral') if d[0]<4 else H('piel2'),T)
     for i in range(6): a=i*1.047+.5; CO.cyl(tuple(T@V((3.9*math.cos(a),3.9*math.sin(a),3.93))),.7,.12,P['crema'],8,smooth=False)

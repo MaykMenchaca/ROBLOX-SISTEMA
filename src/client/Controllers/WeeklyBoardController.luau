@@ -20,7 +20,7 @@ local TAG = "WeeklyBoard"
 local PLACES = 5
 local PIXELS_PER_STUD = 50
 local MAX_DISTANCE = 160 -- desde más lejos no se dibuja (studs)
-local CLOCK_INTERVAL = 20 -- cada cuánto se actualiza "SE REINICIA EN" (segundos)
+local CLOCK_INTERVAL = 20 -- cada cuánto se actualiza "RESETS IN" (segundos)
 local MEDALS = { Colors.Gold, Color3.fromRGB(205, 215, 230), Color3.fromRGB(225, 145, 80) }
 
 type Row = { root: Frame, place: TextLabel, photo: ImageLabel, name: TextLabel, score: TextLabel }
@@ -28,8 +28,8 @@ type Column = { rows: { Row }, empty: TextLabel }
 type Board = { gui: SurfaceGui, columns: { [string]: Column }, own: TextLabel, clock: TextLabel }
 
 local COLUMNS: { { id: WeeklyRules.Category, title: string, color: Color3 } } = {
-	{ id = "Rescues", title = "RESCATES", color = Colors.Human },
-	{ id = "Catches", title = "ATRAPADOS", color = Colors.Zombie },
+	{ id = "Rescues", title = "RESCUES / RESCATES", color = Colors.Human },
+	{ id = "Catches", title = "CATCHES / ATRAPADOS", color = Colors.Zombie },
 }
 
 local WeeklyBoardController = {}
@@ -112,7 +112,7 @@ local function createBoard(part: BasePart): Board
 		for place = 1, PLACES do
 			rows[place] = createRow(frame, place)
 		end
-		local empty = UiTheme.label("Empty", "¡SÉ EL PRIMERO!", Colors.Muted, 34)
+		local empty = UiTheme.label("Empty", "BE THE FIRST!\n¡SÉ EL PRIMERO!", Colors.Muted, 34)
 		empty.Position = UDim2.fromScale(0.05, 0.4)
 		empty.Size = UDim2.fromScale(0.9, 0.2)
 		empty.Parent = frame
@@ -155,10 +155,10 @@ local function refresh()
 	local catches = player:GetAttribute(Attributes.WEEK_CATCHES)
 	local ownText = ""
 	if typeof(rescues) == "number" and typeof(catches) == "number" then
-		ownText = `TÚ: {plural(rescues, "RESCATE", "RESCATES")} · {plural(
+		ownText = `YOU / TÚ: {plural(rescues, "RESCUE", "RESCUES")} · {plural(
 			catches,
-			"ATRAPADO",
-			"ATRAPADOS"
+			"CATCH",
+			"CATCHES"
 		)}`
 	end
 	for _, board in boards do
@@ -185,7 +185,7 @@ end
 local function refreshClock()
 	local left = WeeklyRules.secondsLeft(Workspace:GetServerTimeNow())
 	for _, board in boards do
-		board.clock.Text = `SE REINICIA EN {WeeklyRules.timeText(left)}`
+		board.clock.Text = `RESETS IN / SE REINICIA EN {WeeklyRules.timeText(left)}`
 	end
 end
 

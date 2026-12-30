@@ -50,7 +50,7 @@ m.box((0,Y1-.4,24),(X1-X0,1,1.4),P['blanco'],.2); m.box((X0+.4,(Y0+Y1)/2,24),(1,
 # pizarrón
 BX,BZ=-4,51; T=pared(BX,Y1-1.9,BZ)
 m.box((BX,Y1-.6,BZ),(100,2.4,42),P['madera'],.6); m.box((BX,Y1-1.6,BZ),(95,.8,37),'#2F7D5B',.1); m.box((BX,Y1-3.4,BZ-21.4),(100,6,1.4),P['madera2'],.3); mu.sol('box',(BX,Y1-3.4,BZ-21.4),(100,6,1.4))
-tz=mod('LetrasGis'); I.append(('LetrasGis',M())); texto(tz,'¡CORRE!',21,.9,'#FFFFFF',T@M.Translation((0,1,-.3)))
+tz=mod('LetrasGis'); I.append(('LetrasGis',M())); texto(tz,'RUN!',21,.9,'#FFFFFF',T@M.Translation((0,1,-.3)))
 def gis(pts,c='#FFFFFF',g=.34): tz.tubo([(BX+x,Y1-2.2,BZ+z) for x,z in pts],g,c,4)
 def aro(x,z,r,c='#FFFFFF',n=14,a0=0,a1=2*pi): gis([(x+r*cos(a0+(a1-a0)*i/n),z+r*sin(a0+(a1-a0)*i/n)) for i in range(n+1)],c)
 aro(-41,12,3.2,'#FFE36B'); [gis([(-41+4.3*cos(a),12+4.3*sin(a)),(-41+6*cos(a),12+6*sin(a))],'#FFE36B') for a in(q*pi/4 for q in range(8))]      # sol
@@ -136,7 +136,7 @@ b=bmesh.new(); bmesh.ops.create_icosphere(b,subdivisions=2,radius=4.4); [setattr
 # ============================================================ sobre las mesas
 so=Zona('SobreMesas',M()); m=so.m; Z=22
 m.box((58,30,Z+5),(7,19,10),P['blanco'],.4,rot=(0,0,pi/2-.08)) if 0 else None
-T=tr(50,33,Z,-.06); m.box((0,0,4.6),(21,6,9.2),P['blanco'],.4,m=T); m.box((0,-3,1.3),(21.1,.2,1.6),P['rojo'],0,m=T); so.sol('box',(50,33,Z+6),(21,6,12),-.06); texto(m,'COLORES',3.7,.25,P['rojo'],T@M.Translation((0,-3.1,5.4))@FR)
+T=tr(50,33,Z,-.06); m.box((0,0,4.6),(21,6,9.2),P['blanco'],.4,m=T); m.box((0,-3,1.3),(21.1,.2,1.6),P['rojo'],0,m=T); so.sol('box',(50,33,Z+6),(21,6,12),-.06); texto(m,'CRAYONS',3.7,.25,P['rojo'],T@M.Translation((0,-3.1,5.4))@FR)
 for i,c in enumerate(('rojo','amar','teal','azul','mora')): m.cyl((-8+i*4,0,8),1.75,11,P[c],14,m=T); m.cyl((-8+i*4,0,15),1.6,3.4,P[c],14,r2=.5,m=T)
 gl=Zona('Globo',tr(23,33,Z)); m=gl.m      # globo terráqueo
 m.cyl((0,0,1),5.4,2,P['madera2'],24,bev=.4); m.cyl((0,0,3),1,3,P['madera2'],12); gl.sol('cyl',(0,0,1),(10.8,10.8,2)); gl.sol('box',(0,0,12),(12,12,15))

@@ -133,20 +133,20 @@ for T,zc in LADOS:
     pared(t2(62,80),t2(22,80),0,FONDO,'#3A1F7A','#1A1048'); pared(t2(22,-80),t2(62,-80),0,FONDO,'#3A1F7A','#1A1048')
     for i in range(5):
         for j in range(16): plano(ME,[(22+i*8,-80+j*10),(30+i*8,-80+j*10),(30+i*8,-70+j*10),(22+i*8,-70+j*10)],FONDO,'#2A1668' if (i+j)%2 else '#211153',T)
-    for x in(62.35,21.65): caja0(NE['rosa'],(x,0,-.12),(.7,160,.5),W,T)                 # orilla del hoyo encendida
-    texto(NE['rosa'],'¡TILT!',25,.6,W,T@M.Translation((44,14,FONDO+.5))@M.Rotation(pi/2,4,'Z'))
+    for x in(62.25,21.75): caja0(NE['rosa'],(x,0,-.12),(.7,160,.5),W,T)                 # orilla del hoyo encendida
+    texto(NE['rosa'],'TILT!',25,.6,W,T@M.Translation((44,14,FONDO+.5))@M.Rotation(pi/2,4,'Z'))
     for r_ in(9,13): aro(NE['mor'],r_,r_+.8,FONDO+.2,W,T@tr(42,-58),20)
     plano(DI,circulo(9,20),FONDO+.12,P['tinta'],T@tr(42,-58))
     # pisos que chocan
     solido('box',T,(128,0,-7),(132,168,14)); solido('cyl',T,(22,50,-7),(12,12,14))
-    ME.cyl((22,50,-8),6,16,'#4B2A9C',20,m=T,fn=lambda f,c:mix(hx('#5A32B0'),hx('#1A1048'),min(1,max(0,-f.calc_center_median().z/16)))); plano(ME,circulo(6,20,22,50),.02,'#4B2A9C',T); aro(NE['amar'],5.4,6.05,.1,W,T@tr(22,50),14,-pi/2,pi/2); plano(DI,estrella(3.2,1.6,x=24.4,y=50),.08,P['amar'],T)
+    ME.cyl((22,50,-8.06),6,16,'#4B2A9C',20,m=T,fn=lambda f,c:mix(hx('#5A32B0'),hx('#1A1048'),min(1,max(0,-f.calc_center_median().z/16)))); plano(ME,circulo(6,20,22,50),.08,'#4B2A9C',T); aro(NE['amar'],5.4,6.05,.14,W,T@tr(22,50),14,-pi/2,pi/2); plano(DI,estrella(3.2,1.6,x=24.4,y=50),.12,P['amar'],T)
 solido('box',M(),(0,0,-7),(44,168,14))
 # lado de afuera de la mesa, hasta la alfombra del salón
 for q in(-1,1):
-    for i in range(20): x=-190+i*20; cara(ME,[(x,q*84,-36),(x+20,q*84,-36),(x+20,q*84,14),(x,q*84,14)][::-q],mix(hx('#17307A'),hx('#4A1C66'),i/19) if i%2 else mix(hx('#22409A'),hx('#6B2A86'),i/19))
-    for i in range(8): y=-80+i*20; cara(ME,[(q*194,y,-36),(q*194,y+20,-36),(q*194,y+20,14),(q*194,y,14)][::q],['#17307A','#4A1C66'][q>0] if i%2 else ['#22409A','#6B2A86'][q>0])
-    for z_ in(-34,-6): caja0(NE['mor'],(0,q*84.2,z_),(384,.5,.8),W); caja0(NE['mor'],(q*194.2,0,z_),(.5,168,.8),W)
-    for i in range(15): x=-168+i*24; plano(DI,estrella(6,3),0,[P['amar'],P['rosa'],P['cian']][i%3],M.Translation((x,q*84.3,-20))@M.Rotation(0 if q<0 else pi,4,'Z')@FR)
+    for i in range(20): x=-194.25+i*19.425; cara(ME,[(x,q*84.25,-36),(x+19.425,q*84.25,-36),(x+19.425,q*84.25,14),(x,q*84.25,14)][::-q],mix(hx('#17307A'),hx('#4A1C66'),i/19) if i%2 else mix(hx('#22409A'),hx('#6B2A86'),i/19))
+    for i in range(8): y=-84.25+i*21.0625; cara(ME,[(q*194.25,y,-36),(q*194.25,y+21.0625,-36),(q*194.25,y+21.0625,14),(q*194.25,y,14)][::q],['#17307A','#4A1C66'][q>0] if i%2 else ['#22409A','#6B2A86'][q>0])
+    for z_ in(-34,-6): caja0(NE['mor'],(0,q*84.4,z_),(389,.5,.8),W); caja0(NE['mor'],(q*194.4,0,z_),(.5,168,.8),W)
+    for i in range(15): x=-168+i*24; plano(DI,estrella(6,3),0,[P['amar'],P['rosa'],P['cian']][i%3],M.Translation((x,q*84.4,-20))@M.Rotation(0 if q<0 else pi,4,'Z')@FR)
 # ------------------------------------------------------------ bardas y esquinas
 b_=mod('Barda'); LB=20
 b_.box((0,2,1.1),(LB,4.3,2.2),P['noche'],0); b_.box((0,2.1,7),(LB,3.8,9.8),P['mor'],0); b_.box((0,1.9,12.5),(LB,4.6,1.6),P['mor2'],.3); b_.cyl((0,1.4,13.9),.95,LB,P['cromo'],8,rot=(0,pi/2,0),fn=cromo)
@@ -160,9 +160,9 @@ for x in range(-150,151,20):
 for y in range(-40,41,20): pon('Barda',tr(190,y,0,-pi/2)); pon('Barda',tr(-190,y,0,pi/2))
 for q in(-1,1): solido('box',M(),(0,q*82,23),(388,4,74)); solido('box',M(),(q*192,0,23),(4,168,74))
 e_=mod('Esquina'); A9=[rad(90*i/12) for i in range(13)]
-e_.ext([(30*cos(a),30*sin(a)) for a in A9]+[(0,34),(34,34),(34,0)],12.6,P['mor'],bev=0); e_.ext([(29.3*cos(a),29.3*sin(a)) for a in A9]+[(0,34),(34,34),(34,0)],1.4,P['mor2'],M.Translation((0,0,11.8)))
+e_.ext([(30*cos(a),30*sin(a)) for a in A9]+[(0,34),(34,34),(34,0)],11.8,P['mor'],bev=0); e_.ext([(29.3*cos(a),29.3*sin(a)) for a in A9]+[(0,34),(34,34),(34,0)],1.4,P['mor2'],M.Translation((0,0,11.8)))
 barrido(e_,marco([(28.9*cos(a),28.9*sin(a),13.6) for a in A9]),8,.95); barrido(e_,marco([(28.9*cos(a),28.9*sin(a),7) for a in A9]),8,.6); barrido(e_,marco([(28.9*cos(a),28.9*sin(a),4.2) for a in A9]),8,.6)
-for a in A9[::3]: e_.box((29.3*cos(a),29.3*sin(a),6),(1.4,1.2,12),P['azul'],.15,(0,0,a))
+for a in A9[::3]: e_.box((29.3*cos(a),29.3*sin(a),6),(1.4,1.4,12),P['azul'],.15,(0,0,a))
 for i in range(4):
     a=i*pi/2; cx,cy=[(160,50),(-160,50),(-160,-50),(160,-50)][i]; pon('Esquina',tr(cx,cy,0,a))
     for k in range(5): b=a+rad(9+18*k); solido('box',M(),(cx+31*cos(b),cy+31*sin(b),23),(4,10.6,74),b)
@@ -251,7 +251,7 @@ for q in(-1,1):
     for x in(34,44,52,58): r_.cyl((x,q*4.6,(alto(x)-32)/2-.8),1.1,alto(x)+31,P['mor2'],8,r2=.8)
 for i,x in enumerate((26,34,42,54,62,70)): barrido(r_,marco([(x,7*cos(a),alto(x)+2.2+7.4*sin(a)) for a in(pi*k/12 for k in range(13))],(1,0,0)),6,.34)
 # el recuadro junto a la rampa: tapa el rincón y sostiene un monstruo
-r_.box((69,12.7,5),(14,10.6,10),P['mor'],.4); r_.box((69,12.7,10.2),(14.4,11,.8),P['mor2'],.2); choque('Rampa','box',(69,12.4,5),(14,11.4,10))
+r_.box((69,13.3,5),(14,9.4,10),P['mor'],.4); r_.box((69,13.3,10.2),(14.4,9.8,.8),P['mor2'],.2); choque('Rampa','box',(69,12.4,5),(14,11.4,10))
 for T,zc in LADOS:
     K=T@tr(42,PASO); pon('PuenteSeguro',K); pon('Rampa',T@tr(0,RAMPA))
     for q in(-1,1): caja0(NE[zc],(42,PASO+q*8.2,-.5),(40,.3,.7),W,T)
@@ -265,9 +265,9 @@ for T,zc in LADOS:
 r_.box((76,0,13.6),(1,17,5.4),P['tinta'],.3); r_.box((20.3,0,13.6),(1,17,5.4),P['tinta'],.3)
 for x in(76,20.3):
     for q in(-1,1): r_.cyl((x,q*7.6,7),.5,14,P['cromo'],8,fn=cromo); choque('Rampa','cyl',(x,q*7.4,6),(1.2,1.2,12))
-r_.box((76.1,12.9,5.2),(.3,8.6,7),P['azul'],0); r_.ext(estrella(3,1.45),.2,P['amar'],tr(76.2,12.9,5.1,pi/2)@FR)
+r_.box((76.1,13.3,5.2),(.3,8,7),P['azul'],0); r_.ext(estrella(3,1.45),.2,P['amar'],tr(76.2,13.3,5.1,pi/2)@FR)
 for T,zc in LADOS:
-    for a,b in(((76.3,69.6,9.4),(76.3,79.6,9.4)),((62.2,69.3,9.4),(75.9,69.3,9.4))): barra(NE['rosa'],a,b,.4,.5,W,T)
+    for a,b in(((76.3,70.8,9.4),(76.3,79.6,9.4)),((62.2,70.5,9.4),(75.9,70.5,9.4))): barra(NE['rosa'],a,b,.4,.5,W,T)
 # pisos que se apagan (frente al hoyo, 2 filas) y hongos para saltar
 for n,c in(('LosetaNar','nar'),('LosetaCian','cian')):
     m=luz(n,c)
@@ -303,7 +303,7 @@ def flipper(n,s):
     m=mod(n); SINAO.add(n); a,b=10.4,11.4; g=math.asin((2.6-1.6)/(a+b)); pts=[(-a+2.6*cos(t),2.6*sin(t)) for t in(pi/2-g+(pi+2*g)*i/12 for i in range(13))]+[(b+1.6*cos(t),1.6*sin(t)) for t in(-pi/2-g+(pi+2*g)*i/8 for i in range(9))]
     e=lambda k,dz,h,c: m.ext([(s*x*(1+k)/2,y*k) for x,y in pts][::s],h,c,M.Translation((0,0,dz)))
     e(1,-2.5,1.6,P['rosa']); e(.93,-.9,1.7,P['blanco']); e(1,.8,1.3,P['rosa']); e(.9,2.1,.3,P['blanco'])
-    m.cyl((-s*a,0,2.38),1.7,.24,P['amar'],14); m.ext(estrella(1.1,.55),.1,P['rosa'],M.Translation((-s*a,0,2.4)))
+    m.cyl((-s*a,0,2.38),1.7,.24,P['amar'],14); m.ext(estrella(1.1,.55),.1,P['rosa'],M.Translation((-s*a,0,2.46)))
     for i in range(3): x=-4+i*4.6; m.ext([(s*(x-1.2),-1),(s*(x+.4),-1),(s*(x+1.6),0),(s*(x+.4),1),(s*(x-1.2),1),(s*x,0)][::s],.09,P['nar'],M.Translation((0,0,2.4)))
 flipper('FlipperI',1); flipper('FlipperD',-1)
 for n,s in(('FlipperI',1),('FlipperD',-1)): MOVILES.append(dict(n=n,Kind='Swing',Local=1,Pivot=[-s*10.4,0,0],Axis=[0,0,1],Angle=s*.9,Period=4.5,Knock=70))
@@ -311,7 +311,7 @@ FLIP=[(-77,-28.5),(-22.5,26)]; XF=125
 for T,zc in LADOS:
     for y0,y1 in FLIP:
         for n,y,g in(('FlipperI',y0,rad(55)),('FlipperD',y1,rad(-55))):
-            pon(n,T@tr(XF+10.4*cos(g),y+10.4*sin(g),2.6,g if n=='FlipperI' else g+pi)); plano(DI,circulo(3.4,18),.08,P['tinta'],T@tr(XF,y)); aro(NE[zc],3,3.5,.15,W,T@tr(XF,y),16)
+            pon(n,T@tr(XF+10.4*cos(g),y+10.4*sin(g),2.6,g if n=='FlipperI' else g+pi)); plano(DI,circulo(3.4,18),.12,P['tinta'],T@tr(XF,y)); aro(NE[zc],3,3.5,.15,W,T@tr(XF,y),16)
             aro(DI,20,21,.09,'#7A3FC8',T@tr(XF,y),10,min(g,g*1.94),max(g,g*1.94))
 # bolas: 24 gajos y polos en Y, para que las franjas se vean rodar
 o_=mod('Bola'); SINAO.add('Bola'); NL,NG=16,24
@@ -354,7 +354,7 @@ g_.box((0,0,31),(3,88,17),P['tinta'],1.2,seg=2); g_.box((0,0,31),(3.5,84,13.4),P
 for q in(-1,1):
     K=M.Rotation(q*pi/2,4,'Z')@M.Translation((0,-1.8,31))@FR
     for j in range(12): cara(g_,[(-41+j*7,-6,.03),(-38+j*7,-6,.03),(-34.5+j*7,6,.03),(-37.5+j*7,6,.03)],P['mor2'],K)
-    texto(NE['amar'],'MULTIBOLA',13.4,.8,W,K@M.Translation((0,.3,.6)))
+    texto(NE['amar'],'MULTIBALL',13.4,.8,W,K@M.Translation((0,.3,.6)))
     for z_ in(-7.6,7.6): caja0(NE['rosa'],(0,z_,.05),(86,.6,.5),W,K)
     for x in(-43,43): caja0(NE['rosa'],(x,0,.05),(.6,15.4,.5),W,K)
 for i in range(4): g_.cyl((0,-24+i*16,40.4),3.4,2.2,P['noche'],14); esfera(g_,(0,-24+i*16,43.6),3.6); NE['cian'].toro((0,-24+i*16,41.2),3.7,.35,W,16,4)
@@ -366,8 +366,10 @@ for T,zc in LADOS:
     K0=T@tr(150,0); pon('ArcoMeta',K0)
     for q in(-1,1):
         for a,b in zip(AP,AP[1:]):
-            for w in(-.9,.9): barra(NE[zc],(q*1.6,a[1]+(0 if a[2]>30 else w),a[2]+(w if a[2]>30 else 0)),(q*1.6,b[1]+(0 if b[2]>30 else w),b[2]+(w if b[2]>30 else 0)),.45,.45,W,K0)
-        K=K0@M.Rotation(q*pi/2,4,'Z')@M.Translation((0,-2,38))@FR; texto(NE['amar'],'¡META!',14.5,.8,W,K@M.Translation((0,.3,.5)))
+            for w in(-.9,.9):
+                A_,B_=(q*1.6,a[1]+(0 if a[2]>30 else w),a[2]+(w if a[2]>30 else 0)),(q*1.6,b[1]+(0 if b[2]>30 else w),b[2]+(w if b[2]>30 else 0))
+                for u,v_ in((A_,B_),) if a[2]!=b[2] else ((A_,(A_[0],-33.2,A_[2])),((A_[0],33.2,A_[2]),B_)): barra(NE[zc],u,v_,.45,.45,W,K0)      # no cruza el letrero
+        K=K0@M.Rotation(q*pi/2,4,'Z')@M.Translation((0,-2,38))@FR; texto(NE['amar'],'FINISH!',13.6,.8,W,K@M.Translation((0,.3,.5)))
         for z_ in(-7.4,7.4): caja0(NE['rosa'],(0,z_,-.1),(63,.6,.5),W,K)
         for i in range(14): NE['amar'].box((-29.9+i*4.6,-9.2,-.3),(1,1,.6),W,0,m=K)
     # zona: franja a cuadros, letrero en el piso y flechas
@@ -377,7 +379,7 @@ for T,zc in LADOS:
             if abs(y+2)<78: plano(DI,[(150+i*4,y),(154+i*4,y),(154+i*4,y+4),(150+i*4,y+4)],.08,'#F4EEFF' if (i+j)%2 else '#1A1238',T)
     c1,c2=(P['nar'],'#C2461E') if zc=='nar' else (P['cian'],'#1C6FD6')
     plano(DI,[(163,-46),(163,46),(166,50),(182,50),(186,46),(186,-46),(182,-50),(166,-50)],.07,c2,T); raya(NE[zc],[(163,-46),(163,46),(166,50),(182,50),(186,46),(186,-46),(182,-50),(166,-50)],.7,.15,W,T,True)
-    texto(DI,'¡META!',21,.1,P['blanco'],T@M.Translation((174.4,0,.26))@M.Rotation(-pi/2,4,'Z'))
+    texto(DI,'FINISH!',20,.1,P['blanco'],T@M.Translation((174.4,0,.26))@M.Rotation(-pi/2,4,'Z'))
     for q in(-1,1): plano(DI,estrella(7,3.4,x=172,y=q*62),.08,P['amar'],T); aro(NE['amar'],8.4,9,.15,W,T@tr(172,q*62),24)
 # marcas de jugadores y power-ups
 marca('Spawn','',tr(0,0))
@@ -394,11 +396,11 @@ for i in range(-9,9):
         x,y=i*32,j*32
         if abs(x+16)<176 and abs(y+16)<68: continue
         plano(TA,[(x,y),(x+32,y),(x+32,y+32),(x,y+32)],ZT,'#24145C' if (i+j)%2 else '#2B1A6B')
-n_=0
+n_=0; YA_=[]
 while n_<130:
     x,y=R.uniform(-280,280),R.uniform(-250,250)
-    if abs(x)<200 and abs(y)<92: continue
-    garabato(TA,x,y,ZT+.2,R.uniform(3.4,5.4),n_%5,R.choice(['#FF4FB0','#22D8FF','#FFD43A','#8CF05A','#A98BFF','#FF8E2B'])); n_+=1
+    if abs(x)<200 and abs(y)<92 or any(hypot(x-a,y-b)<11.5 for a,b in YA_): continue      # sin encimarse
+    YA_.append((x,y)); garabato(TA,x,y,ZT+.2,R.uniform(3.4,5.4),n_%5,R.choice(['#FF4FB0','#22D8FF','#FFD43A','#8CF05A','#A98BFF','#FF8E2B'])); n_+=1
 PF=[(18,0),(-14,0),(-14,30),(-24,36),(-24,41),(-11,46),(-4,80),(-18,85),(-18,103),(-14,106),(18,106)]   # perfil (y, z) de la maquinita
 PM=M(((0,0,1,0),(1,0,0,0),(0,1,0,0),(0,0,0,1)))   # dibujo XY -> plano YZ, grosor hacia X
 YP=lambda a,b:M(((1,0,0,0),(0,(b[0]-a[0])/hypot(b[0]-a[0],b[1]-a[1]),-(b[1]-a[1])/hypot(b[0]-a[0],b[1]-a[1]),(a[0]+b[0])/2),(0,(b[1]-a[1])/hypot(b[0]-a[0],b[1]-a[1]),(b[0]-a[0])/hypot(b[0]-a[0],b[1]-a[1]),(a[1]+b[1])/2),(0,0,0,1)))
@@ -412,7 +414,7 @@ for n,c1,c2,lz in(('MaqA','#5A2FB8','#3A1F7A','rosa'),('MaqB','#2450C4','#173080
     m.box((0,2,15),(39,30,30),c2,0)
     m.box((0,8,56),(39,18,99),c2,0)
     for a,b,cc in(((-14,30),(-24,36),c2),((-24,36),(-24,41),P['noche']),((-24,41),(-11,46),P['noche']),((-11,46),(-4,80),P['tinta']),((-4,80),(-18,85),c2),((-18,85),(-18,103),P['tinta']),((-18,103),(-14,106),c1),((-14,106),(18,106),c1)):
-        K=YP(a,b); L=hypot(b[0]-a[0],b[1]-a[1])/2; cara(m,[(-19.5,-L,0),(19.5,-L,0),(19.5,L,0),(-19.5,L,0)],cc,K)
+        K=YP(a,b); L=hypot(b[0]-a[0],b[1]-a[1])/2; cara(m,[(-19.4,-L,0),(19.4,-L,0),(19.4,L,0),(-19.4,L,0)],cc,K)
     # tablero: palanquita y botones
     m.cyl((-11,0,.5),3,1,P['mor2'],14,m=CTR); m.cyl((-11,0,3.4),.7,6,P['cromo'],8,m=CTR,fn=cromo); m.ball((-11,0,7.6),2.5,P['rojo'],2,m=CTR)
     for i in range(6): m.cyl((1+(i%3)*5.6,-2.8+(i//3)*5.6,.6),2,1.2,[P['amar'],P['cian'],P['lima'],P['rosa'],P['nar'],P['blanco']][i],14,m=CTR,bev=.2)
@@ -423,12 +425,12 @@ for n,c1,c2,lz in(('MaqA','#5A2FB8','#3A1F7A','rosa'),('MaqB','#2450C4','#173080
     for q in(-1,1):
         for a,b in zip(PF[1:-1],PF[2:]): barra(L_,(q*20.7,a[0],a[1]),(q*20.7,b[0],b[1]),1.5,1.5,W)
 def pantalla(n,c0,c1): 
-    m=mod(n); SINAO.add(n); K=SCR@M.Translation((0,0,.12))
+    m=mod(n); SINAO.add(n); K=SCR@M.Translation((0,0,.3))@M.Diagonal((1,1,4,1))      # capas separadas: así no parpadean en las maquinitas chicas
     for i in range(8): y0,y1=-16.4+i*4.1,-16.4+(i+1)*4.1; cara(m,[(-18.6,y0,0),(18.6,y0,0),(18.6,y1,0),(-18.6,y1,0)],mix(hx(c0),hx(c1),i/7),K)
     return m,K@M.Translation((0,0,.12))
 def rect(m,x,y,w,h,c,K): cara(m,[(x-w/2,y-h/2,0),(x+w/2,y-h/2,0),(x+w/2,y+h/2,0),(x-w/2,y+h/2,0)],c,K)
 def marquesina(m,txt,c0,c1,tam):
-    K=MQ@M.Translation((0,0,.3)); rect(m,0,0,38,16.4,c0,K)
+    K=MQ@M.Translation((0,0,.5))@M.Diagonal((1,1,3,1)); rect(m,0,0,38,16.4,c0,K)
     for i in range(6): x=-17+i*6.4; cara(m,[(x,-8.2,.05),(x+2.6,-8.2,.05),(x+5,8.2,.05),(x+2.4,8.2,.05)],c1,K)
     texto(m,txt,tam,.7,P['blanco'],K@M.Translation((0,.2,.5)),borde=P['tinta'])
 m,K=pantalla('Pantalla1','#1746C9','#3FD0F5'); marquesina(m,'BONUS','#FF4FB0','#FF7CC8',10.6)            # fondo del mar
@@ -443,7 +445,7 @@ for i in range(9): h=5+(i*7%5)*2.6; rect(m,-16.5+i*4.1,-16.4+h/2,4.1,h,'#2A1152'
 for x,y,w in((-11,-3,11),(3,-7,9),(12,2,9),(-2,5,8)): rect(m,x,y,w,1.6,P['lima'],K@M.Translation((0,0,.1))); rect(m,x,y-1.3,w,1,'#B4562A',K@M.Translation((0,0,.1)))
 bicho2d(m,'2',.72,K@M.Translation((-11,-2.2,.12))); bicho2d(m,'3',.62,K@M.Translation((12,2.8,.12)))
 for x,y in((-3,8),(0,8),(3,-3.6),(6,-3.6)): plano(m,circulo(1,8,x,y),.12,P['amar'],K)
-m,K=pantalla('Pantalla3','#120E33','#2A1668'); marquesina(m,'¡TILT!','#8A2BE2','#FF8E2B',11.4)            # moneda con rayos
+m,K=pantalla('Pantalla3','#120E33','#2A1668'); marquesina(m,'TILT!','#8A2BE2','#FF8E2B',11.4)            # moneda con rayos
 for i in range(12): a=i*pi/6; pts=[(0,0)]; [pts.append((max(-18.6,min(18.6,30*cos(a+d))),max(-16.4,min(16.4,30*sin(a+d))))) for d in(-.13,.13)]; plano(m,pts,.03,P['rosa'] if i%2 else P['mor2'],K)
 plano(m,circulo(9.4,24),.06,P['oro2'],K); plano(m,circulo(8.6,24),.09,P['amar'],K); aro(m,6.6,7.3,.12,P['oro2'],K,24); plano(m,estrella(5.6,2.7),.12,P['nar'],K)
 for i in range(8): rect(m,-16+i*4.6,14.6,2.6,1.6,[P['cian'],P['lima']][i%2],K@M.Translation((0,0,.12)))
@@ -467,7 +469,7 @@ for i in range(22):
     if 8<=i<=13: continue
     x=-84+i*8; h=10+(i*37%7)*3.6; rect(MA,x,24.5+h/2,8,h,'#1B0F47' if i%2 else '#261561',MK@M.Translation((0,0,.15)))
     for j in range(int(h/4)): [rect(MA,x-2+q*4,28+j*4,1.7,2,[P['amar'],P['cian'],P['rosa']][(i+j)%3],MK@M.Translation((0,0,.25))) for q in(0,1) if (i*3+j+q)%3]
-MZ=lambda x,z:M.Translation((x,Y0-2.6,z))
+MZ=lambda x,z:M.Translation((x,Y0-1,z))
 bicho3d(MA,'2',3.1,MZ(0,25.5),2); bicho3d(MA,'1',2.2,MZ(-52,25.5),2); bicho3d(MA,'3',2.2,MZ(52,25.5),2); bicho3d(MA,'3',1.3,MZ(-29,25.5),2,'#22D8FF'); bicho3d(MA,'1',1.3,MZ(29,25.5),2,'#FFD43A')
 rect(MA,0,92.5,172,19,'#0C0826',MK@M.Translation((0,0,.3))); numero(NE['nar'],'07531200',13,MK@M.Translation((0,92.5,.7)))
 for q in(-1,1): texto(NE['cian'],'x2',13,.6,W,MK@M.Translation((q*73,92.8,.8)))
@@ -491,8 +493,8 @@ AD=mod('Adornos')
 def resorte(x,y,z,r,h,vueltas,c):
     AD.cyl((x,y,z+1),r+2,2,P['noche'],20); AD.cyl((x,y,z+h+1),r+1.4,3,c,20,bev=.6); n=int(vueltas*14); barrido(AD,marco([(x+r*cos(a),y+r*sin(a),z+2+(h-2.5)*i/n) for i,a in enumerate(i*2*pi/14 for i in range(n+1))]),6,.95)
 for q in(-1,1): resorte(q*42,q*-71.4,FONDO,4.4,24.6,6,P['cian'] if q<0 else P['nar'])   # sorpresas que se asoman del hoyo
-for x,y,c in((-101,-104,P['rosa']),(101,-104,P['cian']),(206,-104,P['amar']),(-206,-104,P['nar']),(206,104,P['cian']),(-206,104,P['rosa'])): resorte(x,y,ZT,7,60,8,c)
-for x,y,n in((-101,-104,'1'),(101,-104,'3'),(206,-104,'2'),(-206,-104,'3'),(206,104,'1'),(-206,104,'2')): bicho3d(AD,n,1.35,tr(x,y,ZT+62.5,atan2(y,x)-pi/2))
+for x,y,c in((-101,-101.8,P['rosa']),(101,-101.8,P['cian']),(206,-104,P['amar']),(-206,-104,P['nar']),(206,104,P['cian']),(-206,104,P['rosa'])): resorte(x,y,ZT,4.6 if abs(x)<150 else 7,60,8,c)
+for x,y,n in((-101,-101.8,'1'),(101,-101.8,'3'),(206,-104,'2'),(-206,-104,'3'),(206,104,'1'),(-206,104,'2')): bicho3d(AD,n,1.05 if abs(x)<150 else 1.35,tr(x,y,ZT+62.5,atan2(y,x)-pi/2))
 for x,y,n in((-34,-112,6),(-20,-116,4),(22,-114,5),(38,-110,3)):
     for i in range(n): AD.cyl((x+R.uniform(-1,1),y+R.uniform(-1,1),ZT+1.6+i*3.2),8.4,3,P['oro'] if i%2 else '#FFD35C',22,smooth=False); 
     AD.ext(estrella(5,2.4),.4,P['oro2'],tr(x,y,ZT+n*3.2+.1))
@@ -510,7 +512,7 @@ for cx,cy,a0 in((-XR+RC,-YR+RC,-pi/2),(-XR+RC,YR-RC,-pi),(XR-RC,YR-RC,-3*pi/2),(
 base+=[(XR-RC-i*(XR-RC-34)/12,-YR) for i in range(1,13)]
 for i,(x,y) in enumerate(base): PT.append((x,y,alt(i/len(base)*2*pi))); UP.append((0,0,1))
 z1=PT[-1][2]; z0=PT[0][2]; N=26
-for i in range(1,N): t=i/N; a=2*pi*t; PT.append((34-68*t-27*sin(a),-YR-4*sin(a),(z1+(z0-z1)*t)+27*(1-cos(a)))); UP.append((sin(a)*.98,0,cos(a)))
+for i in range(1,N): t=i/N; a=2*pi*t; PT.append((34-68*t-27*sin(a),-YR-5*sin(a),(z1+(z0-z1)*t)+27*(1-cos(a)))); UP.append((sin(a)*.98,0,cos(a)))
 n=len(PT); FRM=[]
 for i,p in enumerate(PT): t=(V(PT[(i+1)%n])-V(PT[i-1])).normalized(); u=V(UP[i]); s=t.cross(u).normalized(); FRM.append((V(p),s,s.cross(t)))
 for a,b in((-2.7,-1.8),(2.7,-1.8),(-3.3,1.9),(3.3,1.9)): barrido(RI,[(p+s*a+u*b,s,u) for p,s,u in FRM],5,.42,cerrado=True)
