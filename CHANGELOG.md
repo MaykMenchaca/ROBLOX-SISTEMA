@@ -9,6 +9,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 
 ### Agregado
 
+- El juego ya tiene nombre en inglés, **Grab the Human!**, y así sale en el letrero gigante del lobby.
 - Letreros de los mapas y del lobby en inglés (GROCERY, CINEMA, EMERGENCY, MULTIBALL…). Los tableros e instrucciones van en inglés y español: tabla de la semana, práctica, poderes, palancas y paradas del metro. La votación tiene fotos nuevas de Ciudad, Esmeralda y Arcade.
 - Repaso de choques en los 5 mapas y el lobby: ya no se atraviesan coches, árboles, faroles, camas, tirolesas ni letreros, y se quitaron las superficies que parpadeaban. En los pedestales de poderes del lobby ya no se enciman las letras.
 - Al empezar cada ronda, en todos los mapas, los zombies aparecen quietos y ven la silueta de los humanos durante 5 segundos; después empieza la persecución. Los humanos reciben un aviso.
@@ -29,7 +30,7 @@ Secciones por versión: **Agregado**, **Cambiado**, **Arreglado**, **Eliminado**
 - Mapas interactivos: **apagón** en la ciudad (se hace de noche y se abren 2 puertas) y **marea** en Planeta Esmeralda (el mar tapa las islas bajas; si te moja, regresas a lo alto), con aviso de 3 segundos; **Mostro Metro** que te lleva de una parada a otra; **tirolesas** de las que te sueltas brincando, y **palancas** que abren puertas y puentes. Nada de esto convierte a nadie, y quien agarra, está atrapado o mareado no puede usarlo.
 - Zombies coleccionables (primera parte): atrapar o rescatar a un jugador te da un zombie que se queda guardado, hasta 2 por ronda. Sale a tu lado con su nombre y rareza. Con 3 iguales es DORADO y con 9, NEÓN. Por ahora hay 2 de prueba, que solo les salen al dueño del juego y a sus amigos; los demás reciben monedas.
 - Humanos extra en el mapa: caminan, piden ayuda y huyen de los zombies. Si eres zombie, los atrapas con AGARRAR; si eres humano, los cargas con RESCATAR y los llevas al refugio (o a una zona segura en Estampida). También dan un zombie.
-- El juego ahora se llama **Atrapa al Humano**: el nombre sale en pantalla al entrar y en el letrero gigante del lobby.
+- El juego ahora se llama **Atrapa al Humano**: el nombre sale en pantalla al entrar.
 - Mapa nuevo "Planeta Esmeralda" (Infección): 9 islas de pasto azul y arena sobre un mar verde, con cielo verde propio, casas blancas con cuernos, riscos rosas, árboles altísimos, géiseres que te lanzan de una isla a otra y miradores.
 - Mapa nuevo "Dentro del arcade" (Estampida): corres entre maquinitas gigantes con juegos inventados, bajo un túnel de luces y un sol retro. Hay barras que giran, pisos que se apagan, monstruos de pixeles que empujan y un puente seguro. Son 4 cruces más largos que pagan 6 monedas cada uno. Si caes a un hoyo o al agua, regresas al último piso firme.
 - El mapa cambia entre rondas y se anuncia en el intermedio.

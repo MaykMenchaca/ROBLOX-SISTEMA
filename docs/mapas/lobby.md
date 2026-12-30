@@ -6,7 +6,7 @@ Se dibuja en Blender y la arma `scripts/map/plaza/construir.luau` en `Workspace.
 
 ## Tamaño y lugar
 - Centro en (300, 60, 6000), lejos de los mapas para que no se vean entre sí y el teléfono no cargue los dos.
-- 62 mallas, 205 piezas, 244 choques invisibles y 392,652 triángulos en escena.
+- 62 mallas, 205 piezas, 244 choques invisibles y 393,832 triángulos en escena.
 - El modelo se queda siempre cargado (`Persistent`), así nadie cae al volver.
 
 ## Qué hay
@@ -14,7 +14,7 @@ Apareces en el centro mirando a la mano. Los lados de la tabla son desde ahí.
 
 | Dónde | Qué hay |
 |---|---|
-| Al frente | mano gigante de zombie que sale de un hoyo y sostiene el letrero "ATRAPA AL HUMANO" (falta decidir el nombre en inglés) |
+| Al frente | mano gigante de zombie que sale de un hoyo y sostiene el letrero "GRAB THE HUMAN!" ([D-28](../DECISIONES.md)) |
 | Al frente, a la derecha | 3 portales para votar: Ciudad, Esmeralda y Arcade |
 | Al frente, a la izquierda | tienda: al entrar se abre el panel y al salir se cierra |
 | Entre la tienda y la mano | tabla "Mejores de la semana" |
